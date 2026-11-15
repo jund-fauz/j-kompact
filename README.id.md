@@ -333,20 +333,6 @@ bun run typecheck  # cek tipe di src/ dan tests/
 JSR mempublikasikan source TypeScript di `src/` secara langsung, jadi tidak ada
 langkah build.
 
-### Merilis versi baru
-
-1. Ubah versi di `package.json` dan `jsr.json`, lalu tambahkan entri di
-   [CHANGELOG.md](./CHANGELOG.md).
-2. Commit, lalu push tag yang sesuai dengan versinya:
-
-   ```bash
-   git tag -a v1.2.3 -m "v1.2.3"
-   git push origin main v1.2.3
-   ```
-
-3. GitHub Actions akan mengecek kecocokan tag dengan kedua versi, menjalankan
-   pengecekan tipe dan tes, lalu mempublikasikan ke JSR dengan provenance.
-
 Riwayat rilis ada di [CHANGELOG.md](./CHANGELOG.md).
 
 ## Bantuan AI

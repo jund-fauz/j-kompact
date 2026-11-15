@@ -328,20 +328,6 @@ bun run typecheck  # check types in src/ and tests/
 
 JSR publishes the TypeScript source in `src/` directly, so there is no build step.
 
-### Releasing
-
-1. Update the version in both `package.json` and `jsr.json`, and add an entry to
-   [CHANGELOG.md](./CHANGELOG.md).
-2. Commit, then push a tag that matches the version:
-
-   ```bash
-   git tag -a v1.2.3 -m "v1.2.3"
-   git push origin main v1.2.3
-   ```
-
-3. GitHub Actions checks that the tag matches both versions, runs the type check
-   and the tests, and publishes to JSR with provenance.
-
 See [CHANGELOG.md](./CHANGELOG.md) for the release history.
 
 ## AI assistance
