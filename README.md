@@ -19,7 +19,7 @@ and **Google Apps Script**.
 
 ## Background
 
-j-kompact collects the data helpers I kept rewriting across JavaScript/TypeScript code and Google Apps Script projects. Spreadsheet work is one-based (row 1, column 1), so the helpers use one-based indexing. The same code also has to run inside Apps Script, where logging, sleeping and date formatting go through `Logger` and `Utilities`, and in Node.js, Bun or Deno, which is why `log`, `wait` and `MLDate.format` detect the environment.
+j-kompact was split out of `master-library`, an internal Google Apps Script utility library I maintain for spreadsheet automation. Much of its logic (array, object, string and date handling) never needed the Apps Script environment, so I extracted that part into a standalone package that runs natively in JavaScript. Spreadsheet work is one-based (row 1, column 1), so the helpers keep one-based indexing. The package still runs inside Apps Script, where logging, sleeping and date formatting go through `Logger` and `Utilities`, as well as in Node.js, Bun and Deno, which is why `log`, `wait` and `MLDate.format` detect the environment.
 
 Design decisions:
 

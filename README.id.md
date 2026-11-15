@@ -21,7 +21,7 @@ ditambah helper kecil untuk perbandingan, perulangan, dan logging. Bisa dipakai 
 
 ## Latar belakang
 
-j-kompact mengumpulkan helper pengolahan data yang terus saya tulis ulang di kode JavaScript/TypeScript dan project Google Apps Script. Data spreadsheet berbasis indeks 1 (baris 1, kolom 1), jadi helper di sini juga memakai indeks mulai dari 1. Kode yang sama juga harus berjalan di Apps Script, yang memakai `Logger` dan `Utilities` untuk logging, jeda, dan format tanggal, serta di Node.js, Bun, atau Deno. Karena itu `log`, `wait`, dan `MLDate.format` menyesuaikan environment.
+j-kompact adalah pecahan dari `master-library`, library utilitas Google Apps Script internal yang saya kelola untuk otomatisasi spreadsheet. Sebagian besar logikanya (pengolahan array, object, string, dan tanggal) sebenarnya tidak butuh environment Apps Script, jadi bagian itu saya ekstrak menjadi package mandiri yang berjalan native di JavaScript. Data spreadsheet berbasis indeks 1 (baris 1, kolom 1), jadi helper di sini tetap memakai indeks mulai dari 1. Package ini tetap bisa berjalan di Apps Script, yang memakai `Logger` dan `Utilities` untuk logging, jeda, dan format tanggal, maupun di Node.js, Bun, dan Deno. Karena itu `log`, `wait`, dan `MLDate.format` menyesuaikan environment.
 
 Keputusan desain:
 
