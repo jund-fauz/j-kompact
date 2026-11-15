@@ -192,10 +192,18 @@ isTypeOf('string', 'a', 1, { logic: Or }) // true
 ### Iteration
 
 ```ts
-import { iterate, retry, Break } from '@jund-fauz/j-kompact'
+import { iterate, retry, Break, log } from '@jund-fauz/j-kompact'
 
+// Callbacks that return a value: the values are collected
 iterate(i => i * 2, { from: 1, until: 3 })   // [2, 4, 6]
 iterate(i => (i === 3 ? Break : i), { until: 5 }) // [1, 2]
+
+// Void callbacks: nothing is collected and iterate() returns undefined
+iterate(i => { sheet.appendRow([i]) }, { until: 3 }) // appends rows 1, 2, 3
+iterate(i => {
+  if (i === 3) return Break  // Break still stops the loop
+  log(i)
+}, { until: 5 })             // logs 1, 2
 
 const data = retry(() => fetchSomething(), {
   attempts: 3,         // default 3
@@ -203,7 +211,15 @@ const data = retry(() => fetchSomething(), {
   withReturnValue: true,
   fallback: []         // a value or a function, used after the last failure
 })
+
+// Void function: withReturnValue is false by default, so retry() returns undefined
+retry(() => sendReport(), {
+  attempts: 5,
+  fallback: () => log('Report not sent') // called after the last failure, then the error is rethrown
+})
 ```
+
+When `withReturnValue` is not set, `iterate()` decides from the **first** call: it collects the results only if that call returns something other than `undefined`. Pass `withReturnValue: true` or `false` to choose explicitly. Without `withReturnValue: true`, `retry()` returns nothing and rethrows the last error after running a fallback function; with it, it returns the fallback (or its result) instead.
 
 ### Other helpers
 

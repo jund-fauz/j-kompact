@@ -195,10 +195,18 @@ isTypeOf('string', 'a', 1, { logic: Or }) // true
 ### Perulangan
 
 ```ts
-import { iterate, retry, Break } from '@jund-fauz/j-kompact'
+import { iterate, retry, Break, log } from '@jund-fauz/j-kompact'
 
+// Callback yang mengembalikan nilai: hasilnya dikumpulkan
 iterate(i => i * 2, { from: 1, until: 3 })   // [2, 4, 6]
 iterate(i => (i === 3 ? Break : i), { until: 5 }) // [1, 2]
+
+// Callback void: tidak ada yang dikumpulkan, iterate() mengembalikan undefined
+iterate(i => { sheet.appendRow([i]) }, { until: 3 }) // menambah baris 1, 2, 3
+iterate(i => {
+  if (i === 3) return Break  // Break tetap menghentikan perulangan
+  log(i)
+}, { until: 5 })             // mencetak 1, 2
 
 const data = retry(() => ambilData(), {
   attempts: 3,         // default 3
@@ -206,7 +214,15 @@ const data = retry(() => ambilData(), {
   withReturnValue: true,
   fallback: []         // nilai atau fungsi, dipakai setelah percobaan terakhir gagal
 })
+
+// Fungsi void: withReturnValue default-nya false, jadi retry() mengembalikan undefined
+retry(() => kirimLaporan(), {
+  attempts: 5,
+  fallback: () => log('Laporan gagal dikirim') // dipanggil setelah percobaan terakhir gagal, lalu error dilempar ulang
+})
 ```
+
+Kalau `withReturnValue` tidak diisi, `iterate()` menentukan dari panggilan **pertama**: hasilnya dikumpulkan hanya jika panggilan itu mengembalikan nilai selain `undefined`. Isi `withReturnValue: true` atau `false` untuk menentukannya sendiri. Tanpa `withReturnValue: true`, `retry()` tidak mengembalikan apa pun dan melempar ulang error terakhir setelah menjalankan fungsi fallback; dengan opsi itu, `retry()` mengembalikan fallback (atau hasilnya).
 
 ### Helper lainnya
 
