@@ -17,6 +17,20 @@ and **Google Apps Script**.
   `console`, `Atomics.wait`, and `dayjs` elsewhere.
 - Written in TypeScript and shipped with type declarations.
 
+## Background
+
+j-kompact collects the data helpers I kept rewriting across JavaScript/TypeScript code and Google Apps Script projects. Spreadsheet work is one-based (row 1, column 1), so the helpers use one-based indexing. The same code also has to run inside Apps Script, where logging, sleeping and date formatting go through `Logger` and `Utilities`, and in Node.js, Bun or Deno, which is why `log`, `wait` and `MLDate.format` detect the environment.
+
+Design decisions:
+
+- **One codebase, four runtimes.** Node.js, Bun, Deno and Google Apps Script, with a dedicated [Apps Script build](#using-with-google-apps-script).
+- **Typed and ESM-only.** Written in TypeScript and published to [JSR](https://jsr.io/@jund-fauz/j-kompact) with type declarations; the older `1.0.x` npm package is no longer maintained.
+- **Extend, don't replace.** `MLArray` extends the native `Array`, so existing array code keeps working.
+
+Scope: this package contains generic tooling only. It holds no business rules, data or credentials from any project that uses it.
+
+Timeline (from the git history): repository created on 2026-07-02, `0.3.3` released on JSR on 2026-11-11.
+
 ## Installation
 
 Install from [JSR](https://jsr.io/@jund-fauz/j-kompact):

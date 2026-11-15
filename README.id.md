@@ -19,6 +19,20 @@ ditambah helper kecil untuk perbandingan, perulangan, dan logging. Bisa dipakai 
   `console`, `Atomics.wait`, dan `dayjs` di luar itu.
 - Ditulis dengan TypeScript dan sudah menyertakan deklarasi tipe.
 
+## Latar belakang
+
+j-kompact mengumpulkan helper pengolahan data yang terus saya tulis ulang di kode JavaScript/TypeScript dan project Google Apps Script. Data spreadsheet berbasis indeks 1 (baris 1, kolom 1), jadi helper di sini juga memakai indeks mulai dari 1. Kode yang sama juga harus berjalan di Apps Script, yang memakai `Logger` dan `Utilities` untuk logging, jeda, dan format tanggal, serta di Node.js, Bun, atau Deno. Karena itu `log`, `wait`, dan `MLDate.format` menyesuaikan environment.
+
+Keputusan desain:
+
+- **Satu codebase, empat runtime.** Node.js, Bun, Deno, dan Google Apps Script, dengan [build khusus Apps Script](#memakai-di-google-apps-script).
+- **Bertipe dan ESM-only.** Ditulis dengan TypeScript dan dipublikasikan ke [JSR](https://jsr.io/@jund-fauz/j-kompact) lengkap dengan deklarasi tipe; package npm `1.0.x` yang lama sudah tidak dirawat.
+- **Memperluas, bukan mengganti.** `MLArray` adalah turunan `Array` bawaan, jadi kode array yang sudah ada tetap jalan.
+
+Cakupan: package ini hanya berisi tooling generik. Tidak ada aturan bisnis, data, atau kredensial dari project mana pun yang memakainya.
+
+Linimasa (dari riwayat git): repository dibuat 2026-07-02, `0.3.3` dirilis di JSR pada 2026-11-11.
+
 ## Instalasi
 
 Instal dari [JSR](https://jsr.io/@jund-fauz/j-kompact):
