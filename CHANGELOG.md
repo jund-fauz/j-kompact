@@ -5,12 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> Versioning was restarted from `0.1.0`. The `1.0.0` / `1.0.1` releases published earlier
-> on npm (`j-kompact`) are pre-release history; from `1.0.0` on JSR this line is the library.
+> Versioning was restarted from `0.1.0`. The previously published `1.0.x` releases
+> are superseded by this line and should be considered pre-release history.
+> `1.0.0` on JSR was published by mistake and is yanked: its content is `0.4.0`.
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-20
+## [0.4.0] - 2026-12-20
 
 ### Added
 
@@ -256,8 +257,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/jund-fauz/j-kompact/compare/v0.3.3...v1.0.0
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/jund-fauz/j-kompact/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/jund-fauz/j-kompact/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/jund-fauz/j-kompact/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/jund-fauz/j-kompact/compare/v0.3.0...v0.3.1
