@@ -26,12 +26,9 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { ESLint } from 'eslint'
 import stylistic from '@stylistic/eslint-plugin'
 import { adjustJsDoc } from './gas-jsdoc.ts'
-import pkg from '../package.json' with { type: 'json' }
 
-// The tools (ts-to-jsdoc, tsc) are run from this package, wherever buildGas() is called from
-const packageDir = resolve(import.meta.dir, '..'),
-  // Same style as master-library
-  eslint = new ESLint({
+// Same style as master-library
+const eslint = new ESLint({
     overrideConfigFile: true,
     fix: true,
     overrideConfig: [{
@@ -51,7 +48,9 @@ const packageDir = resolve(import.meta.dir, '..'),
  * Runs a command and stops the build if it fails.
  */
 function run(command: string[]) {
-  const result = Bun.spawnSync(command, { cwd: packageDir, stdout: 'inherit', stderr: 'inherit' })
+  // From the project that builds (j-kompact, or kompact-auto that downloads this file from JSR),
+  // so `bun x` finds the tools in its node_modules
+  const result = Bun.spawnSync(command, { cwd: process.cwd(), stdout: 'inherit', stderr: 'inherit' })
   if (result.exitCode !== 0)
     throw Error(`${command.slice(0, 3).join(' ')} failed with exit code ${result.exitCode}`)
 }
@@ -198,7 +197,8 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
 }
 
 if (import.meta.main) {
-  const outDir = 'dist/gas',
-    built = await buildGas({ srcDir: 'src', outDir, header: `// j-kompact v${pkg.version} for Google Apps Script (MPL-2.0)` })
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')),
+    outDir = 'dist/gas',
+    built = await buildGas({ srcDir: 'src', outDir, header: `// j-kompact v${version} for Google Apps Script (MPL-2.0)` })
   console.log(`Built ${built.length} files into ${outDir}`)
 }

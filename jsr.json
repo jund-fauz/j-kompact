@@ -1,9 +1,9 @@
 {
   "name": "@jund-fauz/j-kompact",
-  "version": "0.3.3",
+  "version": "1.0.0",
   "license": "MPL-2.0",
   "exports": "./src/index.ts",
   "publish": {
-    "include": ["src/**/*.ts", "global.d.ts", "README.md", "README.id.md", "CHANGELOG.md", "LICENSE"]
+    "include": ["src/**/*.ts", "scripts/build-gas.ts", "scripts/gas-jsdoc.ts", "global.d.ts", "README.md", "README.id.md", "CHANGELOG.md", "LICENSE"]
   }
 }

@@ -99,8 +99,9 @@ const list = initArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2,
 list.get(1)              // 3            (indeks mulai dari 1)
 list.get(-1)             // 4
 list.get(1, 2)           // KArray [3, 1]
-list.position(2)         // 3            (indexOf mulai dari 1, 0 jika tidak ada)
-list.slice(2, 3)         // KArray [1, 2] (start mulai dari 1)
+list.position(2)         // 3            (indexOf mulai dari 1, 0 kalau tidak ada)
+list.cut(2, 3)           // KArray [1, 2] (awal dan akhir mulai dari 1)
+list.slice(2, 3)         // KArray [2]    (slice bawaan, indeks mulai dari 0)
 list.sort(Descending)    // KArray [4, 3, 2, 1]
 list.sum()               // 10
 list.minMax()            // [1, 4]
@@ -108,18 +109,18 @@ list.minMax()            // [1, 4]
 initArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
 initArray(['a', 'b', 'c']).readableJoin({ and: 'atau' }) // 'a, b, atau c'
 initArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
-initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in-place: [2, 4]
-initArray([1, 2, 3, 4]).delete(2, [4])                   // in-place: [1, 3]
-initArray([1]).flatPush([2, [3]], 4)                     // in-place: [1, 2, 3, 4]
+initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
+initArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
+initArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
 initArray([1]).add(2, 3)                                 // KArray baru: [1, 2, 3]
 initArray(['0.1', '0.2']).sum()                          // 0.3
 
 const numbers = initArray([1, 2, 3, 4, 5])
-numbers.sliceAfter(2)        // KArray [3, 4, 5]
-numbers.sliceBefore(4)       // KArray [1, 2, 3]
-numbers.sliceByValue(1, 5)   // KArray [2, 3, 4]
+numbers.cutAfter(2)        // KArray [3, 4, 5]
+numbers.cutBefore(4)       // KArray [1, 2, 3]
+numbers.cutBetween(1, 5)   // KArray [2, 3, 4]
 
-// Array 2 dimensi, misalnya nilai dari sheet
+// Array 2D, misalnya isi sebuah sheet
 const rows = initArray([[1, 'a'], [2, 'b']])
 rows.extract(1)    // KArray [1, 2]   (kolom pertama)
 rows.toParam()     // [[1, 2], ['a', 'b']] (transpose)
@@ -128,76 +129,136 @@ rows.toObject()    // KObject { 1: 'a', 2: 'b' }
 initArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (rentang, indeks mulai dari 0)
 ```
 
-`initArray(array = [], options = {})` membungkus nilai yang belum berupa array. String dipecah dengan `', '`: `initArray('a, b')` → `['a', 'b']`. Opsinya:
+Method atau fungsi yang punya opsi membacanya dari object yang dikirim sebagai argumen **terakhir** (`get(1, 2, { defaultIndex: true })`). Object biasa di posisi terakhir selalu dianggap opsi.
 
-| Opsi | Default | Hasil |
+### Membuat: `initArray(array = [], options = {})`
+
+| Input | Hasil |
+|---|---|
+| Array, `Set`, `Map`, atau iterable lain | `KArray` berisi item-itemnya (salinan satu tingkat) |
+| String | Dipecah dengan `', '` (koma **dan** spasi): `initArray('a, b,c')` → `['a', 'b,c']`. Dengan `notSplitString: true` string jadi satu item |
+| `undefined` / tanpa argumen | `KArray` kosong |
+| Nilai lain (`5`, `null`, object) | `KArray` berisi satu item itu: `initArray(5)` → `[5]`, `initArray(null)` → `[null]` |
+
+| Opsi | Default | Efek |
 |---|---|---|
-| `flatting` | `false` | Array bersarang diratakan (`lazyFlat()`) |
-| `deleteNull` | `false` | Nilai falsy dihapus (`deleteNull()`) |
-| `unique` | `false` | Data ganda dan nilai falsy dihapus (`unique()`) |
+| `flatting` | `false` | Meratakan semua tingkat (`lazyFlat()`): `[1, [2, [3]]]` → `[1, 2, 3]` |
+| `deleteNull` | `false` | Menghapus item falsy (`0`, `''`, `false`, `null`, `undefined`, `NaN`) dengan `deleteNull()` |
+| `unique` | `false` | Meratakan, menghapus item falsy, lalu data ganda (`unique()`) |
 | `notSplitString` | `false` | String tetap jadi satu item: `initArray('a, b', { notSplitString: true })` → `['a, b']` |
-| `withLog` | `false` | `search()` dan `slice()` mencetak log debug |
+| `withLog` | `false` | Disimpan di array (`array.withLog`): `search()` mencetak input-nya dan `cut()` mencetak pengecekan `start` / `end` |
+
+Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)` adalah fungsi yang sama.
+
+### Membaca item
 
 | Method | Hasil |
 |---|---|
-| `get(...at)` | Item di indeks mulai dari 1 (negatif dari belakang), atau `KArray` berisi item untuk beberapa indeks; `undefined` untuk `0`. Dengan `{ defaultIndex: true }` di akhir, indeksnya mulai dari 0 |
-| `position(value)` | `indexOf()` mulai dari 1, `0` jika tidak ada |
-| `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (mulai dari 0) dari kecocokan ke-`order` sebuah nilai atau callback: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
-| `slice(start, end = null)` | `slice()` dengan `start` mulai dari 1; error untuk `0` |
-| `sliceAfter(value)` / `sliceBefore(value)` | Item sesudah / sebelum nilai itu |
-| `sliceByValue(fromAfter, untilBefore)` | Item di antara kedua nilai |
-| `readableJoin({ and = 'dan' / 'and', separator = ', ' })` | `'a, b, dan c'`, `'a dan b'` |
-| `flatPush(...values)` | Push nilai per batch, diratakan, lalu mengembalikan array itu sendiri. Dengan `{ many: true }` di akhir, tiap argumen adalah daftar yang di-push satu level: `flatPush([2, [3]], [4], { many: true })` → `[1, 2, [3], 4]` |
-| `addAfter(at, ...data)` | Menyisipkan nilai sesudah indeks (mulai dari 0), in-place: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]` |
-| `add(...data)` | `push()` pada salinan, array aslinya tidak berubah |
-| `clone()` | Salinan sebagai `KArray` baru |
-| `change(predicate)` | `filter()` in-place, mengembalikan array itu sendiri |
-| `delete(...values)` | Menghapus nilai in-place, juga di dalam array bersarang |
-| `deleteNull()` | Menghapus nilai falsy in-place |
-| `unique()` | Menghapus data ganda dan nilai falsy in-place, setelah diratakan |
-| `lazyFlat()` | Meratakan semua level in-place |
-| `getValueWhere(key, value)` | Object pertama yang `key`-nya bernilai itu |
-| `getValuesExcept(key, value)` | Menghapus object yang `key`-nya bernilai itu, in-place |
-| `search(search, { plus = 0 })` | Rentang `[awal, akhir]` (mulai dari 0) dari item berurutan yang sama dengan salah satu nilai, atau lolos callback; string di-trim dulu. `plus` ditambahkan ke tiap indeks |
-| `extract(...at)` | Kolom dari array 2 dimensi berdasarkan indeks mulai dari 1: satu kolom sebagai `KArray`, beberapa kolom sebagai `KArray` berisi kolom. Opsi `{ useWrap, isZeroBasedIndex }` |
-| `toParam()` | Baris dan kolom ditukar (transpose) |
-| `toObject()` | `KObject` dari pasangan `[key, value]`, atau dari daftar object yang digabung |
-| `mapToObject(callback)` | `map()` lalu `toObject()`: `initArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
-| `mapCast(callback)` | `map()` dengan array bersarang dikirim sebagai `KArray` |
-| `castToString()` | Semua item sebagai string |
-| `wrap(dimension = 1)` / `wrapInside(dimension = 1)` | Array / setiap item dibungkus array: `[[1, 2]]` / `[[1], [2]]` |
-| `sort(orderBy = Ascending)` | `Ascending`, `Descending`, atau fungsi pembanding; angka berdasarkan nilai, string dengan `localeCompare()` |
-| `sum()` | Totalnya; string angka dijumlahkan tanpa error floating point |
-| `subtract({ positive = true })` | Item pertama dikurangi sisanya, selalu positif kecuali `positive: false` |
-| `max()` / `min()` / `minMax()` | Terbesar / terkecil / `[terkecil, terbesar]` |
-| `isTypeOf(type, { logic = And })` | Apakah semua (`And`) atau salah satu (`Or`) item ber-`typeof` itu |
-| `iterate(callback)` | `forEach()` yang berhenti saat callback mengembalikan [`Break`](#perulangan) |
-| `batch(length, callback, from = 0)` | Memanggil callback tiap `batchSize` (`50000`) item |
-| `log(what = null)` | Mencetak array, atau item di indeks (mulai dari 0) |
-| `KArray.repeat(valueOrFunction, count = 1)` | `KArray` berisi nilai itu, atau hasil `(_, index) => …`, sebanyak `count` |
-| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` sebagai `KArray` / `initArray()` |
+| `get(...at)` | Item di indeks yang **mulai dari 1**; indeks negatif dihitung dari belakang (`-1` = item terakhir). `0` dan indeks yang melewati panjang array menghasilkan `undefined`. Beberapa indeks, atau array indeks, menghasilkan `KArray` berisi item-item itu sesuai urutan: `get(1, [3], -1)`. Opsi `defaultIndex` (default `false`): `true` membuat indeks positif mulai dari 0 (`get(1, { defaultIndex: true })` = item ke-2), tapi `0` tetap `undefined` |
+| `position(value)` | Indeks (mulai dari 1) item pertama yang `===` nilai itu, `0` kalau tidak ada |
+| `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
+| `where(key, value)` | Item (object) pertama yang `item[key] === value`, atau `undefined`. Array tidak berubah |
+| `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
 
-`filter()`, `map()`, dan `push()` berperilaku seperti method bawaan (sejak `0.2.0`); pakai `change()` dan `flatPush()` untuk versi in-place.
+### Memotong: `cut()` dan `slice()`
 
-Saat package di-import, tiga method juga ditambahkan ke `Array.prototype`: `asKArray()` (array sebagai `KArray`), `lazyFlat()`, dan `delete()` (sama seperti method `KArray`). Di kode TypeScript, sebaiknya pakai `initArray(array)` yang tipenya lengkap.
+`slice()` adalah `Array.prototype.slice()` **bawaan** dengan indeks mulai dari 0 (hasilnya `KArray`). `cut()` adalah versi yang mulai dari 1, dihitung seperti baris di spreadsheet:
+
+| Method | Hasil |
+|---|---|
+| `cut(start, end = null)` | `KArray` baru dari item ke-`start` sampai item ke-`end`, **keduanya ikut** dan mulai dari 1: `initArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. `start` / `end` negatif dihitung dari belakang seperti `slice()`: `cut(-2)` → dua item terakhir, `cut(2, -1)` → dari item ke-2 sampai item sebelum yang terakhir. Tanpa `end` (atau `null`), sampai item terakhir. Error `Start / end tidak boleh 0` (`Start / end must not be 0` dalam bahasa Inggris) kalau `start` atau `end` bernilai `0`. Array tidak berubah |
+| `cutAfter(value)` | `KArray` baru berisi item setelah `value` pertama. Nilai yang tidak ada menghasilkan seluruh array (salinan); item terakhir menghasilkan `KArray` kosong |
+| `cutBefore(value)` | `KArray` baru berisi item sebelum `value` pertama. Nilai yang tidak ada menghasilkan semua item kecuali yang terakhir; item pertama menghasilkan error (jadi `cut(1, 0)`) |
+| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: item di antara dua nilai itu, keduanya tidak ikut: `initArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
+
+### Menggabungkan dan mengubah bentuk
+
+| Method | Hasil |
+|---|---|
+| `readableJoin({ and, separator = ', ' })` | Daftar yang enak dibaca. Tanpa item → `''`; satu item → item itu sebagai string; dua item → `'a dan b'` (tanpa separator); lebih → `'a, b, dan c'` (separator juga ada sebelum kata penghubung). Opsi: `and`, kata penghubung (default `'dan'`, `'and'` dengan [`setLanguage('en')`](#bahasa)); `separator`, pemisah antar-item: `readableJoin({ separator: '; ', and: 'atau' })` → `'1; 2; atau 3'` |
+| `castToString()` | `KArray` baru dengan setiap item jadi string: string tetap, item lain diubah dengan `.toString()` (`true` → `'true'`, object → `'[object Object]'`). Item `null` / `undefined` menghasilkan error |
+| `toObject()` | `KObject` baru. Kalau semua item berupa array, item dianggap entry `[key, value]` (`Object.fromEntries`); kalau tidak, setiap item adalah object dan digabung dari yang pertama sampai terakhir (key yang belakangan menang): `[{ a: 1 }, { a: 3 }]` → `{ a: 3 }` |
+| `mapToObject(callback)` | `map(callback)` lalu `toObject()`, jadi callback mengembalikan entry `[key, value]` (atau object untuk digabung): `initArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
+| `toParam()` | Baris dan kolom ditukar (transpose), sebagai `KArray` baru berisi `KArray`. Jumlah kolom diambil dari baris pertama; sel yang tidak ada bernilai `undefined` |
+| `wrap(dimension = 1)` | `KArray` baru: seluruh array dibungkus `dimension` kali: `initArray([1, 2]).wrap()` → `[[1, 2]]` (satu baris untuk `setValues()`) |
+| `wrapInside(dimension = 1)` | `KArray` baru: setiap item dibungkus `dimension` kali: `initArray([1, 2]).wrapInside()` → `[[1], [2]]` (satu kolom untuk `setValues()`) |
+| `extract(...at)` | Kolom dari array 2D (array berisi baris). `at` berisi satu atau beberapa indeks kolom, atau array indeks, **mulai dari 1** secara default; indeks negatif dihitung dari ujung baris. Satu kolom menghasilkan `KArray` berisi selnya (satu per baris); beberapa kolom menghasilkan `KArray` berisi kolom-kolom itu sesuai urutan: `extract(1, 3)` → `[[sel kolom 1], [sel kolom 3]]`. Sel di luar panjang baris bernilai `undefined`; setiap baris harus berupa array. Opsi: `isZeroBasedIndex` (default `false`; `true` menghitung kolom dari `0`, jadi `extract(0, { isZeroBasedIndex: true })` = kolom pertama); `useWrap` (default `0`; berupa angka tingkat, setiap sel dibungkus array sebanyak itu: `extract(1, { useWrap: 1 })` → `[[1], [2]]`, kolom yang siap untuk `setValues()`) |
+
+### Map, filter, dan menambah item
+
+`map()`, `filter()`, dan `push()` adalah method **bawaan** (sejak `0.2.0`); `map()` dan `filter()` mengembalikan `KArray` baru.
+
+| Method | Hasil |
+|---|---|
+| `map(callback)` | `map()` bawaan, mengembalikan `KArray` baru |
+| `mapCast(callback)` | `map()`, tapi item yang berupa array biasa dikirim ke callback sebagai `KArray`, jadi callback bisa memakai method `KArray` padanya |
+| `filter(predicate)` | `filter()` bawaan: `KArray` **baru** berisi item yang lolos; array tidak berubah |
+| `change(predicate)` | `filter()` versi **in place**: item yang tidak membuat callback `(value, index, array)` mengembalikan nilai truthy dihapus dari array ini, lalu array itu sendiri dikembalikan (bisa di-chain) |
+| `push(...values)` | `push()` bawaan, in place: setiap argumen jadi satu item apa adanya (array tetap jadi satu item bersarang), dan mengembalikan **panjang baru** |
+| `flatPush(...values)` | Juga in place, tapi beda dengan `push()` dalam tiga hal: (1) argumen **diratakan** sampai semua tingkat dulu, jadi `flatPush([2, [3, [4]]], 5)` menambah `2, 3, 4, 5`; (2) item ditambahkan per batch sebanyak `batchSize` (`50000`), jadi list yang sangat besar tidak kena batas jumlah argumen `push(...list)`; (3) mengembalikan **array itu sendiri**, jadi bisa di-chain. Opsi `many` (default `false`): dengan `true`, setiap argumen adalah list yang ditambahkan **satu tingkat saja** (array bersarang di dalamnya tetap array): `initArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; argumen yang bukan iterable ditambahkan sebagai satu item, string sebagai satu item, dan argumen falsy (`0`, `''`, `null`) dilewati |
+| `add(...values)` | `push()` pada **salinan**: mengembalikan `KArray` baru dengan nilai yang ditambahkan (tidak diratakan); array ini tidak berubah |
+| `addAfter(at, ...values)` | Menyisipkan nilai secara in place di indeks `at` (mulai dari 0), yaitu setelah item ke-`at`: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` menyisipkan di awal. Nilai diratakan sampai semua tingkat dan disisipkan per batch. Mengembalikan array itu sendiri |
+| `clone()` | Salinan dangkal sebagai `KArray` baru (item-nya sendiri tidak disalin, dan `withLog` tidak ikut) |
+
+### Menghapus item (in place)
+
+Semua method di sini mengubah array itu sendiri dan mengembalikannya.
+
+| Method | Hasil |
+|---|---|
+| `delete(...values)` | Menghapus item yang `===` salah satu nilai; nilai juga boleh dikirim dalam array (diratakan): `delete(2, [4])`. Item yang berupa array selalu dibiarkan apa adanya (isinya tidak diubah) |
+| `deleteNull()` | Menghapus item falsy: `0`, `''`, `false`, `null`, `undefined`, `NaN` |
+| `unique()` | Meratakan semua tingkat, menghapus item falsy, lalu menyisakan hanya yang pertama dari setiap data ganda (`===`, jadi `2` dan `'2'` dua-duanya tetap ada) |
+| `lazyFlat()` | Meratakan semua tingkat; tidak terjadi apa-apa kalau tidak ada item yang berupa array |
+| `except(key, value)` | Menghapus item (object) yang `item[key] === value` |
+
+### Urutan dan angka
+
+| Method | Hasil |
+|---|---|
+| `sort(orderBy = Ascending)` | Sort bawaan yang in place, mengembalikan array itu. `orderBy`: `Ascending`, `Descending`, atau fungsi pembanding `(a, b) => number`. Tanpa fungsi pembanding, dua angka dibandingkan nilainya, selain itu dibandingkan sebagai string dengan `localeCompare()` (`['10', '9']` tetap dengan urutan itu). `Descending` membalik urutan, juga untuk fungsi pembanding |
+| `sum()` | Totalnya. Kalau **semua** item berupa string (string angka), dijumlahkan sebagai bilangan bulat supaya tidak ada error floating point (`['0.1', '0.2']` → `0.3`); kalau tidak, setiap item diubah dengan `Number()` (`[1, '0.1', '0.2']` → `1.3`). Item yang bukan angka menghasilkan `NaN`, array kosong `0` |
+| `subtract({ positive = true })` | Meratakan array **in place**, lalu mengembalikan item pertama dikurangi semua item lain (string diubah dengan `Number()`). Opsi `positive` (default `true`): hasilnya lewat `Math.abs()`; `false` mempertahankan tanda minus. Array kosong menghasilkan `0` |
+| `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` dari item-nya / `[min, max]`. String angka diubah jadi angka; array kosong menghasilkan `-Infinity` / `Infinity` |
+| `isTypeOf(type, { logic = And })` | Apakah semua item (`And`) atau minimal satu item (`Or`) punya `typeof` `type`. Untuk `'string'`, object `String` dan `KString` juga dihitung. Array kosong menghasilkan `true` dengan `And` |
+
+### Perulangan dan log
+
+| Method | Hasil |
+|---|---|
+| `iterate(callback)` | Seperti `forEach()` dengan `(value, index, array)`, tapi mengembalikan [`Break`](#perulangan) dari callback akan menghentikan perulangan |
+| `batch(length, callback, from = 0)` | Memanggil `callback(item, index, array)` untuk `index = from, from + batchSize, …` sampai **dan termasuk** `length` (`batchSize` = `50000`). Dipakai oleh `flatPush()` dan `addAfter()` |
+| `log(what = null)` | Mencetak array dengan [`log()`](#helper-lainnya), atau hanya item di indeks `what` (**mulai dari 0**) |
+| `KArray.repeat(valueOrFunction, count = 1)` | `KArray` berisi `count` item: nilai itu, atau hasil `(undefined, index) => …` untuk setiap indeks |
+| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` yang menghasilkan `KArray` / sama dengan `initArray()` |
+
+Meng-import package ini juga menambah tiga method ke **semua** array (`Array.prototype`):
+
+| Method | Hasil |
+|---|---|
+| `asKArray()` | `initArray(array)`: salinan berupa `KArray` |
+| `lazyFlat()` | Array **baru** yang diratakan sampai semua tingkat, atau array yang sama kalau tidak ada yang bersarang. Beda dengan `KArray.lazyFlat()`, array-nya tidak berubah |
+| `delete(...values)` | Array **baru** tanpa nilai-nilai itu (diratakan); item yang berupa array tetap ada. Beda dengan `KArray.delete()`, array-nya tidak berubah |
+
+Di kode TypeScript, lebih baik pakai `initArray(array)` yang tipenya lengkap.
 
 ### Helper array
 
 | Fungsi | Hasil |
 |---|---|
-| `repeat(valueOrFunction, count = 1)` | Array biasa berisi nilai itu, atau hasil `(_, index) => …`: `repeat('-', 3)` → `['-', '-', '-']` |
-| `unique(...arrays)` | Nilai tanpa data ganda dan nilai falsy, diratakan: `unique([1, 2], [2, 3])` → `[1, 2, 3]` |
-| `merge(...arrays)` | Array digabung satu level: `merge([1], [2, 3])` → `[1, 2, 3]` |
-| `flat(array)` | Semua level diratakan: `flat([1, [2, [3]]])` → `[1, 2, 3]` |
-| `wrap(value, dimension = 1)` | Nilai dibungkus `dimension` array: `wrap(1, 2)` → `[[1]]` |
-| `lazyWrap(value)` | Nilai dibungkus hanya jika belum iterable; string selalu dibungkus: `lazyWrap('ab')` → `['ab']`, `lazyWrap([1])` → `[1]` |
-| `isArray(value)` / `isAllArray(...values)` | `Array.isArray()` / apakah semua nilai berupa array |
-| `isIterable(value)` | Apakah nilai punya `Symbol.iterator` |
-| `getOptions(array)` | Mengambil object opsi dari akhir array dan mengembalikannya, atau `{}` |
+| `repeat(valueOrFunction, count = 1)` | Array biasa berisi `count` item: nilai itu, atau hasil `(undefined, index) => …`: `repeat('-', 3)` → `['-', '-', '-']` |
+| `unique(...values)` | Array biasa baru dari nilai-nilai itu (array diratakan sampai semua tingkat) tanpa nilai falsy dan tanpa data ganda (`===`): `unique([1, 0, 2], 2, [[3]])` → `[1, 2, 3]` |
+| `merge(...values)` | Nilai-nilai digabung satu tingkat (`flat(1)`): `merge([1, [2]], 3)` → `[1, [2], 3]` |
+| `flat(array)` | Array baru yang diratakan sampai semua tingkat, atau array yang sama kalau tidak ada yang bersarang: `flat([1, [2, [3]]])` → `[1, 2, 3]` |
+| `wrap(value, dimension = 1)` | Nilai dibungkus `dimension` array: `wrap(1, 2)` → `[[1]]`; `dimension` `0` mengembalikan nilainya |
+| `lazyWrap(value)` | Nilai apa adanya kalau iterable (array, `Set`, …), kalau tidak `[value]`. String (juga object `String`) selalu dibungkus: `lazyWrap('ab')` → `['ab']`, `lazyWrap([1])` → `[1]`, `lazyWrap(null)` → `[null]` |
+| `isArray(value)` | `Array.isArray()` |
+| `isAllArray(...values)` | Dengan satu nilai, apakah nilai itu array; dengan beberapa, apakah semuanya array. Tanpa nilai menghasilkan `false` |
+| `isIterable(value)` | Apakah `value[Symbol.iterator]` berupa fungsi (string juga) |
 
 ## KObject
 
-`initObject()` membuat `KObject`. Object aslinya ada di `object`, dan setiap key juga jadi properti:
+`initObject()` membuat `KObject`. Object biasanya ada di `object`, dan setiap key juga jadi properti:
 
 ```ts
 import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
@@ -207,46 +268,52 @@ const user = initObject({ name: 'Jundi', city: 'Bandung' })
 user.name                       // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
 user.keys                       // KArray ['name', 'city']
-user.getKeyByValue('Bandung')   // KString 'city'
+user.keyOf('Bandung')           // KString 'city'
 user.reverse()                  // KObject { Jundi: 'name', Bandung: 'city' }
-user.filter((key, value) => key === 'city') // KObject { city: 'Bandung' }
+user.filter((key, value) => key === 'city')          // KObject { city: 'Bandung' }
+user.map((key, value) => [key.toUpperCase(), value]) // KObject { NAME: 'Jundi', CITY: 'Bandung' }
+user.mapToArray((key, value) => `${key}=${value}`)   // KArray ['name=Jundi', 'city=Bandung']
 user.set('age', 25).delete('city')
 user.object                     // { name: 'Jundi', age: 25 }
 
-toJSObject(user)                // object JavaScript biasa
+toJSObject(user)                // { name: 'Jundi', age: 25 }
 parse([['a', 1], ['b', 2]])     // { a: 1, b: 2 }
 parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
+Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan nama itu: key seperti `keys`, `map`, `get`, `set`, `object`, atau `filter` hanya ada di `object` (`user.object.keys`).
+
 | Method | Hasil |
 |---|---|
-| `get(...keys)` | Nilai satu key, atau `KArray` berisi nilai untuk beberapa key. Dengan `{ isDeleteNull: true }` di akhir, nilai falsy dihapus |
-| `getKeyByValue(...values)` | Key dari sebuah nilai sebagai `KString`, atau `KArray` berisi key untuk beberapa nilai |
-| `set(keys, values = null)` | Mengisi satu key, daftar key dengan daftar nilai (`set(['a', 'b'], [1, 2])`), atau sebuah object (`set({ b: 2 })`), lalu mengembalikan `KObject` |
-| `delete(...keys)` | Menghapus key lalu mengembalikan `KObject` |
-| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke `object`: `{ ...object, ...otherObject }` |
-| `keys` / `values` / `entries` | `Object.keys()` / `values()` / `entries()` sebagai `KArray`, bisa dibaca sebagai properti (`object.keys`) atau dipanggil (`object.keys()`). Bentuk properti adalah pembungkus yang bisa dipanggil: `instanceof KArray` tetap `true`, tapi pakai `object.keys()` (array asli) untuk perbandingan deep-equal |
-| `forEach((key, value) => …)` | Memanggil callback untuk setiap entry |
-| `map((key, value) => …)` | `KArray` berisi hasilnya |
-| `filter((key, value) => …)` | `KObject` baru berisi entry yang lolos |
-| `reEntries((key, value) => [newKey, newValue])` | `KObject` baru dari entry yang dikembalikan |
-| `reverse()` | `KObject` baru dengan key dan nilai ditukar |
-| `convertValueAs(type)` | `KObject` baru dengan setiap nilai sebagai `KArray` (`kArray`) atau `KObject` (`kObject`) |
-| `reset()` | Mengosongkan cache `keys`, `values`, dan `entries` |
-| `KObject.fromEntries(entries)` / `KObject.assign(objects)` | `KObject` dari entry / dari `KArray` berisi object yang digabung |
+| `get(...keys)` | Nilai satu key, atau `KArray` berisi nilai beberapa key (juga boleh dalam array), sesuai urutan. Key yang tidak ada menghasilkan `undefined`. Opsi `isDeleteNull` (default `false`): dengan beberapa key, `true` menghapus nilai falsy dari hasilnya. Nilai dibaca dari propertinya, jadi untuk key yang namanya sama dengan member (lihat di atas) baca `object[key]` |
+| `keyOf(...values)` | Key yang punya nilai itu, sebagai `KString`, atau `undefined` kalau tidak ada. Beberapa nilai (juga boleh dalam array) menghasilkan `KArray` berisi key. Nilai dibandingkan sebagai nama properti (string), dan kalau beberapa key punya nilai yang sama, yang **terakhir** yang dikembalikan |
+| `set(keys, values = null)` | Mengisi nilai di `object` dan sebagai properti, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). Properti tetap ditulis meskipun menimpa member seperti `map` |
+| `delete(...keys)` | Menghapus key (juga boleh dalam array) dari `object` dan propertinya, lalu mengembalikan `KObject` |
+| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke object ini: `object` jadi `{ ...object, ...otherObject }` (object lain menang, key yang sudah ada ditimpa). Setiap key juga jadi properti dengan nilai terbarunya (`user.age`), kecuali key yang namanya sama dengan member `KObject` (`map`, `object`, `keys`, ...); key seperti itu tetap bisa dibaca lewat `user.object[key]`. Tidak mengembalikan apa pun. Dipakai oleh constructor |
+| `add(otherObject)` / `add(key, value)` | Menambah key **baru**: dari object, `KObject`, atau satu key beserta nilainya. Error (dan tidak menambah apa pun) kalau salah satu key sudah ada di object: pakai `set` untuk mengubah nilai. Key-nya jadi properti seperti `_init`. Mengembalikan `KObject`-nya, jadi bisa di-chain |
+| `keys` / `values` / `entries` | `Object.keys()` / `Object.values()` / `Object.entries()` dari `object` sebagai `KArray`, dibaca sebagai properti (`user.keys`) atau dipanggil (`user.keys()`). Hasilnya di-cache: setelah mengubah `object` langsung (bukan lewat `set` / `delete` / `_init` / `add`), panggil `reset()`. Bentuk properti adalah pembungkus yang bisa dipanggil: `instanceof KArray` tetap `true`, tapi bandingkan `user.keys()` (array asli) di pengecekan kesamaan mendalam |
+| `forEach((key, value) => …)` | Memanggil callback untuk setiap entry, sesuai urutan `Object.entries()` |
+| `map((key, value) => [newKey, newValue])` | `KObject` **baru** dari entry `[key, value]` yang dikembalikan callback (key yang dikembalikan dua kali memakai nilai terakhir) |
+| `mapToArray((key, value) => …)` | `KArray` berisi apa pun yang dikembalikan callback, satu item per entry |
+| `filter((key, value) => …)` | `KObject` baru berisi entry yang membuat callback mengembalikan nilai truthy |
+| `reverse()` | `KObject` baru dengan key dan nilai ditukar: `{ a: 1 }` → `{ 1: 'a' }`. Nilai jadi key berupa string; kalau dua key punya nilai yang sama, yang terakhir menang |
+| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initArray(value)` (string dipecah dengan `', '`), `kObject` → `initObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
+| `reset()` | Mengosongkan cache `keys`, `values`, dan `entries`, lalu mengembalikan `KObject` |
+| `KObject.fromEntries(entries)` | `KObject` dari entry `[key, value]` |
+| `KObject.assign(objects)` | `KObject` dari **`KArray`** berisi object yang digabung dari pertama sampai terakhir (array biasa menghasilkan error) |
 
 | Fungsi | Hasil |
 |---|---|
-| `initObject(object = {})` | `KObject` baru |
-| `isObject(...values)` | Apakah semua nilai berupa object biasa atau `KObject`, bukan array atau `null` |
-| `isEmpty(object)` | Apakah object tidak punya key |
-| `parse(value)` | Object dari string JSON, daftar entry, atau daftar object |
-| `toJSObject(value)` | `KObject`, atau daftar `KObject`, sebagai object biasa |
+| `initObject(object = {})` | `KObject` baru dari object biasa (tidak disalin: `object` adalah object yang sama) |
+| `isObject(...values)` | `true` kalau semua nilai adalah object biasa (dibuat dengan `{}` / `Object`) atau `KObject`. Array, `null`, `Date`, dan instance class lain menghasilkan `false`. Tanpa nilai menghasilkan `true` |
+| `isEmpty(object)` | Apakah object biasa tidak punya key sendiri. `KObject` tidak pernah kosong: pakai `isEmpty(k.object)` |
+| `parse(value)` | Object dari string JSON (`JSON.parse`, error kalau JSON-nya tidak valid), dari array yang semua item-nya array (entry `[key, value]`, `Object.fromEntries`), atau dari array berisi object (digabung dari pertama sampai terakhir). Array kosong menghasilkan `{}` |
+| `toJSObject(value)` | Melepas pembungkus `KObject`. `KObject` menghasilkan `object`-nya (object yang sama, bukan salinan); array menghasilkan array baru yang setiap item-nya diubah dengan cara yang sama (array bersarang juga; `KArray` tetap `KArray`); nilai lain dikembalikan apa adanya. `KObject` **di dalam** `KObject` tidak diubah |
 
 ## KString
 
-`initString()` membuat `KString`, turunan `String`:
+`initString()` membuat `KString`, turunan `String`, jadi method string bawaan tetap bisa dipakai (hasilnya string biasa). `JSON.stringify()` menulis `KString` sebagai string:
 
 ```ts
 import { initString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
@@ -254,7 +321,7 @@ import { initString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-k
 initString('nama lengkap').toCamelCase()              // 'namaLengkap'
 initString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
 initString('hELLO').capitalize()                      // 'Hello'
-initString('laporan.XLSX').endWith('.xlsx', { caseInsensitive: true }) // true
+initString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
 initString('never say never').includes('say', 'xyz', { logic: Or })   // true
 initString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
 formatNumber(7)                                       // '07'
@@ -264,21 +331,21 @@ toString({ a: 1 })                                    // '{"a":1}'
 
 | Method | Hasil |
 |---|---|
-| `toCamelCase()` | `'nama lengkap'` → `'namaLengkap'` |
-| `normalizeFromCamelCase(mode = Capitalize)` | `'namaLengkap'` → `'Nama lengkap'`; `LowerCase` → `'nama lengkap'`, `UpperCase` → `'NAMA LENGKAP'` |
-| `capitalize()` | Huruf pertama besar, sisanya kecil |
-| `includes(...values)` | Apakah teks memuat semua nilai (`And`, default) atau salah satunya (`{ logic: Or }` di akhir) |
-| `endWith(...values)` | `endsWith()` untuk beberapa nilai, dengan `{ logic, caseInsensitive }` di akhir |
-| `formatNumber(digitCount = 2)` | Teks diberi nol di depan: `initString('7').formatNumber(3)` → `'007'` |
-| `formatDate(format, timezone = 'Asia/Jakarta')` | Teks dibaca sebagai tanggal lalu diformat seperti [`KDate.format()`](#kdate) |
+| `toCamelCase()` | `KString` baru dalam camelCase, lewat empat langkah: (1) seluruh teks jadi huruf kecil; (2) setiap deretan karakter selain `a-z`, `A-Z`, dan `0-9` (spasi, `_`, `-`, `.`, huruf beraksen, …) dihapus dan karakter sesudahnya jadi huruf besar; (3) karakter pertama yang huruf besar jadi huruf kecil; (4) deretan karakter non-kata pertama yang tersisa (misalnya `!` di akhir) dihapus. `'nama lengkap'` → `'namaLengkap'`, `'Nama_Lengkap-user!'` → `'namaLengkapUser'`, `' total  harga 2026 '` → `'totalHarga2026'`, `'a.b.c'` → `'aBC'` |
+| `normalizeFromCamelCase(mode = Capitalize)` | Memecah camelCase jadi kata: spasi disisipkan sebelum **setiap** huruf besar `A-Z`, lalu `mode` diterapkan ke seluruh teks. `Capitalize`: karakter pertama huruf besar, sisanya huruf kecil (`'namaLengkap'` → `'Nama lengkap'`); `LowerCase`: semuanya huruf kecil (`'nama lengkap'`); `UpperCase`: semuanya huruf besar (`'NAMA LENGKAP'`). Mengembalikan `KString` (`''` untuk teks kosong dengan `Capitalize`, `undefined` untuk `mode` lain). Karena setiap huruf besar diberi spasi, `'userID'` → `'User i d'`, dan teks yang diawali huruf besar (`'NamaLengkap'`) diawali spasi |
+| `capitalize()` | `KString` baru dengan karakter pertama huruf besar dan sisanya huruf kecil: `'hELLO'` → `'Hello'`. Teks kosong menghasilkan `''` |
+| `includes(...values)` | Apakah teks mengandung nilai-nilai itu (huruf besar/kecil dibedakan), dikirim satu per satu atau dalam array. Opsi `logic` (default `And`): `And` = mengandung **semua** nilai, `Or` = mengandung **minimal satu**. Beda dengan `includes(text, position)` bawaan, tidak ada `position`: angka dianggap nilai lain yang dicari |
+| `endWith(...values)` | Apakah teks diakhiri nilai-nilai itu, dikirim satu per satu atau dalam array. Opsi: `logic` (default `And`: diakhiri **semua** nilai, yang hanya `true` kalau nilai-nilai itu akhiran satu sama lain, jadi pakai `Or` untuk "diakhiri salah satunya"); `caseInsensitive` (default `false`; `true` membandingkan dalam huruf kecil) |
+| `formatNumber(digitCount = 2)` | Teks diberi `'0'` di kiri sampai `digitCount` karakter (`padStart`); teks yang lebih panjang tidak berubah: `initString('7').formatNumber(3)` → `'007'`. Tanda minus dihitung sebagai karakter (`'-5'` dengan 3 → `'0-5'`) |
+| `formatDate(format, timezone = 'Asia/Jakarta')` | Membaca teks dengan `new Date(text)` lalu memformatnya seperti [`KDate.format()`](#kdate). Teks yang tidak terbaca menghasilkan `'Invalid Date'` di luar Apps Script dan error di Apps Script |
 
 | Fungsi | Hasil |
 |---|---|
-| `initString(value)` | `KString` baru |
-| `isString(value)` | Apakah nilai berupa string, `String`, atau `KString` |
-| `toString(param)` | `JSON.stringify(param)` |
-| `formatNumber(number, digitCount = 2)` | Angka diberi nol di depan: `formatNumber(7)` → `'07'` |
-| `sentence(...words)` | Kata, atau array kata, digabung dengan spasi |
+| `initString(value)` | `KString` baru dari `String(value)` |
+| `isString(value)` | Apakah nilai berupa string primitif, object `String`, atau `KString` |
+| `toString(value)` | `JSON.stringify(value)`, dengan semua aturannya: string diberi tanda kutip (`'x'` → `'"x"'`); angka dan boolean jadi teksnya; `NaN` dan `Infinity` jadi `null`; `Date` jadi string ISO dalam tanda kutip; `KString` jadi string dan `KArray` jadi array; `undefined`, fungsi, dan symbol menghasilkan **`undefined`** (bukan string), jadi `null` di dalam array, dan dilewati di dalam object; `Map` / `Set` menghasilkan `'{}'`; `KObject` menghasilkan semua field-nya (`object`, `entriesVersion`, `keysVersion`, `valuesVersion`, dan properti key), jadi kirim `toJSObject(k)` atau `k.object`; `BigInt` atau object melingkar menghasilkan error |
+| `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
+| `sentence(...words)` | Kata-kata, dan array kata (diratakan sampai semua tingkat), digabung dengan satu spasi: `sentence('a', ['b', ['c']])` → `'a b c'`. String kosong tetap ikut, jadi menghasilkan spasi ganda atau spasi di akhir |
 
 ## KDate
 
@@ -287,7 +354,7 @@ toString({ a: 1 })                                    // '{"a":1}'
 ```ts
 import { initDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
 
-const date = initDate({ year: 2026, month: 'JULI', date: 1 }) // bisa juga 'JUL' atau 7
+const date = initDate({ year: 2026, month: 'JULI', date: 1 }) // juga 'JUL' atau 7
 initDate(2026, 7, 1)      // 1 Juli 2026
 initDate(2026, 'JUL', 1)  // 1 Juli 2026
 
@@ -297,8 +364,8 @@ date.shortMonth  // 'JUL'
 date.lastDate    // 31
 date.nextMonth() // KDate baru, 1 Agustus 2026
 
-date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // bisa dirantai
-date.format('dd MMMM yyyy HH:mm')                      // timezone default 'Asia/Jakarta'
+date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // bisa di-chain
+date.format('dd MMMM yyyy HH:mm')                      // zona waktu default 'Asia/Jakarta'
 date.format('yyyy-MM-dd', 'UTC')
 
 initDate(2026, 10, 1).diffMonthWith(initDate(2026, 7, 1)) // -3
@@ -307,24 +374,35 @@ longMonths.position('JULI')  // 7
 isDate('1 Jul 2026')         // true
 ```
 
-`initDate(...value)` menerima argumen `new Date(...)` dengan bulan mulai dari 1, objek `Date` / `KDate`, string tanggal, atau objek `{ year, month, date }` yang bagian kosongnya diisi dengan tanggal hari ini. Tanpa argumen hasilnya waktu sekarang.
+`initDate(...value)` menerima:
+
+| Input | Hasil |
+|---|---|
+| Tanpa argumen | Saat ini |
+| `year, month, date?, hours?, …` | Seperti `new Date(...)`, tapi bulannya **mulai dari 1** dan bisa berupa angka, string angka (`'7'`), atau nama bulan (pendek kalau 3 huruf, panjang kalau lebih; huruf besar/kecil bebas; dalam [bahasa apa pun](#bahasa)). Tanggal yang tidak diisi bernilai `1`. Nama yang bukan bulan menghasilkan bulan `0`, yaitu Desember tahun sebelumnya |
+| Satu angka | **Timestamp** dalam milidetik, seperti `new Date(number)`: `initDate(2026)` berada di tahun 1970, bukan tahun 2026 |
+| String tanggal | `new Date(string)` |
+| `Date` / `KDate` | `KDate` baru dengan waktu yang sama |
+| `{ year, month, date }` | Bagian yang kosong diambil dari hari ini; `month` mulai dari 1 dan bisa berupa nama. Tanggal yang melewati akhir bulan bergeser ke bulan berikutnya (`{ year: 2026, month: 2, date: 31 }` → 3 Maret) |
 
 | Member | Hasil |
 |---|---|
-| `year` / `month` / `date` | Membaca atau mengisi tahun, bulan mulai dari 1 (angka atau nama seperti `'AGS'` / `'AGUSTUS'`), dan tanggal |
-| `hours` / `minutes` / `seconds` / `miliseconds` | Bagian waktunya |
-| `lastDate` | Tanggal terakhir di bulan itu |
-| `shortMonth` / `longMonth` | Nama bulan sebagai `KString`: `'JUL'` / `'JULI'` |
-| `setDate(date)` / `setMonth(month)` / `setHours(hours, min, sec, ms)` | Setter bawaan yang mengembalikan `KDate` supaya bisa dirantai; `setMonth()` mulai dari 1 dan menerima nama |
-| `lastMonth()` / `nextMonth()` | `KDate` baru di tanggal 1 bulan sebelum / sesudahnya |
-| `format(format, timezone = 'Asia/Jakarta')` | `Utilities.formatDate()` di Apps Script, `dayjs` di luar itu |
-| `diffMonthWith(another)` | Jumlah bulan penuh dari tanggal ini ke tanggal lain |
-| `createDatesUntil(until, type = Monthly)` | `KArray` berisi `KDate` tanggal 1 setiap bulan sampai `until` (inklusif). Tanggal ini ikut diubah jadi tanggal 1 di bulannya |
+| `year` / `month` / `date` | Membaca atau mengubah tahun, bulan (**mulai dari 1**), dan tanggal. Mengubah `month` menerima angka (`13` bergeser ke Januari tahun berikutnya) atau nama bulan bahasa apa pun; di sini nama **membedakan huruf besar/kecil** (`'JULI'`; `'juli'` menghasilkan bulan `0`) |
+| `hours` / `minutes` / `seconds` / `miliseconds` | Bagian jam (hanya dibaca) |
+| `lastDate` | Jumlah hari di bulan itu |
+| `shortMonth` / `longMonth` | Nama bulan dalam bahasa yang dipakai, sebagai `KString`: `'JUL'` / `'JULI'` |
+| `setDate(date)` | Mengubah tanggal dan mengembalikan `KDate` (yang bawaan mengembalikan timestamp) |
+| `setMonth(month)` | Mengubah bulan (mulai dari 1; angka atau nama, seperti setter `month`) dan mengembalikan `KDate` |
+| `setHours(hours, min?, sec?, ms?)` | `setHours()` bawaan dengan bagian yang diisi saja, mengembalikan `KDate` |
+| `lastMonth()` / `nextMonth()` | `KDate` **baru** di tanggal 1 bulan sebelumnya / berikutnya, dengan jam yang sama; tanggal ini tidak berubah |
+| `format(format, timezone = 'Asia/Jakarta')` | Tanggal sebagai teks. Di Apps Script dengan `Utilities.formatDate()` dan [pola `SimpleDateFormat`](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html)-nya; di luar itu dengan `dayjs`, setelah setiap `y` diganti `Y` dan setiap `d` diganti `D`. Jadi `dd MMMM yyyy` jalan di keduanya, tapi pola seperti `EEEE` hanya jalan di Apps Script, dan di luar Apps Script nama bulannya berbahasa Inggris |
+| `diffMonthWith(another)` | Jumlah bulan **penuh** dari tanggal ini ke `another` (`Date` atau `KDate`), negatif kalau `another` lebih awal; kurang satu bulan kalau tanggal `another` lebih kecil: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `createDatesUntil(until, type = Monthly)` | Mengubah tanggal **ini** ke tanggal 1 bulannya, lalu mengembalikan `KArray` berisi `KDate` ini sendiri dan `KDate` baru di tanggal 1 setiap bulan berikutnya, sampai bulan `until` (ikut). `until` sebelum bulan ini menghasilkan `KArray` kosong. `Monthly` satu-satunya `type` |
 
 | Fungsi | Hasil |
 |---|---|
-| `initDate(...value)` | `KDate` baru |
-| `isDate(value)` | Apakah string atau `Date` adalah tanggal valid dengan tahun 1999 sampai 2099 |
+| `initDate(...value)` | `KDate` baru (lihat di atas) |
+| `isDate(value)` | Untuk `Date`: apakah tanggalnya valid (tahun berapa pun). Untuk string: `false` kalau mirip kode seperti `'INV-12'` (huruf, lalu `-` atau `_`, lalu angka); selain itu, apakah `new Date(value)` valid **dan** tahunnya di antara 1999 dan 2099, **keduanya tidak ikut** (2000 – 2098). Nilai lain menghasilkan `false` |
 | `shortMonths` / `longMonths` | `KArray` berisi nama bulan dalam bahasa yang dipakai (lihat [Bahasa](#bahasa)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` secara default |
 
 ## Bahasa
@@ -356,7 +434,7 @@ setLanguage('auto')                             // bahasa user, atau 'id'
 
 ## Perbandingan
 
-Fungsi yang membandingkan beberapa nilai menerima `{ logic: Or }` sebagai argumen terakhir supaya lolos jika salah satu nilai cocok; default-nya `And` (semua nilai):
+Fungsi yang membandingkan beberapa nilai menerima object opsi sebagai argumen **terakhir**. `logic: And` (semua nilai harus cocok) adalah default; `logic: Or` lolos kalau satu nilai cocok:
 
 ```ts
 import { isSame, sameWith, notSameWith, between, lowerThan, isTypeOf, containOneOf, isTruthy, isFalsy, Or } from '@jund-fauz/j-kompact'
@@ -376,14 +454,14 @@ isFalsy(0, '', null)                   // true
 
 | Fungsi | Hasil |
 |---|---|
-| `isSame(...values)` | Apakah semua nilai `===` |
-| `sameWith(value, ...others)` | Apakah nilai sama dengan nilai lain: object dibandingkan per key, array dari nilainya yang sudah diurutkan. Argumen terakhir baru dibaca sebagai opsi jika punya `logic` atau `withLog` |
-| `notSameWith(value, ...others)` | Apakah nilai berbeda dari semua nilai lain |
-| `between(start, value, until, compare = '<')` | Apakah nilai (atau semua nilai dalam array) berada di antara `start` dan `until`: `'<'`, `'<='`, `'<=<'`, atau `'<<='` |
-| `lowerThan(value, ...others)` | Apakah nilai lebih kecil dari nilai lain |
-| `isTypeOf(type, ...values)` | Apakah nilai ber-`typeof` itu |
-| `containOneOf(value, ...others)` | Apakah nilai memuat, atau sama dengan, salah satu nilai lain; string dibandingkan tanpa peduli huruf besar/kecil kecuali `{ caseSensitive: true }` di akhir |
-| `isTruthy(...values)` / `isFalsy(...values)` | Apakah nilai truthy / falsy |
+| `isSame(...values)` | Apakah semua nilai (array diratakan) adalah nilai yang sama dengan `===`. Dua object yang berbeda tidak sama; tanpa nilai menghasilkan `false` |
+| `sameWith(value, ...others)` | Apakah `value` sama dengan nilai-nilai lain; nilai lain diratakan kecuali semuanya berupa array. Dua object dianggap sama kalau setiap key milik object **lain** punya nilai yang sama (`===`) di `value`, jadi `sameWith({ a: 1, b: 2 }, { a: 1 })` bernilai `true`. Dua array dianggap sama kalau isinya setelah diurutkan menghasilkan JSON yang sama; kedua array itu **diurutkan in place**. Selain itu dibandingkan dengan `===`. Argumen terakhir dianggap opsi hanya kalau berupa object yang punya `logic` atau `withLog`. Opsi: `logic` (default `And`); `withLog` (default `false`; `true` mencetak nilai dan pembandingnya) |
+| `notSameWith(value, ...others)` | Apakah `value` tidak sama dengan nilai lain mana pun (array diratakan), dengan `===` |
+| `between(start, value, until, compare = '<')` | Apakah `value` ada di antara `start` dan `until`. `compare`: `'<'` (kedua ujung tidak ikut), `'<='` (keduanya ikut), `'<=<'` (`start` ikut), `'<<='` (`until` ikut). `null` / `undefined` dianggap `0`. Dengan array nilai dan array compare, nilai ke-n dicek dengan compare ke-n. Dengan array nilai dan **satu** compare, hanya nilai **pertama** yang dicek |
+| `lowerThan(value, ...others)` | Apakah `value` lebih kecil (`<`) dari semua nilai lain (`And`) atau dari salah satunya (`Or`); array diratakan. Opsi `logic` |
+| `isTypeOf(type, ...values)` | Apakah semua nilai (`And`) atau salah satunya (`Or`) punya `typeof` `type`; array diratakan. Untuk `'string'`, object `String` dan `KString` juga dihitung. Opsi `logic` |
+| `containOneOf(value, ...others)` | Kalau `value` dan semua nilai lain berupa string: apakah `value` (setelah di-trim) **mengandung** salah satu nilai lain, tanpa membedakan huruf besar/kecil kecuali dengan opsi `caseSensitive: true`. Kalau ada yang bukan string: apakah salah satu nilai lain `===` `value` (`containOneOf(1, '1')` bernilai `false`, `containOneOf('abc', 'b', 1)` bernilai `false`). Kalau `value` berupa array: apakah salah satu item-nya mengandung salah satu nilai lain (aturan yang sama). Nilai lain diratakan |
+| `isTruthy(...values)` / `isFalsy(...values)` | Apakah semua nilai (`And`) atau salah satunya (`Or`) truthy / falsy; array diratakan. Opsi `logic`. Tanpa nilai menghasilkan `true` |
 
 ## Matematika dan operasi
 
@@ -402,17 +480,17 @@ range(1, 5)                           // [1, 2, 3, 4, 5]
 
 | Fungsi | Hasil |
 |---|---|
-| `roundup(number)` / `rounddown(number)` | `Math.ceil()` / `Math.floor()` |
-| `sum(...values)` | Total angka dan string angka, array bersarang diratakan; string dijumlahkan tanpa error floating point (`sum('0.1', '0.2')` → `0.3`) |
-| `subtract(...values)` | Nilai pertama dikurangi sisanya, array bersarang diratakan; selalu positif kecuali `{ positive: false }` di akhir |
-| `max(...values)` | Angka terbesar, array bersarang diratakan |
-| `range(from, until)` | Angka dari `from` sampai `until` (inklusif); error jika `until` lebih kecil |
+| `roundup(number)` / `rounddown(number)` | `Math.ceil()` / `Math.floor()` (`roundup(-1.5)` → `-1`) |
+| `sum(...values)` | Total semua nilai, array bersarang diratakan, dengan aturan [`KArray.sum()`](#urutan-dan-angka): hanya kalau semuanya string, dijumlahkan tanpa error floating point (`sum('0.1', ['0.2'])` → `0.3`); campuran diubah dengan `Number()`; nilai yang bukan angka menghasilkan `NaN`; tanpa nilai menghasilkan `0` |
+| `subtract(...values)` | Nilai pertama dikurangi sisanya, array bersarang diratakan (string diubah dengan `Number()`). Opsi `positive` (default `true`: hasilnya lewat `Math.abs()`; `false` mempertahankan tanda minus). Tanpa nilai menghasilkan `0`; satu nilai dikembalikan apa adanya (dengan `positive: false`, string tetap string) |
+| `max(...values)` | `Math.max()` dari semua nilai, array bersarang diratakan (string angka diubah jadi angka) |
+| `range(from, until)` | Bilangan bulat dari `from` sampai `until`, keduanya ikut: `range(3, 3)` → `[3]`. Error `'until' harus lebih besar atau sama dengan 'from'` (`'until' should be greater than or equal to 'from'`) kalau `until` lebih kecil |
 
 ## Logika
 
 | Fungsi | Hasil |
 |---|---|
-| `match(what, keyAndValue)` | Nilai dari key `what`, seperti `switch` yang ditulis sebagai object: `match('b', { a: 1, b: 2 })` → `2`. `@experimental` |
+| `match(what, keyAndValue)` | Nilai key `what` di object, seperti `switch` yang ditulis sebagai object: `match('b', { a: 1, b: 2 })` → `2`; `undefined` kalau key itu tidak ada. `@experimental` |
 
 ## Perulangan
 
@@ -423,7 +501,7 @@ iterate(i => i * 2, { from: 1, until: 3 })        // [2, 4, 6]
 iterate(i => (i === 3 ? Break : i), { until: 5 }) // [1, 2]
 iterate(i => { sheet.appendRow([i]) }, { until: 3 }) // undefined, menambah baris 1, 2, 3
 
-const data = retry(() => ambilData(), {
+const data = retry(() => fetchSomething(), {
   attempts: 3,
   waitingInSec: 2,
   withReturnValue: true,
@@ -431,24 +509,24 @@ const data = retry(() => ambilData(), {
 })
 ```
 
-`iterate(callback, options)` adalah perulangan `for` yang memanggil callback dengan nomornya. Mengembalikan `Break` akan menghentikannya:
+`iterate(callback, options)` adalah perulangan `for` dari `from` sampai `until` yang memanggil `callback(angka)`. Mengembalikan `Break` (`'BREAK'`) menghentikannya, dan `Break` itu tidak ikut dikumpulkan:
 
-| Opsi | Default | Hasil |
+| Opsi | Default | Efek |
 |---|---|---|
-| `from` | `1` | Nomor pertama |
-| `until` | `1` | Nomor terakhir |
-| `untilBefore` | `false` | Berhenti sebelum `until` |
-| `addition` | `1` | Langkahnya |
-| `withReturnValue` | – | Mengembalikan daftar hasil. Jika tidak diisi, ditentukan dari panggilan **pertama**: hasil dikumpulkan jika panggilan itu mengembalikan nilai selain `undefined` |
+| `from` | `1` | Angka pertama |
+| `until` | `1` | Angka terakhir, ikut. Kalau `from` lebih besar dan `until` dibiarkan `1`, `until` jadi sama dengan `from` (satu kali panggil). Kalau `from` lebih besar dari `until` yang kamu isi, callback tidak dipanggil |
+| `untilBefore` | `false` | `true` membuat `until` tidak ikut |
+| `addition` | `1` | Langkah yang ditambahkan setiap kali panggil |
+| `withReturnValue` | – | `true`: mengembalikan array berisi semua yang dikembalikan callback (`undefined` juga). `false`: mengembalikan `undefined`. Tidak diisi: ditentukan oleh panggilan **pertama**, hasilnya dikumpulkan kalau panggilan itu mengembalikan sesuatu selain `undefined` |
 
-`retry(func, options)` memanggil ulang fungsi saat terjadi error, dan mencatat setiap kegagalan ke log:
+`retry(func, options)` memanggil `func()` dan memanggilnya lagi kalau error, sambil mencetak log `Retry n/attempts:` beserta pesan dan stack setiap kegagalan:
 
-| Opsi | Default | Hasil |
+| Opsi | Default | Efek |
 |---|---|---|
-| `attempts` | `3` | Jumlah percobaan |
-| `waitingInSec` | `2` | Jeda `percobaan * waitingInSec` detik antar percobaan |
-| `withReturnValue` | `false` | Mengembalikan hasil fungsi |
-| `fallback` | `null` | Nilai, atau fungsi yang dipanggil, setelah percobaan terakhir gagal. Dengan `withReturnValue: true` nilainya dikembalikan; jika tidak, error terakhir dilempar ulang |
+| `attempts` | `3` | Jumlah total panggilan |
+| `waitingInSec` | `2` | Setelah kegagalan ke-n, menunggu `n * waitingInSec` detik ([`wait()`](#helper-lainnya)) sebelum panggilan berikutnya |
+| `withReturnValue` | `false` | `true`: mengembalikan hasil `func()`. `false`: mengembalikan `undefined` |
+| `fallback` | `null` | Dipakai setelah kegagalan terakhir. Fungsi akan dipanggil: dengan `withReturnValue: true` hasilnya dikembalikan, kalau tidak error terakhir tetap dilempar setelah panggilan itu. Nilai lain dikembalikan dengan `withReturnValue: true`; kalau tidak, error terakhir dilempar |
 
 ## Helper lainnya
 
@@ -457,43 +535,43 @@ import { trim, reverseBoolean, ifTrue, log, wait, templateLogError } from '@jund
 
 trim({ name: ' Jundi ', tags: [' a '] }, { useJsObject: true }) // { name: 'Jundi', tags: ['a'] }
 reverseBoolean('TRUE')   // 'FALSE'
-ifTrue(false, 'tampil')  // ''
+ifTrue(false, 'shown')   // ''
 
 try {
-  prosesData()
+  doWork()
 } catch (e) {
-  templateLogError(e as Error, 'prosesData', { prefixMessage: 'Sinkronisasi gagal', withThrow: false })
+  templateLogError(e as Error, 'doWork', { prefixMessage: 'Sync gagal', withThrow: false })
 }
 ```
 
 | Fungsi | Hasil |
 |---|---|
-| `trim(value, { useJsObject = false })` | Men-trim setiap string di dalam string, array, atau object, termasuk yang bersarang. Dengan `useJsObject: true`, object dikembalikan sebagai object biasa |
-| `reverseBoolean(value)` | `!value` untuk boolean, `'TRUE'` ↔ `'FALSE'` untuk string; error untuk string lain |
-| `ifTrue(condition, value)` | Nilainya, atau `''` jika kondisinya bukan `true` |
-| `log(...args)` | `Logger.log()` di Apps Script, `console.log()` di luar itu |
-| `wait(seconds)` | Berhenti selama sekian detik: `Utilities.sleep()` di Apps Script, `Atomics.wait()` di luar itu |
-| `formatDate(date, format, timezone = 'Asia/Jakarta')` | `Date` yang diformat dengan `Utilities.formatDate()` di Apps Script, `dayjs` di luar itu |
-| `templateLogError(e, functionName = '', { withThrow = true, prefixMessage = '' })` | Mencetak prefix, nama fungsi, pesan, dan stack, lalu melempar ulang error kecuali `withThrow: false` |
+| `trim(value, { useJsObject = false })` | Men-trim semua string, termasuk yang bersarang, jadi nilai baru: string (atau object `String`) → string primitif yang sudah di-trim; array → array baru; object biasa atau `KObject` → `KObject` baru, atau object biasa dengan opsi `useJsObject: true`; nilai lain apa adanya |
+| `reverseBoolean(value)` | Boolean → `!value`. String `'TRUE'` → `'FALSE'` dan `'FALSE'` → `'TRUE'` (hanya huruf besar); string lain menghasilkan error `Value tidak valid.` (`Invalid boolean string: … Expected 'TRUE' or 'FALSE'`). Tipe lain → `undefined` |
+| `ifTrue(condition, value)` | `value` kalau kondisinya truthy, kalau tidak `''` |
+| `log(...args)` | Di Apps Script: satu baris `Logger.log()` berisi argumen yang dipisah spasi; `KObject` ditulis sebagai `object`-nya, object dan array sebagai JSON ([`toString()`](#kstring)), selain itu dengan `String()`. Di luar Apps Script: `console.log(...args)` |
+| `wait(seconds)` | Menahan eksekusi selama sekian detik: `Utilities.sleep()` di Apps Script, `Atomics.wait()` di luar itu |
+| `formatDate(date, format, timezone = 'Asia/Jakarta')` | `Date` sebagai teks, dengan aturan [`KDate.format()`](#kdate) |
+| `templateLogError(e, functionName = '', options = {})` | Mencetak satu pesan log: awalan (kalau diisi), `Function: <nama>` (kalau diisi), `Error: <pesan>`, dan stack; lalu melempar `e` lagi. Opsi: `withThrow` (default `true`; `false` hanya mencetak log), `prefixMessage` (default `''`; baris pertama) |
 
 ## Google Spreadsheet
 
 | Fungsi | Hasil |
 |---|---|
-| `toKDate(value)` | `KDate` (UTC) dari angka serial tanggal spreadsheet: `toKDate(46204)` → 2026-07-01 |
-| `isYear(value)` | Apakah nilai adalah tahun 1999 sampai 2099: `isYear('2026')` → `true` |
+| `toKDate(value)` | `KDate` (tengah malam UTC) dari nomor seri tanggal spreadsheet (jumlah hari sejak 30 Desember 1899): `toKDate(46204)` → 2026-07-01. Error `… bukanlah angka tanggal yang valid` (`… is not a valid spreadsheet date number`) kalau hasilnya bukan tanggal yang valid |
+| `isYear(value)` | Apakah `Number(value)` adalah tahun di antara 1999 dan 2099, **keduanya tidak ikut** (2000 – 2098): `isYear('2026')` → `true` |
 
 ## Konstanta
 
 | Konstanta | Nilai | Dipakai oleh |
 |---|---|---|
-| `And` / `Or` | `'&&'` / `'\|\|'` | Opsi `logic` di fungsi perbandingan |
+| `And` / `Or` | `'&&'` / `'\|\|'` | Opsi `logic` di fungsi perbandingan, `includes()`, `endWith()`, dan `isTypeOf()` |
 | `Ascending` / `Descending` | `'ASC'` / `'DESC'` | `KArray.sort()` |
 | `Capitalize` / `LowerCase` / `UpperCase` | `'capitalize'` / `'lowercase'` / `'uppercase'` | `KString.normalizeFromCamelCase()` |
-| `Break` | `'BREAK'` | Dikembalikan dari callback [`iterate()`](#perulangan) untuk menghentikannya |
+| `Break` | `'BREAK'` | Dikembalikan dari callback [`iterate()`](#perulangan) atau `KArray.iterate()` untuk menghentikannya |
 | `Monthly` | `'MONTHLY'` | `KDate.createDatesUntil()` |
 | `kArray` / `kObject` | `'KArray'` / `'KObject'` | `KObject.convertValueAs()` |
-| `array` / `object` | `'ARRAY'` / `'OBJECT'` | Tipe penyimpanan |
+| `array` / `object` | `'ARRAY'` / `'OBJECT'` | Tipe penyimpanan (dipakai project yang dibangun di atas j-kompact) |
 
 ## Google Apps Script
 

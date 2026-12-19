@@ -42,6 +42,17 @@ function createCallable_<T>(array: KArray<T>): CallableKArray<T> {
   })
 }
 
+/** The fields of a `KObject`, which keys of the object must not replace. */
+const kObjectFields = ['object', 'entriesVersion', 'keysVersion', 'valuesVersion']
+
+/**
+ * @internal
+ * Whether `key` is the name of a member of `KObject` (a field, a method, a getter, or a member of every object).
+ */
+function isMember_(key: string): boolean {
+  return kObjectFields.includes(key) || key in KObject.prototype
+}
+
 /**
  * A wrapper around a plain object with array-like helpers (`map`, `filter`, `forEach`, ...)
  * and multi-key access. Keys are also exposed as properties. Create an instance with `initObject`.
@@ -99,18 +110,18 @@ export class KObject<T> {
    * Swaps `{ key: value }` into `{ value: key }`.
    */
   reverse(): KObject<string> {
-    return this.reEntries((key: string, value: T) => [value, key]) as unknown as KObject<string>
+    return this.map((key: string, value: T) => [value, key]) as unknown as KObject<string>
   }
 
-  reEntries<U>(callbackFunc: kObjectCallbackFunction<T, U>): KObject<U> {
-    return KObject.fromEntries(this.map(callbackFunc) as [string, T][]) as KObject<U>
+  map<U>(callbackFunc: kObjectCallbackFunction<T, U>): KObject<U> {
+    return KObject.fromEntries(this.mapToArray(callbackFunc) as [string, T][]) as KObject<U>
   }
 
   forEach<U>(func: kObjectCallbackFunction<T, U>) {
     this.entries.forEach(([key, value]) => func(key as string, value as T))
   }
 
-  map<U>(func: kObjectCallbackFunction<T, U>): KArray<U> {
+  mapToArray<U>(func: kObjectCallbackFunction<T, U>): KArray<U> {
     return this.entries.map(([key, value]) => func(key as string, value as T))
   }
 
@@ -134,7 +145,7 @@ export class KObject<T> {
     return process(mLArrayKeys[0]!)
   }
 
-  getKeyByValue(...values: T[]): KArray<KString | undefined> | KString | undefined {
+  keyOf(...values: T[]): KArray<KString | undefined> | KString | undefined {
     const kArrayValues = initArray(values, { flatting: true }),
       result = kArrayValues.map(value => {
         let result: KString | string | undefined = this.reverse()[value as string]
@@ -174,9 +185,9 @@ export class KObject<T> {
   convertValueAs(type: CustomKClass): KObject<any> {
     switch (type) {
       case kArray:
-        return this.reEntries((key, value) => [key, initArray(value)])
+        return this.map((key, value) => [key, initArray(value)])
       case kObject:
-        return this.reEntries((key, value) => [key, initObject(value as Record<string, T>)])
+        return this.map((key, value) => [key, initObject(value as Record<string, T>)])
       default:
         log(localize({ id: `Tipe tidak valid: ${type}`, en: `Invalid type: ${type}` }))
         return this
@@ -184,7 +195,10 @@ export class KObject<T> {
   }
 
   /**
-   * Merges another object (plain or `KObject`) into this one: `{ ...this.object, ...otherObject }`.
+   * Merges another object (plain or `KObject`) into this one: `{ ...this.object, ...otherObject }`
+   * (the other object wins). Every key becomes a property too, with its latest value, unless the key
+   * is the name of a member of `KObject` (`map`, `object`, ...): read those with `object[key]` / `get`.
+   * Used by the constructor.
    */
   _init(otherObject: Record<string, T> | KObject<T>) {
     if (otherObject instanceof KObject)
@@ -192,9 +206,28 @@ export class KObject<T> {
     this.object = { ...this.object, ...otherObject }
     this.reset()
     this.forEach((key, value) => {
-      if (!(key in this))
+      if (!isMember_(key))
         this[key] = value
     })
+  }
+
+  /**
+   * Adds new key-value pairs: `add({ b: 2, c: 3 })`, `add(otherKObject)` or `add('b', 2)`.
+   * Throws when a key is already in the object (nothing is added then): use `set` to change a value.
+   * The keys become properties like with `_init`.
+   */
+  add(keys: string | Record<string, T> | KObject<T>, value?: T): this {
+    const added = typeof keys === 'string'
+      ? { [keys]: value as T }
+      : keys instanceof KObject ? keys.object : keys
+    const existing = Object.keys(added).filter(key => Object.prototype.hasOwnProperty.call(this.object, key))
+    if (existing.length)
+      throw Error(localize({
+        id: `Key sudah ada: ${existing.join(', ')}. Pakai set() untuk mengubah nilainya.`,
+        en: `Key already exists: ${existing.join(', ')}. Use set() to change its value.`
+      }))
+    this._init(added)
+    return this
   }
 }
 

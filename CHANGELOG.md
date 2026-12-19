@@ -5,13 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> Versioning was restarted from `0.1.0`. The previously published `1.0.x` releases
-> are superseded by this line and should be considered pre-release history.
+> Versioning was restarted from `0.1.0`. The `1.0.0` / `1.0.1` releases published earlier
+> on npm (`j-kompact`) are pre-release history; from `1.0.0` on JSR this line is the library.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
 ### Added
 
+- The Apps Script build (`scripts/build-gas.ts`, `scripts/gas-jsdoc.ts`) is published to JSR
+  with the source, so another project (kompact-auto) can download the build of the same version.
 - Languages (`'id'` by default, `'en'`): `setLanguage` (also `'auto'`, from the user's
   locale), `getLanguage`, `localize`, `languages` and `monthNames`. The month names,
   the conjunction of `readableJoin`, error messages and logs follow the language.
@@ -42,6 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** renamed methods (user request, different from master-library):
+  - `KArray`: the one-based `slice` -> `cut`, `sliceAfter` -> `cutAfter`,
+    `sliceBefore` -> `cutBefore`, `sliceByValue` -> `cutBetween`,
+    `getValueWhere` -> `where`, `getValuesExcept` -> `except`.
+    `KArray.slice` is the native, zero-based `slice` again (it still returns a `KArray`).
+  - `KObject`: `getKeyByValue` -> `keyOf`, `map` (to a `KArray`) -> `mapToArray`,
+    `reEntries` (to a `KObject`) -> `map`.
+- `getOptions` is marked `@internal`.
 - **Breaking:** the classes are renamed from the `ML` prefix to the `K` prefix:
   `MLArray` → `KArray`, `MLObject` → `KObject`, `MLString` → `KString`, and
   `MLDate` → `KDate`. The other names follow: `asMLArray()` → `asKArray()`,
@@ -55,9 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`initArray('a, b')` is `['a', 'b']`). Pass `notSplitString: true` to keep it whole.
 - **Breaking:** `MLArray.locationOf` is renamed to `position`.
 - **Breaking:** `isDate` returns `false` for date strings outside the years 1999 - 2099.
-- **Breaking:** `KObject.add(otherObject)` is renamed to `_init(otherObject)` like
-  master-library, and merges the other object (`{ ...object, ...otherObject }`)
-  instead of replacing it.
+- **Breaking:** `KObject.add` only adds new keys: `add(otherObject)` or `add(key, value)`,
+  and throws when a key already exists (use `set` to change a value). It returns the `KObject`.
+- `KObject._init(otherObject)` (master-library v54+) merges another object into this one
+  (`{ ...object, ...otherObject }`), and the properties now get the latest value of every key.
 - `KObject.keys` / `values` / `entries` read as a property now give a callable wrapper
   of the `KArray` (`instanceof KArray` is still `true`); deep-equality checks should
   compare the called form (`object.keys()`).
@@ -243,7 +256,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/jund-fauz/j-kompact/compare/v0.3.3...v1.0.0
 [0.3.3]: https://github.com/jund-fauz/j-kompact/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/jund-fauz/j-kompact/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/jund-fauz/j-kompact/compare/v0.3.0...v0.3.1

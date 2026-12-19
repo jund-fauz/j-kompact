@@ -126,11 +126,15 @@ export class KArray<T> extends Array<T> {
         return super.indexOf(value) + 1
     }
 
-    override slice(start: number, end: number | null): KArray<T>
+    /**
+     * One-based `slice`: `start` / `end` count from 1 (negative from the end) and must not be 0.
+     * `slice()` itself is the native, zero-based one.
+     */
+    cut(start: number, end: number | null): KArray<T>
 
-    override slice(start?: number, end?: number): T[]
+    cut(start?: number, end?: number): T[]
 
-    override slice(start: number, end: number | null = null): KArray<T> | T[] {
+    cut(start: number, end: number | null = null): KArray<T> | T[] {
         if (sameWith(0, start, end, {logic: Or, withLog: this.withLog}))
             throw Error(localize({ id: 'Start / end tidak boleh 0', en: 'Start / end must not be 0' }))
         if (start >= 1)
@@ -141,8 +145,8 @@ export class KArray<T> extends Array<T> {
     /**
      * Returns the values after the given value.
      */
-    sliceAfter(value: T): KArray<T> {
-        return this.slice(
+    cutAfter(value: T): KArray<T> {
+        return this.cut(
             this.position(value) + 1,
             null
         )
@@ -151,8 +155,8 @@ export class KArray<T> extends Array<T> {
     /**
      * Returns the values before the given value.
      */
-    sliceBefore(value: T): KArray<T> {
-        return this.slice(
+    cutBefore(value: T): KArray<T> {
+        return this.cut(
             1,
             this.position(value) - 1
         )
@@ -161,8 +165,8 @@ export class KArray<T> extends Array<T> {
     /**
      * Returns the values after `fromAfter` and before `untilBefore`.
      */
-    sliceByValue(fromAfter: T, untilBefore: T): KArray<T> {
-        return this.sliceAfter(fromAfter).sliceBefore(untilBefore)
+    cutBetween(fromAfter: T, untilBefore: T): KArray<T> {
+        return this.cutAfter(fromAfter).cutBefore(untilBefore)
     }
 
     /**
@@ -178,7 +182,7 @@ export class KArray<T> extends Array<T> {
         const {and = localize({ id: 'dan', en: 'and' }), separator = ', '} = options
         if (this.length === 2)
             return `${this[0]} ${and} ${this[1]}`
-        return `${this.slice(1, -1).join(separator)}${separator}${and} ${this.at(-1)}`
+        return `${this.cut(1, -1).join(separator)}${separator}${and} ${this.at(-1)}`
     }
 
     /**
@@ -309,11 +313,11 @@ export class KArray<T> extends Array<T> {
         return rows
     }
 
-    getValueWhere(key: string, val: T): T | undefined {
+    where(key: string, val: T): T | undefined {
         return this.find(k => (k as Record<string, T>)[key] === val)
     }
 
-    getValuesExcept(key: string, val: T): KArray<T> {
+    except(key: string, val: T): KArray<T> {
         return this.change(k => (k as Record<string, T>)[key] !== val)
     }
 
@@ -483,6 +487,7 @@ export function unique<T>(...array: Array<T | T[]>): T[] {
 }
 
 /**
+ * @internal
  * Takes (and removes) the options object from the last element of an array. Returns `{}` if there is none.
  */
 export function getOptions(array: any[]): Record<string, any> {

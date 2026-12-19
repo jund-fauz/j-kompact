@@ -122,18 +122,27 @@ describe('KArray', () => {
       })
     })
 
-    describe('slice', () => {
+    describe('cut', () => {
       it.for([
         [[2], [2, 3, 4]],
         [[2, 3], [2, 3]],
         [[-2], [3, 4]]
-      ])('should slice with one-based start index %o', ([param, expected]) => {
-        expect([...initArray([1, 2, 3, 4], quiet).slice(...(param as [number, number]))]).toEqual(expected)
+      ])('should cut with one-based start index %o', ([param, expected]) => {
+        expect([...initArray([1, 2, 3, 4], quiet).cut(...(param as [number, number]))]).toEqual(expected)
       })
 
       it('should throw if start or end is 0', () => {
-        expect(() => initArray([1, 2, 3], quiet).slice(0)).toThrow('Start / end tidak boleh 0')
-        expect(() => initArray([1, 2, 3], quiet).slice(1, 0)).toThrow('Start / end tidak boleh 0')
+        expect(() => initArray([1, 2, 3], quiet).cut(0)).toThrow('Start / end tidak boleh 0')
+        expect(() => initArray([1, 2, 3], quiet).cut(1, 0)).toThrow('Start / end tidak boleh 0')
+      })
+    })
+
+    describe('slice', () => {
+      it('should be the native zero-based slice, returning a KArray', () => {
+        const result = initArray([1, 2, 3, 4], quiet).slice(0, 2)
+        expect(result).toBeInstanceOf(KArray)
+        expect([...result]).toEqual([1, 2])
+        expect([...initArray([1, 2, 3, 4], quiet).slice(1)]).toEqual([2, 3, 4])
       })
     })
 
@@ -263,15 +272,15 @@ describe('KArray', () => {
       })
     })
 
-    describe('getValueWhere / getValuesExcept', () => {
+    describe('where / except', () => {
       const data = [{ id: 1, name: value1 }, { id: 2, name: value2 }]
 
       it('should find the first object which has the given key-value', () => {
-        expect(initArray<any>(data).getValueWhere('id', 2)).toEqual(data[1])
+        expect(initArray<any>(data).where('id', 2)).toEqual(data[1])
       })
 
       it('should return objects except the ones which have the given key-value', () => {
-        expect([...initArray<any>(data).getValuesExcept('id', 2)]).toEqual([data[0]])
+        expect([...initArray<any>(data).except('id', 2)]).toEqual([data[0]])
       })
     })
 
@@ -477,11 +486,11 @@ describe('isIterable', () => {
 })
 
 describe('KArray (migrated)', () => {
-  it('sliceAfter / sliceBefore / sliceByValue should slice by value', () => {
+  it('cutAfter / cutBefore / cutBetween should cut by value', () => {
     const array = initArray(['a', 'b', 'c', 'd', 'e'], quiet)
-    expect([...array.sliceAfter('b')]).toEqual(['c', 'd', 'e'])
-    expect([...array.sliceBefore('d')]).toEqual(['a', 'b', 'c'])
-    expect([...array.sliceByValue('a', 'e')]).toEqual(['b', 'c', 'd'])
+    expect([...array.cutAfter('b')]).toEqual(['c', 'd', 'e'])
+    expect([...array.cutBefore('d')]).toEqual(['a', 'b', 'c'])
+    expect([...array.cutBetween('a', 'e')]).toEqual(['b', 'c', 'd'])
   })
 
   it('delete should remove the given values in-place and keep nested arrays', () => {

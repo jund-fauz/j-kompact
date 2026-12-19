@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { value1, value2, value3 } from './Value'
-import { initObject, isEmpty, isObject, KObject, parse, toJSObject, initArray, KArray, initString, kArray, kObject, log } from '../src'
+import { initObject, isEmpty, isObject, KObject, parse, toJSObject, initArray, KArray, initString, kArray, kObject, log, setLanguage } from '../src'
 
 describe('KObject', () => {
   describe('static', () => {
@@ -29,19 +29,19 @@ describe('KObject', () => {
       })
     })
 
-    describe('reEntries', () => {
+    describe('map', () => {
       it('should make a new KObject based on the given function', () => {
-        expect(mockMlObject.reEntries((_, value) => [value, value])).toEqual(initObject({
+        expect(mockMlObject.map((_, value) => [value, value])).toEqual(initObject({
           [value2]: value2,
           [value1]: value1
         }))
 
-        expect(mockMlObject.reEntries((key, value) => [key, initArray(value)])).toEqual(initObject({
+        expect(mockMlObject.map((key, value) => [key, initArray(value)])).toEqual(initObject({
           value2: initArray(value2),
           value1: initArray(value1)
         }))
 
-        expect(mockMlObject.reEntries((key, value) => [key, initObject({ value }).object])).toEqual(initObject({
+        expect(mockMlObject.map((key, value) => [key, initObject({ value }).object])).toEqual(initObject({
           value2: { value: value2 },
           value1: { value: value1 }
         }))
@@ -57,9 +57,9 @@ describe('KObject', () => {
       })
     })
 
-    describe('map', () => {
+    describe('mapToArray', () => {
       it('should return KArray of values based on the given function', () => {
-        expect(mockMlObject.map((_, value) => value)).toEqual(initArray([value2, value1]))
+        expect(mockMlObject.mapToArray((_, value) => value)).toEqual(initArray([value2, value1]))
       })
     })
 
@@ -84,12 +84,12 @@ describe('KObject', () => {
       })
     })
 
-    describe('getKeyByValue', () => {
+    describe('keyOf', () => {
       it.for([
         [value2, initString('value2')],
         [[value1, value2], initArray(['value1', 'value2']).map(value => initString(value))]
       ])('should return key(s) based on the given value(s)', ([param, expected]) => {
-        expect(mockMlObject.getKeyByValue(param)).toEqual(expected)
+        expect(mockMlObject.keyOf(param)).toEqual(expected)
       })
     })
 
@@ -233,8 +233,36 @@ describe('KObject (coverage)', () => {
     expect(object.b).toBe(2)
   })
 
-  it('getKeyByValue should return undefined if the value is not found', () => {
-    expect(initObject({ a: value1 }).getKeyByValue(value2)).toBeUndefined()
+  it('_init should give the properties their latest value, but never replace a member', () => {
+    const object = initObject({ a: 1, map: 'value' })
+    object._init({ a: 9, object: 'x' })
+    expect(object.a).toBe(9)
+    expect(typeof object.map).toBe('function')
+    expect(object.object).toEqual({ a: 9, map: 'value', object: 'x' })
+    expect(object.get('a')).toBe(9)
+  })
+
+  it('add should add new keys from an object, a KObject or a key and a value', () => {
+    const object = initObject<number>({ a: 1 })
+    expect(object.add({ b: 2 })).toBe(object)
+    object.add(initObject({ c: 3 })).add('d', 4)
+    expect(object.object).toEqual({ a: 1, b: 2, c: 3, d: 4 })
+    expect([object.b, object.c, object.d]).toEqual([2, 3, 4])
+    expect([...object.keys()]).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('add should throw when a key already exists, and add nothing', () => {
+    const object = initObject<number>({ a: 1 })
+    expect(() => object.add({ a: 9, b: 2 })).toThrow('Key sudah ada: a. Pakai set() untuk mengubah nilainya.')
+    expect(() => object.add('a', 9)).toThrow('Key sudah ada: a.')
+    expect(object.object).toEqual({ a: 1 })
+    setLanguage('en')
+    expect(() => object.add({ a: 9 })).toThrow('Key already exists: a. Use set() to change its value.')
+    setLanguage('id')
+  })
+
+  it('keyOf should return undefined if the value is not found', () => {
+    expect(initObject({ a: value1 }).keyOf(value2)).toBeUndefined()
   })
 
   it('should not overwrite its own members with keys of the same name', () => {
