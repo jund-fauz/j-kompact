@@ -1,6 +1,6 @@
 /**
  * The language of the texts of j-kompact: month names, the conjunction of `KArray.join`,
- * error messages and logs. The default is Indonesian (`'id'`), like master-library.
+ * error messages and logs. The default is Indonesian (`'id'`).
  * This file imports nothing, so every file can use `localize`; `setLanguage` is in Date.ts
  * because it also switches the month names.
  */

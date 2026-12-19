@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-20
+
+### Changed
+
+- The README, JSDoc and build comments no longer refer to the internal library j-kompact was split from.
+
 ## [0.4.0] - 2026-12-20
 
 ### Added
@@ -40,14 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in Google Apps Script, or `dayjs` elsewhere (used by `MLDate.format`).
 - `TypeOfResult` type for `MLArray.isTypeOf`.
 - `shortMonths` and `longMonths` (Indonesian month names) are now exported.
-- `KObject.keys` / `values` / `entries` can also be called like master-library
+- `KObject.keys` / `values` / `entries` can also be called as methods
   (`object.keys()`), next to the property form (`object.keys`).
 - `buildGas()` is exported by `scripts/build-gas.ts`, so another project can build its
   own `src/` into Apps Script files the same way.
 
 ### Changed
 
-- **Breaking:** renamed methods (user request, different from master-library):
+- **Breaking:** renamed methods:
   - `KArray`: the one-based `slice` -> `cut`, `sliceAfter` -> `cutAfter`,
     `sliceBefore` -> `cutBefore`, `sliceByValue` -> `cutBetween`,
     `getValueWhere` -> `where`, `getValuesExcept` -> `except`.
@@ -70,7 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `isDate` returns `false` for date strings outside the years 1999 - 2099.
 - **Breaking:** `KObject.add` only adds new keys: `add(otherObject)` or `add(key, value)`,
   and throws when a key already exists (use `set` to change a value). It returns the `KObject`.
-- `KObject._init(otherObject)` (master-library v54+) merges another object into this one
+- `KObject._init(otherObject)` merges another object into this one
   (`{ ...object, ...otherObject }`), and the properties now get the latest value of every key.
 - `KObject.keys` / `values` / `entries` read as a property now give a callable wrapper
   of the `KArray` (`instanceof KArray` is still `true`); deep-equality checks should
@@ -89,13 +95,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Error messages are the ones of master-library again in Indonesian (`slice`,
+- Error messages are in Indonesian by default (`slice`,
   `reverseBoolean`, `toKDate`); the English ones are given with `setLanguage('en')`.
 - `containOneOf` with an array as `value` crashed (`value.trim is not a function`).
   Now it is `true` when one of the items contains one of the values.
-- The Apps Script build no longer starts the files with `'use strict'` (master-library files
-  are not strict mode), and a `#` inside a comment is no longer taken for a private field.
-- `log` in Google Apps Script writes arrays as JSON (`[1,[2]]`) like master-library,
+- The Apps Script build no longer starts the files with `'use strict'`, and a `#` inside a comment is no longer taken for a private field.
+- `log` in Google Apps Script writes arrays as JSON (`[1,[2]]`),
   instead of `1,2`.
 - `MLArray.flatPush(..., { many: true })` pushed every value again for each item
   of the array. Now every argument is pushed once, one level deep.
@@ -257,7 +262,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/jund-fauz/j-kompact/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/jund-fauz/j-kompact/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/jund-fauz/j-kompact/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/jund-fauz/j-kompact/compare/v0.3.1...v0.3.2

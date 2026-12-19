@@ -62,7 +62,7 @@ export function setLanguage(language: Language | 'auto'): Language {
  * The one-based number of a month name (short when it has 3 letters, else long).
  * The current language is tried first, then the other languages; 0 when it is not a month name.
  *
- * @param upperCase - `false` keeps the case, like the `month` setter of master-library
+ * @param upperCase - `false` keeps the case (used by the `month` setter)
  */
 function monthPosition_(month: string, upperCase: boolean = true): number {
   const name = (upperCase ? month.toUpperCase() : month) as ShortMonth & LongMonth,

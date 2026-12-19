@@ -5,15 +5,15 @@
  * `import` / `export` are syntax errors. Steps (one `.js` file per `.ts` file):
  *
  * 1. ts-to-jsdoc turns `src/` into JavaScript, with the TypeScript types written as JSDoc.
- * 2. The module syntax is removed and the JSDoc is adjusted to the style of master-library
+ * 2. The module syntax is removed and the JSDoc is adjusted to the Apps Script style
  *    (see `gas-jsdoc.ts`):
  *    - `import ...` lines are dropped: the other files are already in the global scope.
  *    - `export function` / `export class` become plain declarations.
  *    - `export const` becomes `var`, so the value is also visible to the projects
  *      that use the script as a library (they cannot see top-level `const` / `class`).
  * 3. tsc compiles it to ES2020: Apps Script does not support class fields / private fields (#),
- *    so they become `this.x = ...` assignments in the constructor, like master-library.
- * 4. The code is formatted like master-library with ESLint (@stylistic): no semicolons,
+ *    so they become `this.x = ...` assignments in the constructor.
+ * 4. The code is formatted with ESLint (@stylistic): no semicolons,
  *    2 spaces, single quotes, `x => ...` without parentheses. The line breaks of the
  *    source (`if` bodies, multi-line ternaries) are kept.
  *
@@ -27,7 +27,7 @@ import { ESLint } from 'eslint'
 import stylistic from '@stylistic/eslint-plugin'
 import { adjustJsDoc } from './gas-jsdoc.ts'
 
-// Same style as master-library
+// Apps Script code style
 const eslint = new ESLint({
     overrideConfigFile: true,
     fix: true,
@@ -90,7 +90,7 @@ function indentJsDoc(code: string): string {
 }
 
 /**
- * tsc drops blank lines. Puts one back, like master-library: before every JSDoc block,
+ * tsc drops blank lines. Puts one back: before every JSDoc block,
  * top-level declaration, and class method (with the comments right above them).
  */
 function addBlankLines(code: string): string {
@@ -158,7 +158,7 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   }
   run(['bun', 'x', 'ts-to-jsdoc', '-o', jsDocDir, srcCopyDir])
 
-  // 2. No module syntax, master-library JSDoc style
+  // 2. No module syntax, Apps Script JSDoc style
   mkdirSync(scriptDir, { recursive: true })
   const files = listJs(jsDocDir).filter(file => !skippedFiles.includes(basename(file)))
   for (const file of files) {
@@ -178,11 +178,11 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   // 3. ES2020 (no class fields), comments kept
   run(['bun', 'x', 'tsc', '--ignoreConfig', '--allowJs', '--noCheck', '--target', 'ES2020', '--lib', 'ES2022', '--outDir', es2020Dir, ...listJs(scriptDir).map(file => join(scriptDir, file))])
 
-  // 4. master-library format
+  // 4. Format
   mkdirSync(outDir, { recursive: true })
   const built = listJs(es2020Dir)
   for (const file of built) {
-    // master-library files are not strict mode
+    // Apps Script files are not strict mode
     const code = readFileSync(join(es2020Dir, file), 'utf8').replace(/^(['"])use strict\1;?\n/m, '')
     // Comments are skipped (`/** #Sheets API */` is not a private field)
     const leftover = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').match(/(^|[^\w'"`!])#\w+/m)

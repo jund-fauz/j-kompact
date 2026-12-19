@@ -13,7 +13,7 @@ type CustomKClass = typeof kObject | typeof kArray
 export type CallableKArray<T> = KArray<T> & (() => KArray<T>)
 
 /**
- * Wraps a `KArray` so it can be read as it is (getter style) or called (method style of master-library).
+ * Wraps a `KArray` so it can be read as it is (getter style) or called (method style).
  * `instanceof KArray` stays `true`; `Array.isArray()` is only `true` for the called form.
  */
 const callables = new WeakMap<KArray<any>, CallableKArray<any>>()

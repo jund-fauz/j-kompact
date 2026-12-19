@@ -1,5 +1,5 @@
 /**
- * Adjusts the JSDoc written by ts-to-jsdoc to the style of master-library:
+ * Adjusts the JSDoc written by ts-to-jsdoc to the Apps Script style:
  *
  * - Rest parameters: `@param {...Array<E>} [name]` -> `@param {E} name` (the element type).
  *   Type aliases from `@typedef` in the same file are expanded first (e.g. `CompareParam<number>`).
@@ -38,7 +38,7 @@ function splitTop(type: string, separator: string): string[] {
 }
 
 /**
- * Master style for a type: `*` for any, `X` for `typeof X`, `X` for conditional types on X, no spaces around `|`.
+ * Apps Script style for a type: `*` for any, `X` for `typeof X`, `X` for conditional types on X, no spaces around `|`.
  */
 function simplify(type: string): string {
   return type
@@ -120,7 +120,7 @@ function readTypedefs(code: string): Map<string, Typedef> {
 }
 
 /**
- * Adjusts the JSDoc of a file written by ts-to-jsdoc to the style of master-library.
+ * Adjusts the JSDoc of a file written by ts-to-jsdoc to the Apps Script style.
  */
 export function adjustJsDoc(code: string): string {
   code = code
