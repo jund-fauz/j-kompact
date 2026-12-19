@@ -27,6 +27,6 @@ describe('toKDate', () => {
   })
 
   it.for([NaN, value1])('should throw if the given value (%s) is not a valid date number', (param) => {
-    expect(() => toKDate(param as number)).toThrow(`${param} is not a valid spreadsheet date number`)
+    expect(() => toKDate(param as number)).toThrow(`${param} bukanlah angka tanggal yang valid`)
   })
 })

@@ -12,6 +12,6 @@ describe('range', () => {
   })
 
   it(`should throw if 'until' is lower than 'from'`, () => {
-    expect(() => range(5, 1)).toThrow(`'until' should be greater than or equal to 'from'`)
+    expect(() => range(5, 1)).toThrow(`'until' harus lebih besar atau sama dengan 'from'`)
   })
 })

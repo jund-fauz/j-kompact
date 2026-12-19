@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Languages (`'id'` by default, `'en'`): `setLanguage` (also `'auto'`, from the user's
+  locale), `getLanguage`, `localize`, `languages` and `monthNames`. The month names,
+  the conjunction of `readableJoin`, error messages and logs follow the language.
+- `initDate` and the `month` setter read month names of every language.
 - `build:gas` script that builds the library into plain Google Apps Script files
   (`dist/gas/*.js`, one per source file) without a bundler: `tsc` output with the
   `import` / `export` lines removed, so every function and constant is a global.
@@ -31,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in Google Apps Script, or `dayjs` elsewhere (used by `MLDate.format`).
 - `TypeOfResult` type for `MLArray.isTypeOf`.
 - `shortMonths` and `longMonths` (Indonesian month names) are now exported.
+- `KObject.keys` / `values` / `entries` can also be called like master-library
+  (`object.keys()`), next to the property form (`object.keys`).
+- `buildGas()` is exported by `scripts/build-gas.ts`, so another project can build its
+  own `src/` into Apps Script files the same way.
 
 ### Changed
 
@@ -47,6 +55,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`initArray('a, b')` is `['a', 'b']`). Pass `notSplitString: true` to keep it whole.
 - **Breaking:** `MLArray.locationOf` is renamed to `position`.
 - **Breaking:** `isDate` returns `false` for date strings outside the years 1999 - 2099.
+- **Breaking:** `KObject.add(otherObject)` is renamed to `_init(otherObject)` like
+  master-library, and merges the other object (`{ ...object, ...otherObject }`)
+  instead of replacing it.
+- `KObject.keys` / `values` / `entries` read as a property now give a callable wrapper
+  of the `KArray` (`instanceof KArray` is still `true`); deep-equality checks should
+  compare the called form (`object.keys()`).
 - `withLog` now defaults to `false` in `initArray` / `MLArray` and `sameWith`:
   no debug logs unless `withLog: true`.
 - `sameWith` compares arrays by their sorted values, and reads the last value as
@@ -61,6 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Error messages are the ones of master-library again in Indonesian (`slice`,
+  `reverseBoolean`, `toKDate`); the English ones are given with `setLanguage('en')`.
+- `containOneOf` with an array as `value` crashed (`value.trim is not a function`).
+  Now it is `true` when one of the items contains one of the values.
+- The Apps Script build no longer starts the files with `'use strict'` (master-library files
+  are not strict mode), and a `#` inside a comment is no longer taken for a private field.
+- `log` in Google Apps Script writes arrays as JSON (`[1,[2]]`) like master-library,
+  instead of `1,2`.
 - `MLArray.flatPush(..., { many: true })` pushed every value again for each item
   of the array. Now every argument is pushed once, one level deep.
 

@@ -1,3 +1,5 @@
+import { localize } from './Language.ts'
+
 /**
  * A boolean as a string, like a checkbox value in a spreadsheet.
  */
@@ -15,7 +17,7 @@ export function reverseBoolean(value: StringBoolean | boolean): string | boolean
       return !value
     case 'string':
       if (!stringBoolean.includes(value))
-        throw Error(`Invalid boolean string: ${value}. Expected 'TRUE' or 'FALSE'`)
+        throw Error(localize({ id: 'Value tidak valid.', en: `Invalid boolean string: ${value}. Expected 'TRUE' or 'FALSE'` }))
       return reservedBoolean[stringBoolean.indexOf(value)]
   }
 }

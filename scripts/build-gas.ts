@@ -18,22 +18,18 @@
  *    source (`if` bodies, multi-line ternaries) are kept.
  *
  * Usage: bun run build:gas  →  dist/gas/*.js (copy them into an Apps Script project)
+ *
+ * Other projects (kompact-auto) import `buildGas()` to build their own `src/` the same way.
  */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { ESLint } from 'eslint'
 import stylistic from '@stylistic/eslint-plugin'
 import { adjustJsDoc } from './gas-jsdoc.ts'
 import pkg from '../package.json' with { type: 'json' }
 
-const tmpDir = 'dist/.gas-tmp',
-  srcCopyDir = join(tmpDir, 'src'),
-  jsDocDir = join(tmpDir, 'jsdoc'),
-  scriptDir = join(tmpDir, 'script'),
-  es2020Dir = join(tmpDir, 'es2020'),
-  outDir = 'dist/gas',
-  // index.ts only re-exports the other files
-  skippedFiles = ['index.js'],
+// The tools (ts-to-jsdoc, tsc) are run from this package, wherever buildGas() is called from
+const packageDir = resolve(import.meta.dir, '..'),
   // Same style as master-library
   eslint = new ESLint({
     overrideConfigFile: true,
@@ -55,7 +51,7 @@ const tmpDir = 'dist/.gas-tmp',
  * Runs a command and stops the build if it fails.
  */
 function run(command: string[]) {
-  const result = Bun.spawnSync(command, { stdout: 'inherit', stderr: 'inherit' })
+  const result = Bun.spawnSync(command, { cwd: packageDir, stdout: 'inherit', stderr: 'inherit' })
   if (result.exitCode !== 0)
     throw Error(`${command.slice(0, 3).join(' ')} failed with exit code ${result.exitCode}`)
 }
@@ -122,51 +118,87 @@ function addBlankLines(code: string): string {
   return result.join('\n')
 }
 
-rmSync(tmpDir, { recursive: true, force: true })
-rmSync(outDir, { recursive: true, force: true })
-
-// 1. TypeScript -> JavaScript with JSDoc types (ts-to-jsdoc creates only the last folder of its output)
-mkdirSync(tmpDir, { recursive: true })
-// ts-to-jsdoc crashes on a function named like an Object.prototype member (e.g. `toString`):
-// it runs on a copy of src/ where those names are renamed, and they are renamed back afterwards
-const renamed = ['toString'].map(name => ({ name, placeholder: `__jKompact_${name}__` }))
-for (const file of (readdirSync('src', { recursive: true }) as string[]).filter(file => file.endsWith('.ts'))) {
-  const code = renamed.reduce((code, { name, placeholder }) => code.replace(new RegExp(`(?<![.\\w$])${name}\\b`, 'g'), placeholder), readFileSync(join('src', file), 'utf8'))
-  mkdirSync(dirname(join(srcCopyDir, file)), { recursive: true })
-  writeFileSync(join(srcCopyDir, file), code)
-}
-run(['bun', 'x', 'ts-to-jsdoc', '-o', jsDocDir, srcCopyDir])
-
-// 2. No module syntax, master-library JSDoc style
-mkdirSync(scriptDir, { recursive: true })
-const files = listJs(jsDocDir).filter(file => !skippedFiles.includes(basename(file)))
-for (const file of files) {
-  const original = renamed.reduce((code, { name, placeholder }) => code.replaceAll(placeholder, name), readFileSync(join(jsDocDir, file), 'utf8'))
-  const code = adjustJsDoc(original)
-    .replace(/^import\b[^;]*;[ \t]*\r?\n/gm, '')
-    .replace(/^export \{\};?[ \t]*\r?\n?/gm, '')
-    .replace(/^export (?=(async )?function |class )/gm, '')
-    .replace(/^export (const|let) /gm, 'var ')
-  const leftover = code.match(/^\s*(import|export)\b.*$/m)
-  if (leftover)
-    throw Error(`Module syntax left in ${file}: ${leftover[0]}`)
-  // Files in sub folders are flattened (e.g. google/spreadsheet/Utilites.ts -> Utilites.js)
-  writeFileSync(join(scriptDir, basename(file)), code)
+export type BuildGasOptions = {
+  /** Folder of the TypeScript source. */
+  srcDir: string
+  /** Folder of the built `.js` files (emptied first). */
+  outDir: string
+  /** First line of every built file. */
+  header: string
+  /** Built files left out (e.g. `index.js`, which only re-exports the other files). */
+  skippedFiles?: string[]
+  /** Exported constants kept as `const` (not visible to the projects that use the script as a library). */
+  keepConst?: string[]
 }
 
-// 3. ES2020 (no class fields), comments kept
-run(['bun', 'x', 'tsc', '--ignoreConfig', '--allowJs', '--noCheck', '--target', 'ES2020', '--lib', 'ES2022', '--outDir', es2020Dir, ...listJs(scriptDir).map(file => join(scriptDir, file))])
+/**
+ * Builds the `.ts` files of `srcDir` into Apps Script files in `outDir`. Returns the names of the built files.
+ */
+export async function buildGas(options: BuildGasOptions): Promise<string[]> {
+  const srcDir = resolve(options.srcDir),
+    outDir = resolve(options.outDir),
+    { header, skippedFiles = ['index.js'], keepConst = [] } = options,
+    tmpDir = `${outDir}.tmp`,
+    srcCopyDir = join(tmpDir, 'src'),
+    jsDocDir = join(tmpDir, 'jsdoc'),
+    scriptDir = join(tmpDir, 'script'),
+    es2020Dir = join(tmpDir, 'es2020')
 
-// 4. master-library format
-mkdirSync(outDir, { recursive: true })
-for (const file of listJs(es2020Dir)) {
-  const code = readFileSync(join(es2020Dir, file), 'utf8')
-  const leftover = code.match(/(^|[^\w'"`])#\w+/m)
-  if (leftover)
-    throw Error(`Private field (not supported by Apps Script) left in ${file}: ${leftover[0]}`)
-  const formatted = addBlankLines(indentJsDoc(await formatCode(code)))
-  writeFileSync(join(outDir, basename(file)), `// j-kompact v${pkg.version} for Google Apps Script (MPL-2.0)\n${formatted}`)
+  rmSync(tmpDir, { recursive: true, force: true })
+  rmSync(outDir, { recursive: true, force: true })
+
+  // 1. TypeScript -> JavaScript with JSDoc types (ts-to-jsdoc creates only the last folder of its output)
+  mkdirSync(tmpDir, { recursive: true })
+  // ts-to-jsdoc crashes on a function named like an Object.prototype member (e.g. `toString`):
+  // it runs on a copy of src/ where those names are renamed, and they are renamed back afterwards
+  const renamed = ['toString'].map(name => ({ name, placeholder: `__jKompact_${name}__` }))
+  for (const file of (readdirSync(srcDir, { recursive: true }) as string[]).filter(file => file.endsWith('.ts'))) {
+    const code = renamed.reduce((code, { name, placeholder }) => code.replace(new RegExp(`(?<![.\\w$])${name}\\b`, 'g'), placeholder), readFileSync(join(srcDir, file), 'utf8'))
+    mkdirSync(dirname(join(srcCopyDir, file)), { recursive: true })
+    writeFileSync(join(srcCopyDir, file), code)
+  }
+  run(['bun', 'x', 'ts-to-jsdoc', '-o', jsDocDir, srcCopyDir])
+
+  // 2. No module syntax, master-library JSDoc style
+  mkdirSync(scriptDir, { recursive: true })
+  const files = listJs(jsDocDir).filter(file => !skippedFiles.includes(basename(file)))
+  for (const file of files) {
+    const original = renamed.reduce((code, { name, placeholder }) => code.replaceAll(placeholder, name), readFileSync(join(jsDocDir, file), 'utf8'))
+    const code = adjustJsDoc(original)
+      .replace(/^import\b[^;]*;[ \t]*\r?\n/gm, '')
+      .replace(/^export \{\};?[ \t]*\r?\n?/gm, '')
+      .replace(/^export (?=(async )?function |class )/gm, '')
+      .replace(/^export (const|let) (\{[^}]*\}|[\w$]+)/gm, (_, kind: string, name: string) => `${keepConst.includes(name) ? 'const' : 'var'} ${name}`)
+    const leftover = code.match(/^\s*(import|export)\b.*$/m)
+    if (leftover)
+      throw Error(`Module syntax left in ${file}: ${leftover[0]}`)
+    // Files in sub folders are flattened (e.g. google/spreadsheet/Utilites.ts -> Utilites.js)
+    writeFileSync(join(scriptDir, basename(file)), code)
+  }
+
+  // 3. ES2020 (no class fields), comments kept
+  run(['bun', 'x', 'tsc', '--ignoreConfig', '--allowJs', '--noCheck', '--target', 'ES2020', '--lib', 'ES2022', '--outDir', es2020Dir, ...listJs(scriptDir).map(file => join(scriptDir, file))])
+
+  // 4. master-library format
+  mkdirSync(outDir, { recursive: true })
+  const built = listJs(es2020Dir)
+  for (const file of built) {
+    // master-library files are not strict mode
+    const code = readFileSync(join(es2020Dir, file), 'utf8').replace(/^(['"])use strict\1;?\n/m, '')
+    // Comments are skipped (`/** #Sheets API */` is not a private field)
+    const leftover = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').match(/(^|[^\w'"`!])#\w+/m)
+    if (leftover)
+      throw Error(`Private field (not supported by Apps Script) left in ${file}: ${leftover[0]}`)
+    const formatted = addBlankLines(indentJsDoc(await formatCode(code)))
+    writeFileSync(join(outDir, basename(file)), `${header}\n${formatted}`)
+  }
+
+  rmSync(tmpDir, { recursive: true, force: true })
+  return built.map(file => basename(file))
 }
 
-rmSync(tmpDir, { recursive: true, force: true })
-console.log(`Built ${files.length} files into ${outDir}`)
+if (import.meta.main) {
+  const outDir = 'dist/gas',
+    built = await buildGas({ srcDir: 'src', outDir, header: `// j-kompact v${pkg.version} for Google Apps Script (MPL-2.0)` })
+  console.log(`Built ${built.length} files into ${outDir}`)
+}

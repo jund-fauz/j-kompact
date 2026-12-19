@@ -101,6 +101,14 @@ describe('containOneOf', () => {
     expect(containOneOf(2, [1, 2, 3])).toBe(true)
     expect(containOneOf(4, 1, 2, 3)).toBe(false)
   })
+
+  it('should check every item of an array value', () => {
+    expect(containOneOf(['a', 'b'], 'b')).toBe(true)
+    expect(containOneOf([' Abc ', 'x'], 'B')).toBe(true)
+    expect(containOneOf(['Abc'], 'B', { caseSensitive: true })).toBe(false)
+    expect(containOneOf([1, 2], [3, 2])).toBe(true)
+    expect(containOneOf([1, 2], 3)).toBe(false)
+  })
 })
 
 describe('isTruthy', () => {

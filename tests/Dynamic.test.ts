@@ -37,6 +37,11 @@ describe('log', () => {
       expect(mockLogger.log).toHaveBeenCalledOnce()
       expect(mockLogger.log).toHaveBeenCalledWith(`${value2} ${JSON.stringify({ value3 })} ${JSON.stringify({ value2 })}`)
     })
+
+    it('should stringify arrays as JSON, like master-library', () => {
+      log('Values:', [1, [2]])
+      expect(mockLogger.log).toHaveBeenCalledWith('Values: [1,[2]]')
+    })
   })
 })
 

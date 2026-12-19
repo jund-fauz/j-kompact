@@ -1,3 +1,4 @@
+import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_, type Language } from './Language.ts'
 import { initString, type KString } from './String.ts'
 import { initArray, type KArray } from './Array.ts'
 import { isObject } from './Object.ts'
@@ -5,20 +6,74 @@ import { between } from './Comparison.ts'
 import { Monthly } from './Type.ts'
 import { formatDate } from './Dynamic.ts'
 
-type ShortMonth = 'JAN' | 'FEB' | 'MAR' | 'APR' | 'MEI' | 'JUN' | 'JUL' | 'AGS' | 'SEP' | 'OKT' | 'NOV' | 'DES'
-type LongMonth = 'JANUARI' | 'FEBRUARI' | 'MARET' | 'APRIL' | 'MEI' | 'JUNI' | 'JULI' | 'AGUSTUS' | 'SEPTEMBER' | 'OKTOBER' | 'NOVEMBER' | 'DESEMBER'
+/** Month names per language (upper case). */
+export const monthNames = {
+  id: {
+    short: ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGS', 'SEP', 'OKT', 'NOV', 'DES'],
+    long: ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER']
+  },
+  en: {
+    short: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+    long: ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
+  }
+} as const satisfies Record<Language, { short: readonly string[], long: readonly string[] }>
 
-/** Short Indonesian month names (`'JAN'` - `'DES'`). */
-export const shortMonths: KArray<ShortMonth> = initArray([
-  'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN',
-  'JUL', 'AGS', 'SEP', 'OKT', 'NOV', 'DES'
-])
+type ShortMonth = typeof monthNames[Language]['short'][number]
+type LongMonth = typeof monthNames[Language]['long'][number]
 
-/** Long Indonesian month names (`'JANUARI'` - `'DESEMBER'`). */
-export const longMonths: KArray<LongMonth> = initArray([
-  'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
-  'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
-])
+/** Short month names of the current language (`'JAN'` - `'DES'` by default), see `setLanguage`. */
+export const shortMonths: KArray<ShortMonth> = initArray([...monthNames.id.short])
+
+/** Long month names of the current language (`'JANUARI'` - `'DESEMBER'` by default), see `setLanguage`. */
+export const longMonths: KArray<LongMonth> = initArray([...monthNames.id.long])
+
+/**
+ * @internal
+ * Puts the month names of `language` in `shortMonths` / `longMonths` (same arrays, so every
+ * reference to them sees the change). Called by `setLanguage`.
+ */
+export function switchMonths_(language: Language) {
+  Array.prototype.splice.call(shortMonths, 0, shortMonths.length, ...monthNames[language].short)
+  Array.prototype.splice.call(longMonths, 0, longMonths.length, ...monthNames[language].long)
+}
+
+/**
+ * Sets the language of the texts.
+ * `'auto'` takes the language of the user (`Session.getActiveUserLocale()` in Google Apps Script,
+ * the `Intl` locale elsewhere), or Indonesian when that language is not supported.
+ * In Google Apps Script the language is reset at every execution: call it at the start.
+ *
+ * @return The language now used
+ */
+export function setLanguage(language: Language | 'auto'): Language {
+  if (language === 'auto')
+    language = localeLanguage_()
+  if (!languages.includes(language))
+    throw Error(localize({
+      id: `Bahasa tidak didukung: ${language}. Pilih salah satu dari: ${languages.join(', ')}, auto`,
+      en: `Unsupported language: ${language}. Choose one of: ${languages.join(', ')}, auto`
+    }))
+  setCurrentLanguage_(language)
+  switchMonths_(language)
+  return language
+}
+
+/**
+ * The one-based number of a month name (short when it has 3 letters, else long).
+ * The current language is tried first, then the other languages; 0 when it is not a month name.
+ *
+ * @param upperCase - `false` keeps the case, like the `month` setter of master-library
+ */
+function monthPosition_(month: string, upperCase: boolean = true): number {
+  const name = (upperCase ? month.toUpperCase() : month) as ShortMonth & LongMonth,
+    type = name.length === 3 ? 'short' : 'long'
+  for (const language of [getLanguage(), ...languages]) {
+    const position = (monthNames[language][type] as readonly string[]).indexOf(name) + 1
+    if (position)
+      return position
+  }
+  return 0
+}
 
 /**
  * A `Date` subclass with easier getters/setters (one-based month, Indonesian month
@@ -81,9 +136,7 @@ export class KDate extends Date {
   set month(month: number | string) {
     let param: number
     if (typeof month === 'string')
-      param = month.length === 3
-        ? shortMonths.position(month as typeof shortMonths[number])
-        : longMonths.position(month as typeof longMonths[number])
+      param = monthPosition_(month, false)
     else
       param = month
     super.setMonth(param - 1)
@@ -188,19 +241,12 @@ export function initDate(...value: number[] | [number, number | string, ...numbe
       const today = new KDate()
       let { date = today.date, month = today.month, year = today.year } = value[0] as DateObject
       if (typeof month === 'string') {
-        month = month.toUpperCase() as typeof month
-        if (month.length === 3)
-          month = shortMonths.position(month as typeof shortMonths[number])
-        else
-          month = longMonths.position(month as typeof longMonths[number])
+        month = monthPosition_(month)
       }
       return new KDate(year, (month as number) - 1, date)
     case !!value.length:
       if (typeof value[1] === 'string' && isNaN(Number(value[1]))) {
-        const month = value[1].toUpperCase()
-        value[1] = month.length === 3
-          ? shortMonths.position(month as typeof shortMonths[number])
-          : longMonths.position(month as typeof longMonths[number])
+        value[1] = monthPosition_(value[1])
       }
       if (!isNaN(Number(value[1])))
         value[1] = Number(value[1]) - 1

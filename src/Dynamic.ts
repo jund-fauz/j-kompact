@@ -4,6 +4,7 @@
  */
 
 import { isObject, KObject } from './Object.ts'
+import { isArray } from './Array.ts'
 import { toString } from './String.ts'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
@@ -21,7 +22,7 @@ export function log(...args: any[]) {
       args.map(arg => {
         if (arg instanceof KObject)
           arg = arg.object
-        if (isObject(arg))
+        if (isObject(arg) || isArray(arg))
           return toString(arg)
         return String(arg)
       }).join(' ')

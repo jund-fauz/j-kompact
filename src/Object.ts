@@ -1,3 +1,4 @@
+import { localize } from './Language.ts'
 import { getOptions, initArray, isAllArray, isArray, type KArray } from './Array.ts'
 import { initString, KString } from './String.ts'
 import { kArray, kObject } from './Type.ts'
@@ -5,6 +6,41 @@ import { log } from './Dynamic.ts'
 
 type kObjectCallbackFunction<T, U> = (key: string, value: T) => U
 type CustomKClass = typeof kObject | typeof kArray
+
+/**
+ * A `KArray` that can also be called: `object.keys` and `object.keys()` give the same `KArray`.
+ */
+export type CallableKArray<T> = KArray<T> & (() => KArray<T>)
+
+/**
+ * Wraps a `KArray` so it can be read as it is (getter style) or called (method style of master-library).
+ * `instanceof KArray` stays `true`; `Array.isArray()` is only `true` for the called form.
+ */
+const callables = new WeakMap<KArray<any>, CallableKArray<any>>()
+
+// Internal helpers: the `_` suffix only marks them as internal (in an Apps Script library
+// they are still visible to the consumer).
+function callable_<T>(array: KArray<T>): CallableKArray<T> {
+  if (!callables.has(array))
+    callables.set(array, createCallable_(array))
+  return callables.get(array)!
+}
+
+function createCallable_<T>(array: KArray<T>): CallableKArray<T> {
+  return new Proxy((() => array) as unknown as CallableKArray<T>, {
+    apply: target => (target as unknown as () => KArray<T>)(),
+    get: (_, key) => {
+      // JSON.stringify() skips functions: give it the array
+      if (key === 'toJSON')
+        return () => [...array]
+      const value = Reflect.get(array, key, array)
+      return typeof value === 'function' && key !== 'constructor' ? value.bind(array) : value
+    },
+    set: (_, key, value) => Reflect.set(array, key, value),
+    has: (_, key) => key in array,
+    getPrototypeOf: () => Object.getPrototypeOf(array)
+  })
+}
 
 /**
  * A wrapper around a plain object with array-like helpers (`map`, `filter`, `forEach`, ...)
@@ -29,25 +65,34 @@ export class KObject<T> {
   }
 
   constructor(object: Record<string, T>) {
-    this.add(object)
+    this._init(object)
   }
 
-  get entries(): KArray<(string | T)[]> {
+  /**
+   * The `[key, value]` pairs: `object.entries` or `object.entries()`.
+   */
+  get entries(): CallableKArray<(string | T)[]> {
     if (!this.entriesVersion)
-      this.entriesVersion = initArray(Object.entries(this.object)) as KArray<[string, T]>
-    return this.entriesVersion
+      this.entriesVersion = initArray(Object.entries(this.object)) as KArray<(string | T)[]>
+    return callable_(this.entriesVersion)
   }
 
-  get keys(): KArray<string> {
-    if (!this.keysVersion?.length)
+  /**
+   * The keys: `object.keys` or `object.keys()`.
+   */
+  get keys(): CallableKArray<string> {
+    if (!this.keysVersion.length)
       this.keysVersion = initArray(Object.keys(this.object))
-    return this.keysVersion
+    return callable_(this.keysVersion)
   }
 
-  get values(): KArray<T> {
+  /**
+   * The values: `object.values` or `object.values()`.
+   */
+  get values(): CallableKArray<T> {
     if (!this.valuesVersion.length)
       this.valuesVersion = initArray(Object.values(this.object))
-    return this.valuesVersion
+    return callable_(this.valuesVersion)
   }
 
   /**
@@ -133,15 +178,18 @@ export class KObject<T> {
       case kObject:
         return this.reEntries((key, value) => [key, initObject(value as Record<string, T>)])
       default:
-        log(`Invalid type: ${type}`)
+        log(localize({ id: `Tipe tidak valid: ${type}`, en: `Invalid type: ${type}` }))
         return this
     }
   }
 
-  add(otherObject: Record<string, T> | KObject<T>) {
+  /**
+   * Merges another object (plain or `KObject`) into this one: `{ ...this.object, ...otherObject }`.
+   */
+  _init(otherObject: Record<string, T> | KObject<T>) {
     if (otherObject instanceof KObject)
       otherObject = otherObject.object
-    this.object = otherObject
+    this.object = { ...this.object, ...otherObject }
     this.reset()
     this.forEach((key, value) => {
       if (!(key in this))

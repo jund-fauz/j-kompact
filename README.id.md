@@ -146,7 +146,7 @@ initArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (rentang, i
 | `slice(start, end = null)` | `slice()` dengan `start` mulai dari 1; error untuk `0` |
 | `sliceAfter(value)` / `sliceBefore(value)` | Item sesudah / sebelum nilai itu |
 | `sliceByValue(fromAfter, untilBefore)` | Item di antara kedua nilai |
-| `readableJoin({ and = 'dan', separator = ', ' })` | `'a, b, dan c'`, `'a dan b'` |
+| `readableJoin({ and = 'dan' / 'and', separator = ', ' })` | `'a, b, dan c'`, `'a dan b'` |
 | `flatPush(...values)` | Push nilai per batch, diratakan, lalu mengembalikan array itu sendiri. Dengan `{ many: true }` di akhir, tiap argumen adalah daftar yang di-push satu level: `flatPush([2, [3]], [4], { many: true })` → `[1, 2, [3], 4]` |
 | `addAfter(at, ...data)` | Menyisipkan nilai sesudah indeks (mulai dari 0), in-place: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]` |
 | `add(...data)` | `push()` pada salinan, array aslinya tidak berubah |
@@ -225,8 +225,8 @@ isObject({}), isEmpty({})       // true, true
 | `getKeyByValue(...values)` | Key dari sebuah nilai sebagai `KString`, atau `KArray` berisi key untuk beberapa nilai |
 | `set(keys, values = null)` | Mengisi satu key, daftar key dengan daftar nilai (`set(['a', 'b'], [1, 2])`), atau sebuah object (`set({ b: 2 })`), lalu mengembalikan `KObject` |
 | `delete(...keys)` | Menghapus key lalu mengembalikan `KObject` |
-| `add(otherObject)` | Mengganti `object` dengan object lain (biasa atau `KObject`) |
-| `keys` / `values` / `entries` | `Object.keys()` / `values()` / `entries()` sebagai `KArray` |
+| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke `object`: `{ ...object, ...otherObject }` |
+| `keys` / `values` / `entries` | `Object.keys()` / `values()` / `entries()` sebagai `KArray`, bisa dibaca sebagai properti (`object.keys`) atau dipanggil (`object.keys()`). Bentuk properti adalah pembungkus yang bisa dipanggil: `instanceof KArray` tetap `true`, tapi pakai `object.keys()` (array asli) untuk perbandingan deep-equal |
 | `forEach((key, value) => …)` | Memanggil callback untuk setiap entry |
 | `map((key, value) => …)` | `KArray` berisi hasilnya |
 | `filter((key, value) => …)` | `KObject` baru berisi entry yang lolos |
@@ -325,7 +325,34 @@ isDate('1 Jul 2026')         // true
 |---|---|
 | `initDate(...value)` | `KDate` baru |
 | `isDate(value)` | Apakah string atau `Date` adalah tanggal valid dengan tahun 1999 sampai 2099 |
-| `shortMonths` / `longMonths` | `KArray` berisi nama bulan: `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` |
+| `shortMonths` / `longMonths` | `KArray` berisi nama bulan dalam bahasa yang dipakai (lihat [Bahasa](#bahasa)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` secara default |
+
+## Bahasa
+
+Teks j-kompact (nama bulan, kata penghubung `readableJoin`, pesan error dan log) secara default berbahasa Indonesia. Bahasa yang didukung: `'id'` dan `'en'`.
+
+```ts
+import { setLanguage, getLanguage, localize, shortMonths, initArray } from '@jund-fauz/j-kompact'
+
+setLanguage('en')
+shortMonths.get(5)                              // 'MAY'
+initArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
+localize({ id: 'Selesai', en: 'Done' })         // 'Done'
+setLanguage('auto')                             // bahasa user, atau 'id'
+```
+
+| Fungsi | Hasil |
+|---|---|
+| `setLanguage(language)` | Memakai `'id'` atau `'en'`; `'auto'` mengambil bahasa dari locale user (`Session.getActiveUserLocale()` di Apps Script, `Intl` di luar itu), atau `'id'` kalau kosong / tidak didukung. Mengembalikan bahasa yang dipakai. Error untuk bahasa lain |
+| `getLanguage()` | Bahasa yang sedang dipakai (`'id'` secara default) |
+| `localize({ id, en })` | Nilai untuk bahasa yang sedang dipakai |
+| `languages` | `['id', 'en']` |
+| `monthNames` | Nama bulan pendek dan panjang untuk setiap bahasa |
+
+- `shortMonths` / `longMonths` tetap array yang sama: isinya yang berganti, jadi setiap referensi ke sana ikut melihat nama baru.
+- Nama bulan dari semua bahasa tetap terbaca (`initDate(2026, 'AUG', 1)` juga jalan di bahasa Indonesia). Bahasa yang sedang dipakai dicoba lebih dulu.
+- Di Google Apps Script bahasanya kembali ke `'id'` setiap eksekusi: panggil `setLanguage` di awal.
+- Tetap pakai `'id'` kalau nama bulan dipakai sebagai nama sheet atau file: dengan `'auto'`, user dengan locale lain mendapat nama yang berbeda.
 
 ## Perbandingan
 

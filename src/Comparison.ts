@@ -10,10 +10,14 @@ type CompareParam<T> = Array<T| { logic: Logic }>
 /**
  * Checks whether `value` contains (or equals) one of the other values.
  * Strings are compared case-insensitively unless `caseSensitive: true`.
+ * An array `value` contains one of them when one of its items does.
  */
 export function containOneOf(value: any, ...contains: any[] | [...any[], { caseSensitive?: boolean }]): boolean {
   const { caseSensitive = false } = getOptions(contains),
     flattenContains = contains.lazyFlat()
+  // An array contains one of the values when one of its items does
+  if (Array.isArray(value))
+    return value.some(item => containOneOf(item, flattenContains, { caseSensitive }))
   if (isTypeOf('string', value, flattenContains)) {
     value = value.trim()
     return flattenContains.some((val: string) =>

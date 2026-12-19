@@ -126,7 +126,7 @@ describe('KObject', () => {
       it('should log and return the same KObject if the given type is invalid', () => {
         const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
         expect(mockMlObject.convertValueAs('Unknown' as typeof kArray)).toBe(mockMlObject)
-        expect(logSpy).toHaveBeenCalledWith('Invalid type: Unknown')
+        expect(logSpy).toHaveBeenCalledWith('Tipe tidak valid: Unknown')
         logSpy.mockRestore()
       })
     })
@@ -138,14 +138,14 @@ describe('initObject', () => {
     const emptyMlObject = initObject()
     expect(emptyMlObject).toBeInstanceOf(KObject)
     expect(emptyMlObject.object).toEqual({})
-    expect(emptyMlObject.entries).toEqual(initArray())
+    expect(emptyMlObject.entries()).toEqual(initArray())
 
     const kObject = initObject({ value2, value1 })
     expect(kObject).toBeInstanceOf(KObject)
     expect(kObject.object).toEqual({ value2, value1 })
-    expect(kObject.entries).toEqual(initArray([['value2', value2], ['value1', value1]]))
-    expect(kObject.keys).toEqual(initArray(['value2', 'value1']))
-    expect(kObject.values).toEqual(initArray([value2, value1]))
+    expect(kObject.entries()).toEqual(initArray([['value2', value2], ['value1', value1]]))
+    expect(kObject.keys()).toEqual(initArray(['value2', 'value1']))
+    expect(kObject.values()).toEqual(initArray([value2, value1]))
   })
 })
 
@@ -200,6 +200,37 @@ describe('KObject (coverage)', () => {
     const object = initObject({ a: 1 })
     expect(object.keys).toBe(object.keys)
     expect(object.values).toBe(object.values)
+  })
+
+  it('keys, values and entries should also work as methods, like master-library', () => {
+    const object = initObject({ a: 1, b: 2 })
+    expect([...object.keys()]).toEqual(['a', 'b'])
+    expect([...object.values()]).toEqual([1, 2])
+    expect([...object.entries()]).toEqual([['a', 1], ['b', 2]])
+    expect(object.keys()).toBeInstanceOf(KArray)
+    expect(Array.isArray(object.keys())).toBe(true)
+  })
+
+  it('keys should behave like its KArray when read as a property', () => {
+    const object = initObject({ a: 1, b: 2 })
+    expect(object.keys).toBeInstanceOf(KArray)
+    expect(object.keys.length).toBe(2)
+    expect(object.keys[0]).toBe('a')
+    expect(object.keys.map(key => key.toUpperCase())).toEqual(initArray(['A', 'B']))
+    expect('length' in object.keys).toBe(true)
+    expect(object.keys.constructor).toBe(KArray)
+    expect(JSON.stringify(object.keys)).toBe('["a","b"]')
+    object.keys[2] = 'c'
+    expect(object.keys()[2]).toBe('c')
+  })
+
+  it('_init should merge another object, like master-library', () => {
+    const object = initObject({ a: 1 })
+    object._init({ b: 2 })
+    expect(object.object).toEqual({ a: 1, b: 2 })
+    object._init(initObject({ a: 3 }))
+    expect(object.object).toEqual({ a: 3, b: 2 })
+    expect(object.b).toBe(2)
   })
 
   it('getKeyByValue should return undefined if the value is not found', () => {

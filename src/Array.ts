@@ -1,3 +1,4 @@
+import { localize } from './Language.ts'
 /** Extended Array class and array helpers. */
 import {Break, iterate} from './Iteration.ts'
 import {sameWith} from './Comparison.ts'
@@ -131,7 +132,7 @@ export class KArray<T> extends Array<T> {
 
     override slice(start: number, end: number | null = null): KArray<T> | T[] {
         if (sameWith(0, start, end, {logic: Or, withLog: this.withLog}))
-            throw Error('Start / end must not be 0')
+            throw Error(localize({ id: 'Start / end tidak boleh 0', en: 'Start / end must not be 0' }))
         if (start >= 1)
             start = start - 1
         return (end != null ? super.slice(start, end) : super.slice(start))
@@ -174,7 +175,7 @@ export class KArray<T> extends Array<T> {
             case 1:
                 return String(this[0])
         }
-        const {and = 'dan', separator = ', '} = options
+        const {and = localize({ id: 'dan', en: 'and' }), separator = ', '} = options
         if (this.length === 2)
             return `${this[0]} ${and} ${this[1]}`
         return `${this.slice(1, -1).join(separator)}${separator}${and} ${this.at(-1)}`

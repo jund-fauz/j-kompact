@@ -146,7 +146,7 @@ initArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (zero-based
 | `slice(start, end = null)` | `slice()` with a one-based `start`; throws for `0` |
 | `sliceAfter(value)` / `sliceBefore(value)` | The items after / before the value |
 | `sliceByValue(fromAfter, untilBefore)` | The items between the two values |
-| `readableJoin({ and = 'dan', separator = ', ' })` | `'a, b, dan c'`, `'a dan b'` |
+| `readableJoin({ and = 'dan' / 'and', separator = ', ' })` | `'a, b, dan c'`, `'a dan b'` |
 | `flatPush(...values)` | Pushes the values in batches, flattened, and returns the array itself. With `{ many: true }` last, every argument is a list pushed one level deep: `flatPush([2, [3]], [4], { many: true })` → `[1, 2, [3], 4]` |
 | `addAfter(at, ...data)` | Inserts the values after the zero-based index, in place: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]` |
 | `add(...data)` | `push()` on a copy, the array itself is not changed |
@@ -225,8 +225,8 @@ isObject({}), isEmpty({})       // true, true
 | `getKeyByValue(...values)` | The key of a value as a `KString`, or a `KArray` of keys for several values |
 | `set(keys, values = null)` | Sets a key, a list of keys with a list of values (`set(['a', 'b'], [1, 2])`) or an object (`set({ b: 2 })`), and returns the `KObject` |
 | `delete(...keys)` | Removes the keys and returns the `KObject` |
-| `add(otherObject)` | Replaces `object` with the other object (plain or `KObject`) |
-| `keys` / `values` / `entries` | `Object.keys()` / `values()` / `entries()` as a `KArray` |
+| `_init(otherObject)` | Merges the other object (plain or `KObject`) into `object`: `{ ...object, ...otherObject }` |
+| `keys` / `values` / `entries` | `Object.keys()` / `values()` / `entries()` as a `KArray`, read as a property (`object.keys`) or called (`object.keys()`). The property form is a callable wrapper: `instanceof KArray` is `true`, but compare `object.keys()` (a real array) in deep-equality checks |
 | `forEach((key, value) => …)` | Calls the callback for every entry |
 | `map((key, value) => …)` | A `KArray` of the results |
 | `filter((key, value) => …)` | A new `KObject` of the entries that pass |
@@ -325,7 +325,34 @@ isDate('1 Jul 2026')         // true
 |---|---|
 | `initDate(...value)` | A new `KDate` |
 | `isDate(value)` | Whether a string or a `Date` is a valid date with a year from 1999 to 2099 |
-| `shortMonths` / `longMonths` | `KArray` of the Indonesian month names: `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` |
+| `shortMonths` / `longMonths` | `KArray` of the month names of the current language (see [Language](#language)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` by default |
+
+## Language
+
+The texts of j-kompact (month names, the conjunction of `readableJoin`, error messages and logs) are in Indonesian by default. Supported languages: `'id'` and `'en'`.
+
+```ts
+import { setLanguage, getLanguage, localize, shortMonths, initArray } from '@jund-fauz/j-kompact'
+
+setLanguage('en')
+shortMonths.get(5)                              // 'MAY'
+initArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
+localize({ id: 'Selesai', en: 'Done' })         // 'Done'
+setLanguage('auto')                             // the language of the user, or 'id'
+```
+
+| Function | Result |
+|---|---|
+| `setLanguage(language)` | Sets `'id'` or `'en'`; `'auto'` takes the language of the user's locale (`Session.getActiveUserLocale()` in Apps Script, `Intl` elsewhere), or `'id'` when it is empty or not supported. Returns the language used. Throws for another language |
+| `getLanguage()` | The current language (`'id'` by default) |
+| `localize({ id, en })` | The value of the current language |
+| `languages` | `['id', 'en']` |
+| `monthNames` | The short and long month names of every language |
+
+- `shortMonths` / `longMonths` keep the same arrays: their content changes, so every reference to them sees the new names.
+- Month names of every language are read (`initDate(2026, 'AUG', 1)` works in Indonesian too). The current language is tried first.
+- In Google Apps Script the language goes back to `'id'` at every execution: call `setLanguage` at the start of it.
+- Keep `'id'` when month names are used as names of sheets or files: with `'auto'` a user with another locale gets other names.
 
 ## Comparison
 

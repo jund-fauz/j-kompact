@@ -1,3 +1,4 @@
+import { localize } from './Language.ts'
 import { iterate } from "./Iteration.ts";
 
 /**
@@ -5,7 +6,7 @@ import { iterate } from "./Iteration.ts";
  */
 export function range(from: number, until: number): number[] {
     if (until < from) {
-        throw new Error("'until' should be greater than or equal to 'from'")
+        throw new Error(localize({ id: "'until' harus lebih besar atau sama dengan 'from'", en: "'until' should be greater than or equal to 'from'" }))
     }
     return iterate(i => i, { from, until }) as number[];
 }
