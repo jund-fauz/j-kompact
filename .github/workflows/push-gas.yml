@@ -2,6 +2,7 @@ name: Push to Google Apps Script
 
 # Builds dist/gas (bun run build:gas), pushes it to the Apps Script project with clasp
 # and creates a version, so the projects that use it as a library can pick it.
+# The Google Apps Script badge of README.md / README.id.md is then set to that version and committed.
 # Secrets:
 # - GAS_SCRIPT_ID: the script ID of the Apps Script project.
 # - CLASPRC_JSON: the content of ~/.clasprc.json after `clasp login` (clasp 3.x).
@@ -30,7 +31,7 @@ jobs:
   push:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # commits the version of the Google Apps Script badge
 
     steps:
       - uses: actions/checkout@v4
@@ -88,3 +89,25 @@ jobs:
         run: |
           version=$(node -p "require('../../package.json').version")
           $CLASP create-version "j-kompact v$version (${GITHUB_SHA::7})"
+
+      - name: Update the Google Apps Script badge
+        env:
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+        run: |
+          # The newest version is the highest number of `clasp list-versions` ("12 - description")
+          number=$($CLASP list-versions "$GAS_SCRIPT_ID" | grep -oE '^[0-9]+' | sort -n | tail -1)
+          if [ -z "$number" ]; then
+            echo "No version found"
+            exit 1
+          fi
+          sed -i -E "s|badge/Google%20Apps%20Script-v[0-9]+-|badge/Google%20Apps%20Script-v$number-|" README.md README.id.md
+          if git diff --quiet -- README.md README.id.md; then
+            echo "The badge already shows v$number"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md README.id.md
+          git commit -m "docs: Google Apps Script badge v$number [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
