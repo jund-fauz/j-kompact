@@ -12,9 +12,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `build:gas` script that bundles the library into a single Google Apps Script
-  file (`dist/gas/j-kompact.js`) exposing the global `JKompact` object, plus a
-  "Using with Google Apps Script" guide in the README.
+- `build:gas` script that builds the library into plain Google Apps Script files
+  (`dist/gas/*.js`, one per source file) without a bundler: `tsc` output with the
+  `import` / `export` lines removed, so every function and constant is a global.
+  Plus a "Using with Google Apps Script" guide in the README.
+- `MLArray`: `sliceAfter`, `sliceBefore`, `sliceByValue`, `delete`, `clone`, `add`,
+  and `log`. `Array.prototype.delete` for native arrays.
+- Array helpers `repeat`, `unique`, and `merge`.
+- Comparison helpers `containOneOf`, `isTruthy`, and `isFalsy`.
+- `sum`, `subtract`, and `max` for many values (nested arrays are flattened).
+- `roundup` and `rounddown`.
+- `match` (experimental): returns the value of the matching key.
+- `sentence`, and the `Capitalize`, `LowerCase`, and `UpperCase` modes are now exported.
+- `MLDate.diffMonthWith` and `MLDate.createDatesUntil`, with the `Monthly` constant.
+- `MLString.formatDate`: parses the text as a date and formats it.
+- `notSplitString` option for `initArray`.
+- `formatDate(date, format, timezone)`: formats a date with `Utilities.formatDate`
+  in Google Apps Script, or `dayjs` elsewhere (used by `MLDate.format`).
+- `TypeOfResult` type for `MLArray.isTypeOf`.
+- `shortMonths` and `longMonths` (Indonesian month names) are now exported.
+
+### Changed
+
+- **Breaking:** the classes are renamed from the `ML` prefix to the `K` prefix:
+  `MLArray` → `KArray`, `MLObject` → `KObject`, `MLString` → `KString`, and
+  `MLDate` → `KDate`. The other names follow: `asMLArray()` → `asKArray()`,
+  `toMLDate()` → `toKDate()`, the `mlArray` / `mlObject` constants → `kArray` /
+  `kObject` (now holding `'KArray'` / `'KObject'`), and the `MLArrayOptions` type →
+  `KArrayOptions`.
+- **Breaking:** `initDate(year, month, ...)` now takes a one-based month
+  (`initDate(2026, 7, 1)` is July) and also accepts a month name
+  (`initDate(2026, 'JUL', 1)`). Month names are case-insensitive.
+- **Breaking:** `initArray` splits a string by `', '`
+  (`initArray('a, b')` is `['a', 'b']`). Pass `notSplitString: true` to keep it whole.
+- **Breaking:** `MLArray.locationOf` is renamed to `position`.
+- **Breaking:** `isDate` returns `false` for date strings outside the years 1999 - 2099.
+- `withLog` now defaults to `false` in `initArray` / `MLArray` and `sameWith`:
+  no debug logs unless `withLog: true`.
+- `sameWith` compares arrays by their sorted values, and reads the last value as
+  options only if it has `withLog` or `logic`.
+- `retry` logs every failed attempt, including the last one, with the stack trace.
+- `toString` is a function (`toString(param)`) instead of an alias of `JSON.stringify`,
+  so it takes only the value to convert.
+- `MLObject` keeps its caches in public properties (`entriesVersion`, `keysVersion`,
+  `valuesVersion`) with a public `reset()`, instead of private fields (`#`), because
+  Google Apps Script does not support private fields. `reverse()` returns a new
+  `MLObject` every time (no cache).
+
+### Fixed
+
+- `MLArray.flatPush(..., { many: true })` pushed every value again for each item
+  of the array. Now every argument is pushed once, one level deep.
+
+### Removed
+
+- Unreachable `MLDate` / `Date` cases in `initDate` (they are handled by the
+  general case).
 
 ## [0.3.3] - 2026-11-12
 

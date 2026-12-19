@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trim, initObject } from '../src'
+import { trim, initObject, KObject } from '../src'
 import { value2 } from './Value.ts'
 
 describe('trim', () => {
@@ -22,5 +22,18 @@ describe('trim', () => {
       notYetTrimmedValue2: value2,
       duBistGenug: [value2]
     })
+  })
+})
+
+describe('trim (other values)', () => {
+  it('should trim the values of an KObject', () => {
+    const result = trim(initObject({ name: ` ${value2} ` }))
+    expect(result).toBeInstanceOf(KObject)
+    expect(result.object).toEqual({ name: value2 })
+  })
+
+  it('should return non-string values as they are', () => {
+    expect(trim(5)).toBe(5)
+    expect(trim(null)).toBe(null)
   })
 })

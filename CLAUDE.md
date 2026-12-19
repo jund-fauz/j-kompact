@@ -1,0 +1,10 @@
+# j-kompact
+
+- **Rule utama: IKUTIN MASTER-LIBRARY** (`../master-library`). Nama, struktur, perilaku, dan apa yang terlihat dari luar (`var` global di master = `export` di j-kompact) harus sama dengan master-library. Jangan mengarang, menambah, mengganti nama, atau menyembunyikan apa pun sendiri. Kalau memang harus berbeda (mis. tidak bisa jalan di luar GAS), tanya dulu sebelum menulis kodenya.
+- Perombakan library sedang berjalan, dan hanya perubahan yang diminta user yang boleh berbeda dari master. Yang sudah diputuskan:
+  - Prefix `K` menggantikan `ML` di semua nama: class (`KArray`, `KObject`, `KString`, `KDate`), `asKArray()`, `toKDate()`, konstanta `kArray` / `kObject`, tipe `KArrayOptions`.
+  - `!!` di `KArray.delete` (`!!initArray(data).delete(...)`) boleh: hanya supaya lolos tipe TS (`change` butuh `boolean`), perilakunya sama dengan master.
+- Build GAS (`bun run build:gas`) tidak memakai bundler. Urutannya: `ts-to-jsdoc` (tipe TS jadi JSDoc), JSDoc disesuaikan ke gaya master lewat `scripts/gas-jsdoc.ts`, baris `import` dihapus dan `export const` jadi `var`, `tsc` target ES2020, lalu diformat ESLint `@stylistic` seperti master (tanpa titik koma, 2 spasi, kutip tunggal, `x => ...`; baris baru dari kode dipertahankan). Jangan kembali ke bundler (esbuild/IIFE).
+- Jangan pakai private field (`#x`) di `src/`; pakai properti biasa seperti master (`this.entriesVersion`, `reset()`). `build:gas` compile dengan target ES2020 supaya class field jadi `this.x = ...` di constructor, dan gagal kalau masih ada `#`.
+- `Date.ts` memanggil `initArray` saat dimuat, jadi di GAS `Array.js` harus dimuat lebih dulu, sama seperti `JS-Array.js` sebelum `JS-Date.js` di master.
+- `.github/workflows/push-gas.yml`: setiap push ke `main` (src/scripts berubah) build `dist/gas` lalu `clasp push --force` ke project Apps Script. Secret: `GAS_SCRIPT_ID` (script ID) dan `CLASPRC_JSON` (isi `D:/PROGRAM/@Tools/internal-tools/.clasprc.json`, format clasp 3). Manifest `appsscript.json` diambil dari project-nya (`clasp pull`), bukan dari repo.

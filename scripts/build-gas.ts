@@ -1,49 +1,172 @@
 /**
- * Bundles j-kompact into a single Google Apps Script file.
+ * Builds j-kompact for Google Apps Script, without a bundler.
  *
  * Apps Script has no module system: every file shares one global scope and
- * `import` / `export` are syntax errors. This script bundles `src/` (including
- * dependencies such as dayjs) into one file that exposes the whole library as
- * the global `JKompact` object.
+ * `import` / `export` are syntax errors. Steps (one `.js` file per `.ts` file):
  *
- * Usage: bun run build:gas  →  dist/gas/j-kompact.js
+ * 1. ts-to-jsdoc turns `src/` into JavaScript, with the TypeScript types written as JSDoc.
+ * 2. The module syntax is removed and the JSDoc is adjusted to the style of master-library
+ *    (see `gas-jsdoc.ts`):
+ *    - `import ...` lines are dropped: the other files are already in the global scope.
+ *    - `export function` / `export class` become plain declarations.
+ *    - `export const` becomes `var`, so the value is also visible to the projects
+ *      that use the script as a library (they cannot see top-level `const` / `class`).
+ * 3. tsc compiles it to ES2020: Apps Script does not support class fields / private fields (#),
+ *    so they become `this.x = ...` assignments in the constructor, like master-library.
+ * 4. The code is formatted like master-library with ESLint (@stylistic): no semicolons,
+ *    2 spaces, single quotes, `x => ...` without parentheses. The line breaks of the
+ *    source (`if` bodies, multi-line ternaries) are kept.
+ *
+ * Usage: bun run build:gas  →  dist/gas/*.js (copy them into an Apps Script project)
  */
-import { build } from 'esbuild'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
+import { ESLint } from 'eslint'
+import stylistic from '@stylistic/eslint-plugin'
+import { adjustJsDoc } from './gas-jsdoc.ts'
 import pkg from '../package.json' with { type: 'json' }
 
-const outfile = 'dist/gas/j-kompact.js'
-
-// Small polyfills for methods the library uses, applied only when missing.
-const polyfills = `
-if (!Array.prototype.at) {
-  Object.defineProperty(Array.prototype, 'at', {
-    configurable: true, writable: true,
-    value: function (n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return this[n] }
+const tmpDir = 'dist/.gas-tmp',
+  srcCopyDir = join(tmpDir, 'src'),
+  jsDocDir = join(tmpDir, 'jsdoc'),
+  scriptDir = join(tmpDir, 'script'),
+  es2020Dir = join(tmpDir, 'es2020'),
+  outDir = 'dist/gas',
+  // index.ts only re-exports the other files
+  skippedFiles = ['index.js'],
+  // Same style as master-library
+  eslint = new ESLint({
+    overrideConfigFile: true,
+    fix: true,
+    overrideConfig: [{
+      languageOptions: { ecmaVersion: 2022, sourceType: 'script' },
+      plugins: { '@stylistic': stylistic },
+      rules: {
+        '@stylistic/semi': ['error', 'never'],
+        '@stylistic/indent': ['error', 2, { SwitchCase: 1 }],
+        '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
+        '@stylistic/arrow-parens': ['error', 'as-needed'],
+        '@stylistic/comma-dangle': ['error', 'never']
+      }
+    }]
   })
+
+/**
+ * Runs a command and stops the build if it fails.
+ */
+function run(command: string[]) {
+  const result = Bun.spawnSync(command, { stdout: 'inherit', stderr: 'inherit' })
+  if (result.exitCode !== 0)
+    throw Error(`${command.slice(0, 3).join(' ')} failed with exit code ${result.exitCode}`)
 }
-if (!String.prototype.replaceAll) {
-  Object.defineProperty(String.prototype, 'replaceAll', {
-    configurable: true, writable: true,
-    value: function (search, replacement) { return this.split(search).join(replacement) }
+
+/**
+ * Lists the `.js` files of a folder (sub folders included).
+ */
+function listJs(dir: string): string[] {
+  return (readdirSync(dir, { recursive: true }) as string[]).filter(file => file.endsWith('.js'))
+}
+
+/**
+ * Formats the code with the ESLint rules above.
+ */
+async function formatCode(code: string): Promise<string> {
+  const [result] = await eslint.lintText(code)
+  return result?.output ?? code
+}
+
+/**
+ * ESLint does not indent the inside of comments: aligns every JSDoc line with its `/**`.
+ */
+function indentJsDoc(code: string): string {
+  let indent: string | null = null
+  return code.split('\n').map(line => {
+    if (indent === null) {
+      const start = line.match(/^(\s*)\/\*\*(?!.*\*\/)/)
+      if (start)
+        indent = start[1]!
+      return line
+    }
+    const fixed = `${indent} ${line.trimStart()}`
+    if (line.includes('*/'))
+      indent = null
+    return fixed
+  }).join('\n')
+}
+
+/**
+ * tsc drops blank lines. Puts one back, like master-library: before every JSDoc block,
+ * top-level declaration, and class method (with the comments right above them).
+ */
+function addBlankLines(code: string): string {
+  const lines = code.split('\n'),
+    result: string[] = []
+  let inClass = false
+  lines.forEach(line => {
+    if (/^class /.test(line)) inClass = true
+    else if (line === '}') inClass = false
+    const isDeclaration = /^(\/\*\*|function |class |var |const |let )/.test(line),
+      isMethod = inClass && /^  (static |get |set |async )*[#\w$]+\(.*\) \{$/.test(line) && !/^  (if|for|while|switch|catch)\b/.test(line),
+      isMemberDoc = inClass && /^  \/\*\*/.test(line)
+    if (isDeclaration || isMethod || isMemberDoc) {
+      // Put the blank line above the comments that belong to this line
+      let at = result.length
+      while (at > 0 && /^\s*(\/\/|\*|\/\*\*)/.test(result[at - 1]!) && !/\*\/\s*$/.test(result[at - 1]!) || (at > 0 && /^\s*\/\//.test(result[at - 1]!)))
+        at--
+      const previous = result[at - 1]
+      if (previous !== undefined && previous.trim() !== '' && !previous.trimEnd().endsWith('{') && !(isDeclaration && !line.startsWith('/**') && previous.trimEnd().endsWith('*/')) && !(isMethod && previous.trimEnd().endsWith('*/')))
+        result.splice(at, 0, '')
+    }
+    result.push(line)
   })
-}`
+  return result.join('\n')
+}
 
-await build({
-  entryPoints: ['src/index.ts'],
-  outfile,
-  bundle: true,
-  format: 'iife',
-  globalName: 'JKompact',
-  platform: 'neutral',
-  mainFields: ['module', 'main'],
-  // Apps Script runs on V8; lowering to ES2019 keeps syntax such as private
-  // class fields and optional chaining safe on every Apps Script runtime.
-  target: 'es2019',
-  charset: 'utf8',
-  legalComments: 'inline',
-  banner: {
-    js: `// j-kompact v${pkg.version} for Google Apps Script\n// https://github.com/jund-fauz/j-kompact (MPL-2.0)\n${polyfills}\n`,
-  },
-})
+rmSync(tmpDir, { recursive: true, force: true })
+rmSync(outDir, { recursive: true, force: true })
 
-console.log(`Built ${outfile}`)
+// 1. TypeScript -> JavaScript with JSDoc types (ts-to-jsdoc creates only the last folder of its output)
+mkdirSync(tmpDir, { recursive: true })
+// ts-to-jsdoc crashes on a function named like an Object.prototype member (e.g. `toString`):
+// it runs on a copy of src/ where those names are renamed, and they are renamed back afterwards
+const renamed = ['toString'].map(name => ({ name, placeholder: `__jKompact_${name}__` }))
+for (const file of (readdirSync('src', { recursive: true }) as string[]).filter(file => file.endsWith('.ts'))) {
+  const code = renamed.reduce((code, { name, placeholder }) => code.replace(new RegExp(`(?<![.\\w$])${name}\\b`, 'g'), placeholder), readFileSync(join('src', file), 'utf8'))
+  mkdirSync(dirname(join(srcCopyDir, file)), { recursive: true })
+  writeFileSync(join(srcCopyDir, file), code)
+}
+run(['bun', 'x', 'ts-to-jsdoc', '-o', jsDocDir, srcCopyDir])
+
+// 2. No module syntax, master-library JSDoc style
+mkdirSync(scriptDir, { recursive: true })
+const files = listJs(jsDocDir).filter(file => !skippedFiles.includes(basename(file)))
+for (const file of files) {
+  const original = renamed.reduce((code, { name, placeholder }) => code.replaceAll(placeholder, name), readFileSync(join(jsDocDir, file), 'utf8'))
+  const code = adjustJsDoc(original)
+    .replace(/^import\b[^;]*;[ \t]*\r?\n/gm, '')
+    .replace(/^export \{\};?[ \t]*\r?\n?/gm, '')
+    .replace(/^export (?=(async )?function |class )/gm, '')
+    .replace(/^export (const|let) /gm, 'var ')
+  const leftover = code.match(/^\s*(import|export)\b.*$/m)
+  if (leftover)
+    throw Error(`Module syntax left in ${file}: ${leftover[0]}`)
+  // Files in sub folders are flattened (e.g. google/spreadsheet/Utilites.ts -> Utilites.js)
+  writeFileSync(join(scriptDir, basename(file)), code)
+}
+
+// 3. ES2020 (no class fields), comments kept
+run(['bun', 'x', 'tsc', '--ignoreConfig', '--allowJs', '--noCheck', '--target', 'ES2020', '--lib', 'ES2022', '--outDir', es2020Dir, ...listJs(scriptDir).map(file => join(scriptDir, file))])
+
+// 4. master-library format
+mkdirSync(outDir, { recursive: true })
+for (const file of listJs(es2020Dir)) {
+  const code = readFileSync(join(es2020Dir, file), 'utf8')
+  const leftover = code.match(/(^|[^\w'"`])#\w+/m)
+  if (leftover)
+    throw Error(`Private field (not supported by Apps Script) left in ${file}: ${leftover[0]}`)
+  const formatted = addBlankLines(indentJsDoc(await formatCode(code)))
+  writeFileSync(join(outDir, basename(file)), `// j-kompact v${pkg.version} for Google Apps Script (MPL-2.0)\n${formatted}`)
+}
+
+rmSync(tmpDir, { recursive: true, force: true })
+console.log(`Built ${files.length} files into ${outDir}`)

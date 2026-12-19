@@ -111,3 +111,19 @@ describe('retry', () => {
     expect(fallback).toHaveBeenCalledOnce()
   })
 })
+
+describe('retry (log)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('should log every failed attempt, including the last one, with the stack trace', () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const error = new Error(internalServerErrorMessage)
+    expect(() => retry(() => {
+      throw error
+    }, { attempts: 2, waitingInSec: 0 })).toThrow(internalServerErrorMessage)
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenLastCalledWith('Retry', '2/2:', internalServerErrorMessage, '\n', error.stack)
+  })
+})

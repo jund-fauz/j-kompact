@@ -11,8 +11,8 @@ for comparison, iteration, and logging, and it runs on **Node.js**, **Bun**, **D
 and **Google Apps Script**.
 
 - One-based indexing helpers (`get(1)` is the first item), which fit spreadsheet work.
-- Chainable, in-place operations on `MLArray` (`change`, `unique`, `lazyFlat`, `flatPush`, ...).
-- Environment-aware `log`, `wait`, and `MLDate.format`: they use `Logger`,
+- Chainable, in-place operations on `KArray` (`change`, `unique`, `lazyFlat`, `flatPush`, ...).
+- Environment-aware `log`, `wait`, and `KDate.format`: they use `Logger`,
   `Utilities.sleep`, and `Utilities.formatDate` in Google Apps Script, and
   `console`, `Atomics.wait`, and `dayjs` elsewhere.
 - Written in TypeScript and shipped with type declarations.
@@ -53,26 +53,26 @@ import { initArray, initObject, initString, initDate } from '@jund-fauz/j-kompac
 The package is ESM-only.
 
 Importing the package also adds two methods to `Array.prototype` at runtime:
-`asMLArray()` and `lazyFlat()`. In TypeScript code, prefer `initArray(array)`,
+`asKArray()` and `lazyFlat()`. In TypeScript code, prefer `initArray(array)`,
 which is fully typed.
 
 ## Usage
 
-### Array (`MLArray`)
+### Array (`KArray`)
 
-`MLArray` extends the native `Array`, so every native method still works.
+`KArray` extends the native `Array`, so every native method still works.
 
 ```ts
-import { initArray, MLArray, Descending } from '@jund-fauz/j-kompact'
+import { initArray, KArray, Descending } from '@jund-fauz/j-kompact'
 
-const list = initArray([3, 1, [2, [4]]], { flatting: true }) // MLArray [3, 1, 2, 4]
+const list = initArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
 
 list.get(1)              // 3            (one-based)
 list.get(-1)             // 4
-list.get(1, 2)           // MLArray [3, 1]
-list.locationOf(2)       // 3            (one-based indexOf, 0 if not found)
-list.slice(2, 3)         // MLArray [1, 2] (one-based start)
-list.sort(Descending)    // MLArray [4, 3, 2, 1]
+list.get(1, 2)           // KArray [3, 1]
+list.position(2)       // 3            (one-based indexOf, 0 if not found)
+list.slice(2, 3)         // KArray [1, 2] (one-based start)
+list.sort(Descending)    // KArray [4, 3, 2, 1]
 list.sum()               // 10
 list.minMax()            // [1, 4]
 
@@ -80,33 +80,33 @@ initArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
 initArray(['a', 'b', 'c']).readableJoin({ and: 'and' })  // 'a, b, and c'
 initArray(['a', 'b']).readableJoin()                     // 'a dan b'
 
-initArray([1, 1, 2, null]).unique()                      // MLArray [1, 2]
-initArray([1, 2, 3, 4]).filter(n => n % 2 === 0)         // new MLArray: [2, 4] (native behavior)
+initArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
+initArray([1, 2, 3, 4]).filter(n => n % 2 === 0)         // new KArray: [2, 4] (native behavior)
 initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in-place: [2, 4]
 initArray([1]).flatPush([2, [3]], 4)                     // in-place and chainable: [1, 2, 3, 4]
 initArray(['0.1', '0.2']).sum()                          // 0.3
 
 // 2D arrays (for example, spreadsheet values)
 const rows = initArray([[1, 'a'], [2, 'b']])
-rows.extract(1)    // MLArray [1, 2]   (first column)
+rows.extract(1)    // KArray [1, 2]   (first column)
 rows.toParam()     // [[1, 2], ['a', 'b']] (transpose)
-rows.toObject()    // MLObject { 1: 'a', 2: 'b' }
+rows.toObject()    // KObject { 1: 'a', 2: 'b' }
 
 // Find ranges of consecutive matches (zero-based)
 initArray(['x', 'a', 'a', 'y', 'a'], { withLog: false }).search('a') // [[1, 2], [4, 4]]
 
-MLArray.repeat('-', 3)  // MLArray ['-', '-', '-']
-;[1, 2].asMLArray()     // MLArray [1, 2]
+KArray.repeat('-', 3)  // KArray ['-', '-', '-']
+;[1, 2].asKArray()     // KArray [1, 2]
 ```
 
-`initArray` options: `flatting`, `deleteNull`, `unique`, `withLog` (default
-`true`; set it to `false` to silence the debug logs of `search` and `slice`).
+`initArray` options: `flatting`, `deleteNull`, `unique`, `notSplitString`, `withLog`
+(default `false`; set it to `true` to see the debug logs of `search` and `slice`).
 
 > Since 0.2.0, `push` and `filter` behave like the native methods. Use `flatPush`
 > and `change` for the chainable, in-place versions. See the
 > [CHANGELOG](./CHANGELOG.md#020---2026-11-12).
 
-### Object (`MLObject`)
+### Object (`KObject`)
 
 ```ts
 import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
@@ -114,11 +114,11 @@ import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-k
 const user = initObject({ name: 'Jundi', city: 'Bandung' })
 
 user.name                       // 'Jundi' (keys are also exposed as properties)
-user.get('name', 'city')        // MLArray ['Jundi', 'Bandung']
-user.keys                       // MLArray ['name', 'city']
-user.getKeyByValue('Bandung')   // MLString 'city'
-user.reverse()                  // MLObject { Jundi: 'name', Bandung: 'city' }
-user.filter((key, value) => key === 'city') // MLObject { city: 'Bandung' }
+user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
+user.keys                       // KArray ['name', 'city']
+user.getKeyByValue('Bandung')   // KString 'city'
+user.reverse()                  // KObject { Jundi: 'name', Bandung: 'city' }
+user.filter((key, value) => key === 'city') // KObject { city: 'Bandung' }
 user.set('age', 25).delete('city')
 user.object                     // { name: 'Jundi', age: 25 }
 
@@ -128,7 +128,7 @@ parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
-### String (`MLString`)
+### String (`KString`)
 
 ```ts
 import { initString, formatNumber, Or } from '@jund-fauz/j-kompact'
@@ -141,7 +141,7 @@ initString('never say never').includes('say', 'xyz', { logic: Or })   // true
 formatNumber(7)                                       // '07'
 ```
 
-### Date (`MLDate`)
+### Date (`KDate`)
 
 ```ts
 import { initDate, isDate } from '@jund-fauz/j-kompact'
@@ -152,8 +152,8 @@ date.month       // 7 (one-based)
 date.longMonth   // 'JULI'
 date.shortMonth  // 'JUL'
 date.lastDate    // 31
-date.nextMonth() // new MLDate, 1 August 2026
-date.lastMonth() // new MLDate, 1 June 2026
+date.nextMonth() // new KDate, 1 August 2026
+date.lastMonth() // new KDate, 1 June 2026
 
 date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // chainable
 date.format('dd MMMM yyyy HH:mm')                      // timezone defaults to 'Asia/Jakarta'
@@ -162,7 +162,7 @@ date.format('yyyy-MM-dd', 'UTC')
 isDate('1 Jul 2026')  // true
 ```
 
-`initDate` accepts the same arguments as `new Date(...)`, a `Date` / `MLDate`, or
+`initDate` accepts the same arguments as `new Date(...)`, a `Date` / `KDate`, or
 a `{ year, month, date }` object whose missing parts are filled from today.
 
 ### Number
@@ -242,38 +242,37 @@ try {
 ### Google Spreadsheet
 
 ```ts
-import { toMLDate, isYear } from '@jund-fauz/j-kompact'
+import { toKDate, isYear } from '@jund-fauz/j-kompact'
 
-toMLDate(46204)  // MLDate for 2026-07-01 (UTC) from a spreadsheet serial number
+toKDate(46204)  // KDate for 2026-07-01 (UTC) from a spreadsheet serial number
 isYear('2026')   // true (valid range: 1999 - 2099)
 ```
 
 ## Using with Google Apps Script
 
 Apps Script has no module system, so `import` does not work there. Instead, build
-a single bundled file that exposes the whole library as the global `JKompact`
-object:
+the library into plain Apps Script files (no bundler: `tsc` output with the
+`import` / `export` lines removed):
 
 ```bash
 git clone https://github.com/jund-fauz/j-kompact.git
 cd j-kompact
 bun install
-bun run build:gas   # creates dist/gas/j-kompact.js
+bun run build:gas   # creates dist/gas/*.js (Array.js, Date.js, String.js, ...)
 ```
 
-Then add it to your Apps Script project:
+Then add the files to your Apps Script project:
 
-- **In the online editor:** create a new script file (for example `j-kompact.gs`)
-  and paste the content of `dist/gas/j-kompact.js` into it.
-- **With [clasp](https://github.com/google/clasp):** copy `dist/gas/j-kompact.js`
-  into your clasp project folder and run `clasp push`.
+- **With [clasp](https://github.com/google/clasp):** copy `dist/gas/*.js` into your
+  clasp project folder and run `clasp push`.
+- **In the online editor:** create one script file per built file (for example
+  `Array.gs`) and paste its content.
 
-Use it from any other file in the project:
+Every function and constant becomes a global, so you can call it directly from
+any other file in the project:
 
 ```js
 function main() {
-  const { initArray, initDate, log } = JKompact
-
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
   const names = initArray(values).extract(1)  // first column
   log(names.readableJoin())
@@ -285,12 +284,15 @@ Notes:
 
 - The project must use the **V8 runtime** (`"runtimeVersion": "V8"` in
   `appsscript.json`, the default for new projects).
-- `log`, `wait`, and `MLDate.format` automatically use `Logger.log`,
+- `log`, `wait`, and `KDate.format` automatically use `Logger.log`,
   `Utilities.sleep`, and `Utilities.formatDate`.
-- If you use `JKompact` at the top level of another file (outside a function),
-  move `j-kompact.gs` to the top of the file list, because Apps Script loads files
-  in that order.
-- Rebuild and replace the file whenever you update j-kompact.
+- `Array.js` must be loaded before `Date.js` (`Date.js` builds its month lists with
+  `initArray` while it loads). The alphabetical order that clasp uses works.
+- If the project is used as an **Apps Script library**, the other projects can call
+  the functions and the constants (for example `MyLib.initArray(...)`), but not the
+  classes: Apps Script does not expose a top-level `class` to library users. Use
+  the `init*` functions instead of `KArray`, `KObject`, `KString`, and `KDate`.
+- Rebuild and replace the files whenever you update j-kompact.
 
 ## Reporting issues
 

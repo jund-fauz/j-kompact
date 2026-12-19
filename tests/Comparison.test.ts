@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { between, isSame, isTypeOf, lowerThan, notSameWith, sameWith, Or } from '../src'
+import { describe, expect, it, vi } from 'vitest'
+import { between, containOneOf, isFalsy, isSame, isTruthy, isTypeOf, lowerThan, notSameWith, sameWith, Or } from '../src'
 import type { Logic } from '../src'
 import { value1, value2, value3 } from './Value.ts'
 
@@ -88,5 +88,65 @@ describe('isTypeOf', () => {
     ['boolean', value1, 2, 3.5, { logic: Or }]
   ])('should return false if the given values is not type of given type based on the given logic', (param) => {
     expect(isTypeOf(...(param as [string]))).toBe(false)
+  })
+})
+
+describe('containOneOf', () => {
+  it('should check strings case-insensitively by default', () => {
+    expect(containOneOf(` ${value1} `, 'SAY', 'nope')).toBe(true)
+    expect(containOneOf(value1, 'SAY', { caseSensitive: true })).toBe(false)
+  })
+
+  it('should check other values by strict equality', () => {
+    expect(containOneOf(2, [1, 2, 3])).toBe(true)
+    expect(containOneOf(4, 1, 2, 3)).toBe(false)
+  })
+})
+
+describe('isTruthy', () => {
+  it.for([
+    [[1, value1, true], true],
+    [[1, 0], false],
+    [[0, 1, { logic: Or }], true]
+  ])('should check whether %o are truthy', ([param, expected]) => {
+    expect(isTruthy(...(param as any[]))).toBe(expected)
+  })
+})
+
+describe('isFalsy', () => {
+  it.for([
+    [[0, '', null], true],
+    [[0, 1], false],
+    [[0, 1, { logic: Or }], true]
+  ])('should check whether %o are falsy', ([param, expected]) => {
+    expect(isFalsy(...(param as any[]))).toBe(expected)
+  })
+})
+
+describe('sameWith (arrays and options)', () => {
+  it('should compare arrays by their sorted values', () => {
+    expect(sameWith([1, 2, 3], [3, 2, 1], { withLog: false })).toBe(true)
+    expect(sameWith([1, 2], [1, 3], { withLog: false })).toBe(false)
+  })
+
+  it('should not log by default and log when withLog is true', () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    sameWith(1, 1)
+    expect(spy).not.toHaveBeenCalled()
+    sameWith(1, 1, { withLog: true })
+    expect(spy).toHaveBeenCalledTimes(2)
+    spy.mockRestore()
+  })
+
+  it('should only read the last value as options if it has withLog or logic', () => {
+    expect(sameWith({ a: 1 }, { a: 1 }, { withLog: false })).toBe(true)
+    expect(sameWith({ a: 1, b: 2 }, { a: 1 } as any)).toBe(true)
+  })
+})
+
+describe('between (empty values)', () => {
+  it('should treat null / undefined as 0', () => {
+    expect(between(null as any, [null as any, 5], undefined as any, ['<=', '<=<'])).toBe(false)
+    expect(between(null as any, null as any, 1, '<=<')).toBe(true)
   })
 })

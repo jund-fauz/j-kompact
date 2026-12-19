@@ -1,31 +1,32 @@
-import { initString, type MLString } from './String.ts'
-import { initArray, type MLArray } from './Array.ts'
+import { initString, type KString } from './String.ts'
+import { initArray, type KArray } from './Array.ts'
 import { isObject } from './Object.ts'
-import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc.js'
-import tz from 'dayjs/plugin/timezone.js'
-
-declare var Utilities: any
+import { between } from './Comparison.ts'
+import { Monthly } from './Type.ts'
+import { formatDate } from './Dynamic.ts'
 
 type ShortMonth = 'JAN' | 'FEB' | 'MAR' | 'APR' | 'MEI' | 'JUN' | 'JUL' | 'AGS' | 'SEP' | 'OKT' | 'NOV' | 'DES'
 type LongMonth = 'JANUARI' | 'FEBRUARI' | 'MARET' | 'APRIL' | 'MEI' | 'JUNI' | 'JULI' | 'AGUSTUS' | 'SEPTEMBER' | 'OKTOBER' | 'NOVEMBER' | 'DESEMBER'
 
-const shortMonths: MLArray<ShortMonth> = initArray([
-    'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN',
-    'JUL', 'AGS', 'SEP', 'OKT', 'NOV', 'DES'
-  ]),
-  longMonths: MLArray<LongMonth> = initArray([
-    'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
-    'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
-  ])
+/** Short Indonesian month names (`'JAN'` - `'DES'`). */
+export const shortMonths: KArray<ShortMonth> = initArray([
+  'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN',
+  'JUL', 'AGS', 'SEP', 'OKT', 'NOV', 'DES'
+])
+
+/** Long Indonesian month names (`'JANUARI'` - `'DESEMBER'`). */
+export const longMonths: KArray<LongMonth> = initArray([
+  'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
+  'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
+])
 
 /**
  * A `Date` subclass with easier getters/setters (one-based month, Indonesian month
  * names), chainable methods, and a timezone-aware `format`.
  * Create an instance with `initDate`.
  */
-export class MLDate extends Date {
-  constructor(...values: number[] | [string | Date | MLDate | DateObject]) {
+export class KDate extends Date {
+  constructor(...values: number[] | [string | Date | KDate | DateObject]) {
     super(...(values as [any, any?, any?]))
   }
 
@@ -59,11 +60,11 @@ export class MLDate extends Date {
     return this.getMonth() + 1
   }
 
-  get shortMonth(): MLString {
+  get shortMonth(): KString {
     return initString(shortMonths.get(this.month))
   }
 
-  get longMonth(): MLString {
+  get longMonth(): KString {
     return initString(longMonths.get(this.month))
   }
 
@@ -81,8 +82,8 @@ export class MLDate extends Date {
     let param: number
     if (typeof month === 'string')
       param = month.length === 3
-        ? shortMonths.locationOf(month as typeof shortMonths[number])
-        : longMonths.locationOf(month as typeof longMonths[number])
+        ? shortMonths.position(month as typeof shortMonths[number])
+        : longMonths.position(month as typeof longMonths[number])
     else
       param = month
     super.setMonth(param - 1)
@@ -94,50 +95,74 @@ export class MLDate extends Date {
 
   /** Override */
 
-  override setHours(hours: number, min?: number, sec?: number, ms?: number): MLDate
+  override setHours(hours: number, min?: number, sec?: number, ms?: number): KDate
 
   override setHours(hours: number, min?: number, sec?: number, ms?: number): number
 
-  override setHours(hours: number, min?: number, sec?: number, ms?: number): MLDate | number {
+  override setHours(hours: number, min?: number, sec?: number, ms?: number): KDate | number {
     const parameters = [hours, min, sec, ms].filter(value => value !== undefined) as [number]
     super.setHours(...parameters)
     return this
   }
 
-  override setDate(date: number): MLDate
+  override setDate(date: number): KDate
 
   override setDate(date: number): number
 
-  override setDate(date: number): MLDate | number {
+  override setDate(date: number): KDate | number {
     this.date = date
     return this
   }
 
-  override setMonth(month: number | string): MLDate
+  override setMonth(month: number | string): KDate
 
   override setMonth(month: number, date?: number): number
 
-  override setMonth(month: number | string): MLDate | number {
+  override setMonth(month: number | string): KDate | number {
     this.month = month
     return this
   }
 
-  lastMonth(): MLDate {
-    return new MLDate(this.getTime()).setDate(1).setMonth(this.month - 1)
+  lastMonth(): KDate {
+    return new KDate(this.getTime()).setDate(1).setMonth(this.month - 1)
   }
 
-  nextMonth(): MLDate {
-    return new MLDate(this.getTime()).setDate(1).setMonth(this.month + 1)
+  nextMonth(): KDate {
+    return new KDate(this.getTime()).setDate(1).setMonth(this.month + 1)
   }
 
   format(format: string, timezone = 'Asia/Jakarta'): string {
-    if (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function')
-      return Utilities.formatDate(this, timezone, format)
-    dayjs.extend(utc)
-    dayjs.extend(tz)
-    return dayjs(this)
-      .tz(timezone)
-      .format(format.replaceAll('y', 'Y').replaceAll('d', 'D'))
+    return formatDate(this, format, timezone)
+  }
+
+  /**
+   * Counts the full months between this date and another date.
+   */
+  diffMonthWith(another: KDate | Date): number {
+    if (!(another instanceof KDate))
+      another = initDate(another)
+    const anotherDate = another as KDate
+    let diff = ((anotherDate.year - this.year) * 12) + anotherDate.month - this.month
+    if (anotherDate.date < this.date) diff--
+    return diff
+  }
+
+  /**
+   * Creates the dates from this date until `until` (inclusive), one per month.
+   * Note: sets this date to the 1st of its month.
+   */
+  createDatesUntil(until: KDate, type: typeof Monthly = Monthly): KArray<KDate> {
+    const array: KArray<KDate> = initArray()
+    let from: KDate = this.setDate(1)
+    switch (type) {
+      case Monthly:
+        while (from.year < until.year || (from.year === until.year && from.month <= until.month)) {
+          array.push(from)
+          from = from.nextMonth()
+        }
+        break
+    }
+    return array
   }
 }
 
@@ -147,36 +172,41 @@ export class MLDate extends Date {
 export type DateObject = { year?: number, month?: number | typeof longMonths[number] | typeof shortMonths[number], date?: number }
 
 /**
- * Creates an `MLDate` from `new Date(...)` arguments, a `Date` / `MLDate`, or a `DateObject`.
+ * Creates an `KDate` from `new Date(...)`-like arguments, a `Date` / `KDate`, or a `DateObject`.
+ * Unlike `new Date(...)`, the month is one-based and can be a month name.
  *
  * @example
  * ```ts
  * initDate({ year: 2026, month: 'JULI', date: 1 })
- * initDate(2026, 6, 1)
+ * initDate(2026, 7, 1)
+ * initDate(2026, 'JUL', 1)
  * ```
  */
-export function initDate(...value: number[] | [string | Date | MLDate | DateObject]): MLDate {
+export function initDate(...value: number[] | [number, number | string, ...number[]] | [string | Date | KDate | DateObject]): KDate {
   switch (true) {
     case isObject(value[0]):
-      const today = new MLDate(),
-        { date = today.date, month = today.month, year = today.year } = value[0] as DateObject
-      return new MLDate(
-        year,
-        +(typeof month === 'string'
-          ? month.length === 3
-            ? shortMonths.indexOf(month as typeof shortMonths[number])
-            : longMonths.indexOf(month as typeof longMonths[number])
-          : (month - 1)),
-        date
-      )
+      const today = new KDate()
+      let { date = today.date, month = today.month, year = today.year } = value[0] as DateObject
+      if (typeof month === 'string') {
+        month = month.toUpperCase() as typeof month
+        if (month.length === 3)
+          month = shortMonths.position(month as typeof shortMonths[number])
+        else
+          month = longMonths.position(month as typeof longMonths[number])
+      }
+      return new KDate(year, (month as number) - 1, date)
     case !!value.length:
-      return new MLDate(...value)
-    case value[0] instanceof MLDate:
-        return value[0]
-    case value[0] instanceof Date:
-        return new MLDate(value[0])
+      if (typeof value[1] === 'string' && isNaN(Number(value[1]))) {
+        const month = value[1].toUpperCase()
+        value[1] = month.length === 3
+          ? shortMonths.position(month as typeof shortMonths[number])
+          : longMonths.position(month as typeof longMonths[number])
+      }
+      if (!isNaN(Number(value[1])))
+        value[1] = Number(value[1]) - 1
+      return new KDate(...(value as number[]))
     default:
-      return new MLDate()
+      return new KDate()
   }
 }
 
@@ -187,5 +217,5 @@ export function isDate(value: any): boolean {
   if (value instanceof Date) return !isNaN(value.getTime())
   if (typeof value !== 'string' || /^[a-zA-Z]+[-_]\d+/.test(value)) return false
   const date = new Date(value)
-  return !isNaN(date.getTime())
+  return !isNaN(date.getTime()) && between(1999, date.getFullYear(), 2099)
 }

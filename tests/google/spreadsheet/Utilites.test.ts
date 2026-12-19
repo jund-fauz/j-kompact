@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isYear, MLDate, toMLDate } from '../../../src'
+import { isYear, KDate, toKDate } from '../../../src'
 import { value1 } from '../../Value'
 
 describe('isYear', () => {
@@ -15,18 +15,18 @@ describe('isYear', () => {
   })
 })
 
-describe('toMLDate', () => {
+describe('toKDate', () => {
   it.for([
     [25569, '1970-01-01T00:00:00.000Z'],
     [45000, '2023-03-15T00:00:00.000Z'],
     [46204.5, '2026-07-01T12:00:00.000Z']
-  ])('should convert spreadsheet serial number %d into MLDate', ([serial, expected]) => {
-    const date = toMLDate(serial as number)
-    expect(date).toBeInstanceOf(MLDate)
+  ])('should convert spreadsheet serial number %d into KDate', ([serial, expected]) => {
+    const date = toKDate(serial as number)
+    expect(date).toBeInstanceOf(KDate)
     expect(date.toISOString()).toBe(expected)
   })
 
   it.for([NaN, value1])('should throw if the given value (%s) is not a valid date number', (param) => {
-    expect(() => toMLDate(param as number)).toThrow(`${param} is not a valid spreadsheet date number`)
+    expect(() => toKDate(param as number)).toThrow(`${param} is not a valid spreadsheet date number`)
   })
 })

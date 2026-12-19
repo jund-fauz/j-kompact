@@ -1,11 +1,29 @@
 import { And } from './Type.ts'
 import { isObject } from './Object.ts'
-import { flat, getOptions, lazyWrap, type Logic, MLArray } from './Array.ts'
-import { isString } from "./String.ts";
+import { flat, getOptions, isAllArray, lazyWrap, type Logic, KArray } from './Array.ts'
+import { isString, toString } from "./String.ts";
 import { log } from './Dynamic.ts'
 
 type CompareNumber = '<' | '<=' | '<=<' | '<<='
 type CompareParam<T> = Array<T| { logic: Logic }>
+
+/**
+ * Checks whether `value` contains (or equals) one of the other values.
+ * Strings are compared case-insensitively unless `caseSensitive: true`.
+ */
+export function containOneOf(value: any, ...contains: any[] | [...any[], { caseSensitive?: boolean }]): boolean {
+  const { caseSensitive = false } = getOptions(contains),
+    flattenContains = contains.lazyFlat()
+  if (isTypeOf('string', value, flattenContains)) {
+    value = value.trim()
+    return flattenContains.some((val: string) =>
+      caseSensitive
+        ? value.includes(val)
+        : value.toLowerCase().includes(val.toLowerCase())
+    )
+  } else
+    return flattenContains.includes(value)
+}
 
 /**
  * Checks whether all values are strictly equal (no different value).
@@ -16,22 +34,35 @@ export function isSame(...arr: any[]): boolean {
 
 /**
  * Checks whether `value` equals the other values, using `And` (default) or `Or` logic.
- * Objects are compared key by key.
+ * Objects are compared key by key, arrays are compared by their sorted values.
+ * The last value is only read as options if it has `withLog` (default `false`) or `logic`.
  */
 export function sameWith<T>(value: T, ...arr: T[] | [{ withLog?: boolean, logic?: Logic }]): boolean {
-  const { withLog = true, logic = And } = getOptions(arr),
-    flattenArr = arr.lazyFlat() as T[]
+  const { withLog = false, logic = And } = (
+    isObject(arr.at(-1)) &&
+    ('withLog' in (arr.at(-1) as object)
+      || 'logic' in (arr.at(-1) as object))
+  ) ? getOptions(arr) : {}
+  let values = arr as T[]
+  if (!isAllArray(...values))
+    values = values.lazyFlat() as T[]
   if (withLog) {
-    log(`Value: ${JSON.stringify(value)}`)
-    log(`Compare With: ${JSON.stringify(flattenArr)}`)
+    log(`Value: ${toString(value)}`)
+    log(`Compare With: ${toString(values)}`)
   }
-  const compare = (val: T) =>
-    isObject(value) && isObject(val)
-      ? Object.keys(val as Object).every(key => (val as any)[key] === (value as any)[key])
-      : val === value
+  const compare = (val: T) => {
+    switch (true) {
+      case isObject(value) && isObject(val):
+        return Object.keys(val as Object).every(key => (val as any)[key] === (value as any)[key])
+      case isAllArray(value, val):
+        return toString((val as any[]).sort()) === toString((value as any[]).sort())
+      default:
+        return val === value
+    }
+  }
   return logic === And
-    ? flattenArr.every(compare)
-    : flattenArr.some(compare)
+    ? values.every(compare)
+    : values.some(compare)
 }
 
 /**
@@ -50,7 +81,7 @@ export function between(start: number, value: number | number[], until: number, 
   let values = lazyWrap(value).map((value?: number) => value ?? 0)
   const compares = lazyWrap(compare)
   if (values.length !== compare.length && values.length === 1)
-    values = MLArray.repeat(values[0], compare.length) as number[]
+    values = KArray.repeat(values[0], compare.length) as number[]
   return compares.every((compare: string, no: number) => {
     const number = values[no] as number
     switch (compare) {
@@ -86,4 +117,26 @@ export function isTypeOf(type: string, ...array: CompareParam<any>): boolean {
   return logic === And
     ? array.every((val: any) => type === 'string' ? isString(val) : typeof val === type)
     : array.some((val: any) => type === 'string' ? isString(val) : typeof val === type)
+}
+
+/**
+ * Checks whether the values are truthy, using `And` (default) or `Or` logic.
+ */
+export function isTruthy(...array: CompareParam<any>): boolean {
+  const { logic = And } = getOptions(array)
+  array = array.lazyFlat()
+  return logic === And
+    ? array.filter(data => data).length === array.length
+    : array.some(data => data)
+}
+
+/**
+ * Checks whether the values are falsy, using `And` (default) or `Or` logic.
+ */
+export function isFalsy(...array: CompareParam<any>): boolean {
+  const { logic = And } = getOptions(array)
+  array = array.lazyFlat()
+  return logic === And
+    ? array.filter(data => !data).length === array.length
+    : array.some(data => !data)
 }

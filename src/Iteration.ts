@@ -1,7 +1,7 @@
 import { log, wait } from './Dynamic.ts'
 
 /**
- * Return this from an `iterate` / `MLArray.iterate` callback to stop the loop.
+ * Return this from an `iterate` / `KArray.iterate` callback to stop the loop.
  */
 export const Break = 'BREAK'
 
@@ -53,6 +53,7 @@ export function retry<T>(func: () => void | T, options: {
       else
         func()
     } catch (e: any) {
+      log('Retry', `${attempt}/${attempts}:`, e.message, '\n', e.stack)
       if (attempt === attempts) {
         if (typeof fallback === 'function')
           if (withReturnValue)
@@ -63,7 +64,6 @@ export function retry<T>(func: () => void | T, options: {
           return fallback
         throw e
       }
-      log(`Retry ${attempt}/${attempts}: ${e.message}`)
       wait(attempt * waitingInSec)
     }
   }

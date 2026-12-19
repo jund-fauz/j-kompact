@@ -12,9 +12,9 @@ ditambah helper kecil untuk perbandingan, perulangan, dan logging. Bisa dipakai 
 
 - Helper dengan indeks mulai dari 1 (`get(1)` adalah item pertama), cocok untuk
   pengolahan data spreadsheet.
-- Operasi `MLArray` yang bisa dirantai (chaining) dan langsung mengubah array
+- Operasi `KArray` yang bisa dirantai (chaining) dan langsung mengubah array
   (in-place): `change`, `unique`, `lazyFlat`, `flatPush`, dan lainnya.
-- `log`, `wait`, dan `MLDate.format` menyesuaikan environment: memakai `Logger`,
+- `log`, `wait`, dan `KDate.format` menyesuaikan environment: memakai `Logger`,
   `Utilities.sleep`, dan `Utilities.formatDate` di Google Apps Script, serta
   `console`, `Atomics.wait`, dan `dayjs` di luar itu.
 - Ditulis dengan TypeScript dan sudah menyertakan deklarasi tipe.
@@ -55,26 +55,26 @@ import { initArray, initObject, initString, initDate } from '@jund-fauz/j-kompac
 Paket ini hanya mendukung ESM.
 
 Saat paket di-import, dua method juga ditambahkan ke `Array.prototype`:
-`asMLArray()` dan `lazyFlat()`. Di kode TypeScript, sebaiknya gunakan
+`asKArray()` dan `lazyFlat()`. Di kode TypeScript, sebaiknya gunakan
 `initArray(array)` yang tipenya lengkap.
 
 ## Penggunaan
 
-### Array (`MLArray`)
+### Array (`KArray`)
 
-`MLArray` merupakan turunan dari `Array` bawaan, jadi semua method bawaan tetap bisa dipakai.
+`KArray` merupakan turunan dari `Array` bawaan, jadi semua method bawaan tetap bisa dipakai.
 
 ```ts
-import { initArray, MLArray, Descending } from '@jund-fauz/j-kompact'
+import { initArray, KArray, Descending } from '@jund-fauz/j-kompact'
 
-const list = initArray([3, 1, [2, [4]]], { flatting: true }) // MLArray [3, 1, 2, 4]
+const list = initArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
 
 list.get(1)              // 3            (indeks mulai dari 1)
 list.get(-1)             // 4
-list.get(1, 2)           // MLArray [3, 1]
-list.locationOf(2)       // 3            (indexOf mulai dari 1, 0 jika tidak ada)
-list.slice(2, 3)         // MLArray [1, 2] (start mulai dari 1)
-list.sort(Descending)    // MLArray [4, 3, 2, 1]
+list.get(1, 2)           // KArray [3, 1]
+list.position(2)       // 3            (indexOf mulai dari 1, 0 jika tidak ada)
+list.slice(2, 3)         // KArray [1, 2] (start mulai dari 1)
+list.sort(Descending)    // KArray [4, 3, 2, 1]
 list.sum()               // 10
 list.minMax()            // [1, 4]
 
@@ -82,33 +82,33 @@ initArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
 initArray(['a', 'b', 'c']).readableJoin({ and: 'atau' }) // 'a, b, atau c'
 initArray(['a', 'b']).readableJoin()                     // 'a dan b'
 
-initArray([1, 1, 2, null]).unique()                      // MLArray [1, 2]
-initArray([1, 2, 3, 4]).filter(n => n % 2 === 0)         // MLArray baru: [2, 4] (seperti bawaan)
+initArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
+initArray([1, 2, 3, 4]).filter(n => n % 2 === 0)         // KArray baru: [2, 4] (seperti bawaan)
 initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in-place: [2, 4]
 initArray([1]).flatPush([2, [3]], 4)                     // in-place & bisa dirantai: [1, 2, 3, 4]
 initArray(['0.1', '0.2']).sum()                          // 0.3
 
 // Array 2 dimensi (misalnya nilai dari spreadsheet)
 const rows = initArray([[1, 'a'], [2, 'b']])
-rows.extract(1)    // MLArray [1, 2]   (kolom pertama)
+rows.extract(1)    // KArray [1, 2]   (kolom pertama)
 rows.toParam()     // [[1, 2], ['a', 'b']] (transpose)
-rows.toObject()    // MLObject { 1: 'a', 2: 'b' }
+rows.toObject()    // KObject { 1: 'a', 2: 'b' }
 
 // Mencari rentang data yang cocok secara berurutan (indeks mulai dari 0)
 initArray(['x', 'a', 'a', 'y', 'a'], { withLog: false }).search('a') // [[1, 2], [4, 4]]
 
-MLArray.repeat('-', 3)  // MLArray ['-', '-', '-']
-;[1, 2].asMLArray()     // MLArray [1, 2]
+KArray.repeat('-', 3)  // KArray ['-', '-', '-']
+;[1, 2].asKArray()     // KArray [1, 2]
 ```
 
-Opsi `initArray`: `flatting`, `deleteNull`, `unique`, `withLog` (default `true`;
-isi `false` untuk mematikan log debug dari `search` dan `slice`).
+Opsi `initArray`: `flatting`, `deleteNull`, `unique`, `notSplitString`, `withLog`
+(default `false`; isi `true` untuk menampilkan log debug dari `search` dan `slice`).
 
 > Sejak 0.2.0, `push` dan `filter` berperilaku seperti method bawaan. Gunakan
 > `flatPush` dan `change` untuk versi yang in-place dan bisa dirantai. Lihat
 > [CHANGELOG](./CHANGELOG.md#020---2026-11-12).
 
-### Object (`MLObject`)
+### Object (`KObject`)
 
 ```ts
 import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
@@ -116,11 +116,11 @@ import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-k
 const user = initObject({ name: 'Jundi', city: 'Bandung' })
 
 user.name                       // 'Jundi' (key juga bisa diakses sebagai properti)
-user.get('name', 'city')        // MLArray ['Jundi', 'Bandung']
-user.keys                       // MLArray ['name', 'city']
-user.getKeyByValue('Bandung')   // MLString 'city'
-user.reverse()                  // MLObject { Jundi: 'name', Bandung: 'city' }
-user.filter((key, value) => key === 'city') // MLObject { city: 'Bandung' }
+user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
+user.keys                       // KArray ['name', 'city']
+user.getKeyByValue('Bandung')   // KString 'city'
+user.reverse()                  // KObject { Jundi: 'name', Bandung: 'city' }
+user.filter((key, value) => key === 'city') // KObject { city: 'Bandung' }
 user.set('age', 25).delete('city')
 user.object                     // { name: 'Jundi', age: 25 }
 
@@ -130,7 +130,7 @@ parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
-### String (`MLString`)
+### String (`KString`)
 
 ```ts
 import { initString, formatNumber, Or } from '@jund-fauz/j-kompact'
@@ -143,7 +143,7 @@ initString('never say never').includes('say', 'xyz', { logic: Or })   // true
 formatNumber(7)                                       // '07'
 ```
 
-### Tanggal (`MLDate`)
+### Tanggal (`KDate`)
 
 ```ts
 import { initDate, isDate } from '@jund-fauz/j-kompact'
@@ -154,8 +154,8 @@ date.month       // 7 (mulai dari 1)
 date.longMonth   // 'JULI'
 date.shortMonth  // 'JUL'
 date.lastDate    // 31
-date.nextMonth() // MLDate baru, 1 Agustus 2026
-date.lastMonth() // MLDate baru, 1 Juni 2026
+date.nextMonth() // KDate baru, 1 Agustus 2026
+date.lastMonth() // KDate baru, 1 Juni 2026
 
 date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // bisa dirantai
 date.format('dd MMMM yyyy HH:mm')                      // timezone default 'Asia/Jakarta'
@@ -165,7 +165,7 @@ isDate('1 Jul 2026')  // true
 ```
 
 `initDate` menerima argumen yang sama dengan `new Date(...)`, objek `Date` /
-`MLDate`, atau objek `{ year, month, date }` yang bagian kosongnya diisi dengan
+`KDate`, atau objek `{ year, month, date }` yang bagian kosongnya diisi dengan
 tanggal hari ini.
 
 ### Angka
@@ -245,38 +245,37 @@ try {
 ### Google Spreadsheet
 
 ```ts
-import { toMLDate, isYear } from '@jund-fauz/j-kompact'
+import { toKDate, isYear } from '@jund-fauz/j-kompact'
 
-toMLDate(46204)  // MLDate untuk 2026-07-01 (UTC) dari angka serial tanggal spreadsheet
+toKDate(46204)  // KDate untuk 2026-07-01 (UTC) dari angka serial tanggal spreadsheet
 isYear('2026')   // true (rentang valid: 1999 - 2099)
 ```
 
 ## Memakai di Google Apps Script
 
 Apps Script tidak punya sistem module, jadi `import` tidak bisa dipakai di sana.
-Sebagai gantinya, buat satu file bundle yang mengekspos seluruh library sebagai
-objek global `JKompact`:
+Sebagai gantinya, build library menjadi file Apps Script biasa (tanpa bundler:
+hasil `tsc` dengan baris `import` / `export` dihapus):
 
 ```bash
 git clone https://github.com/jund-fauz/j-kompact.git
 cd j-kompact
 bun install
-bun run build:gas   # menghasilkan dist/gas/j-kompact.js
+bun run build:gas   # menghasilkan dist/gas/*.js (Array.js, Date.js, String.js, ...)
 ```
 
-Lalu tambahkan ke project Apps Script kamu:
+Lalu tambahkan file-file tersebut ke project Apps Script kamu:
 
-- **Lewat editor online:** buat file script baru (misalnya `j-kompact.gs`), lalu
-  tempel isi `dist/gas/j-kompact.js` ke dalamnya.
-- **Lewat [clasp](https://github.com/google/clasp):** salin `dist/gas/j-kompact.js`
-  ke folder project clasp, lalu jalankan `clasp push`.
+- **Lewat [clasp](https://github.com/google/clasp):** salin `dist/gas/*.js` ke
+  folder project clasp, lalu jalankan `clasp push`.
+- **Lewat editor online:** buat satu file script untuk setiap file hasil build
+  (misalnya `Array.gs`), lalu tempel isinya.
 
-Pakai dari file lain mana pun di project tersebut:
+Semua fungsi dan konstanta menjadi global, jadi bisa langsung dipanggil dari file
+lain mana pun di project tersebut:
 
 ```js
 function main() {
-  const { initArray, initDate, log } = JKompact
-
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
   const names = initArray(values).extract(1)  // kolom pertama
   log(names.readableJoin())
@@ -288,12 +287,15 @@ Catatan:
 
 - Project harus memakai **runtime V8** (`"runtimeVersion": "V8"` di
   `appsscript.json`, default untuk project baru).
-- `log`, `wait`, dan `MLDate.format` otomatis memakai `Logger.log`,
+- `log`, `wait`, dan `KDate.format` otomatis memakai `Logger.log`,
   `Utilities.sleep`, dan `Utilities.formatDate`.
-- Jika `JKompact` dipakai di level teratas file lain (di luar fungsi), pindahkan
-  `j-kompact.gs` ke urutan paling atas di daftar file, karena Apps Script memuat
-  file sesuai urutan tersebut.
-- Build ulang dan ganti file-nya setiap kali j-kompact diperbarui.
+- `Array.js` harus dimuat sebelum `Date.js` (`Date.js` membuat daftar bulan dengan
+  `initArray` saat dimuat). Urutan alfabetis yang dipakai clasp sudah benar.
+- Jika project dipakai sebagai **library Apps Script**, project lain bisa memanggil
+  fungsi dan konstanta (misalnya `MyLib.initArray(...)`), tetapi tidak bisa memakai
+  class: Apps Script tidak mengekspos `class` di level teratas ke pemakai library.
+  Pakai fungsi `init*` sebagai ganti `KArray`, `KObject`, `KString`, dan `KDate`.
+- Build ulang dan ganti file-file tersebut setiap kali j-kompact diperbarui.
 
 ## Melaporkan issue
 

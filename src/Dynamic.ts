@@ -3,8 +3,11 @@
  * Supports Node.js / Bun / Deno and Google Apps Script.
  */
 
-import { isObject, MLObject } from './Object.ts'
+import { isObject, KObject } from './Object.ts'
 import { toString } from './String.ts'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
+import tz from 'dayjs/plugin/timezone.js'
 
 declare var Logger: any
 declare var Utilities: any
@@ -16,7 +19,7 @@ export function log(...args: any[]) {
   if (typeof Logger !== 'undefined' && typeof Logger.log === 'function')
     Logger.log(
       args.map(arg => {
-        if (arg instanceof MLObject)
+        if (arg instanceof KObject)
           arg = arg.object
         if (isObject(arg))
           return toString(arg)
@@ -39,4 +42,18 @@ export function wait(delay: number) {
     Utilities.sleep(delay)
   else
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay)
+}
+
+/**
+ * Formats a date with `Utilities.formatDate` in Google Apps Script, or `dayjs` elsewhere.
+ * Used by `KDate.format` and `KString.formatDate`.
+ */
+export function formatDate(date: Date, format: string, timezone = 'Asia/Jakarta'): string {
+  if (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function')
+    return Utilities.formatDate(date, timezone, format)
+  dayjs.extend(utc)
+  dayjs.extend(tz)
+  return dayjs(date)
+    .tz(timezone)
+    .format(format.replaceAll('y', 'Y').replaceAll('d', 'D'))
 }

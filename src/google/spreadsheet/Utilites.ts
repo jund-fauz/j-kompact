@@ -1,10 +1,10 @@
-import { initDate, isDate, type MLDate } from '../../Date.ts'
+import { initDate, isDate, type KDate } from '../../Date.ts'
 import { between } from '../../Comparison.ts'
 
 /**
- * Converts a spreadsheet date serial number into an `MLDate`.
+ * Converts a spreadsheet date serial number into an `KDate`.
  */
-export function toMLDate(value: number): MLDate {
+export function toKDate(value: number): KDate {
   const date = initDate(Math.round((value - 25569) * 86400000))
   if (!isDate(date)) throw Error(`${value} is not a valid spreadsheet date number`)
   return date

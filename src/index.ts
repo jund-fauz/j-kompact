@@ -7,7 +7,7 @@
  * ```ts
  * import { initArray, initObject, initDate } from '@jund-fauz/j-kompact'
  *
- * initArray([3, 1, [2]], { flatting: true }).sort() // MLArray [1, 2, 3]
+ * initArray([3, 1, [2]], { flatting: true }).sort() // KArray [1, 2, 3]
  * initObject({ name: 'Jundi' }).get('name')          // 'Jundi'
  * initDate({ year: 2026, month: 'JULI', date: 1 }).format('dd MMMM yyyy')
  * ```
@@ -19,9 +19,12 @@ export * from './Date.ts'
 export * from './Dynamic.ts'
 export * from './Error.ts'
 export * from './Iteration.ts'
+export * from './Logic.ts'
 export * from './Manipulation.ts'
+export * from './Math.ts'
 export * from './Number.ts'
 export * from './Object.ts'
+export * from './Operation.ts'
 export * from './String.ts'
 export * from './Type.ts'
 export * from './google/spreadsheet/Utilites.ts'

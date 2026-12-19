@@ -1,0 +1,82 @@
+name: Push to Google Apps Script
+
+# Builds dist/gas (bun run build:gas) and pushes it to the Apps Script project with clasp.
+# Secrets:
+# - GAS_SCRIPT_ID: the script ID of the Apps Script project.
+# - CLASPRC_JSON: the content of ~/.clasprc.json after `clasp login` (clasp 3.x).
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'tsconfig*.json'
+      - '.github/workflows/push-gas.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: push-gas
+  cancel-in-progress: false
+
+env:
+  CLASP: bunx @google/clasp@3.4.1
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Test
+        run: bun run test
+
+      - name: Build for Google Apps Script
+        run: bun run build:gas
+
+      - name: Write clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "Missing secret CLASPRC_JSON"
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+
+      # clasp push replaces the manifest too: keep the one of the Apps Script project
+      - name: Keep the manifest of the Apps Script project
+        env:
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+        run: |
+          if [ -z "$GAS_SCRIPT_ID" ]; then
+            echo "Missing secret GAS_SCRIPT_ID"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/gas-pull"
+          cd "$RUNNER_TEMP/gas-pull"
+          printf '{"scriptId":"%s","rootDir":"."}' "$GAS_SCRIPT_ID" > .clasp.json
+          $CLASP pull
+          cp appsscript.json "$GITHUB_WORKSPACE/dist/gas/appsscript.json"
+
+      - name: Push to Google Apps Script
+        env:
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+        working-directory: dist/gas
+        run: |
+          printf '{"scriptId":"%s","rootDir":"."}' "$GAS_SCRIPT_ID" > .clasp.json
+          $CLASP push --force

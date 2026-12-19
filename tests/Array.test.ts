@@ -8,18 +8,21 @@ import {
   isArray,
   isIterable,
   lazyWrap,
-  MLArray,
-  MLObject,
+  merge,
+  KArray,
+  KObject,
   Or,
+  repeat,
+  unique,
   wrap
 } from '../src'
 import { value1, value2, value3 } from './Value.ts'
 
 const quiet = { withLog: false }
-/** Converts an MLArray (including nested ones) into native arrays so it can be compared with toEqual */
+/** Converts an KArray (including nested ones) into native arrays so it can be compared with toEqual */
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value))
 
-describe('MLArray', () => {
+describe('KArray', () => {
   describe('static', () => {
     describe('init', () => {
       it.for([
@@ -27,9 +30,9 @@ describe('MLArray', () => {
         [5, [5]],
         [value1, [value1]],
         [undefined, []]
-      ])('should wrap the given value into an MLArray', ([param, expected]) => {
+      ])('should wrap the given value into an KArray', ([param, expected]) => {
         const result = initArray(param as unknown[])
-        expect(result).toBeInstanceOf(MLArray)
+        expect(result).toBeInstanceOf(KArray)
         expect([...result]).toEqual(expected)
       })
 
@@ -42,25 +45,25 @@ describe('MLArray', () => {
       })
 
       it('should store the withLog option', () => {
-        expect(initArray([], quiet).withLog).toBe(false)
-        expect(initArray([]).withLog).toBe(true)
+        expect(initArray([], { withLog: true }).withLog).toBe(true)
+        expect(initArray([]).withLog).toBe(false)
       })
     })
 
     describe('from', () => {
-      it('should return an MLArray from an iterable or array-like value', () => {
-        expect(MLArray.from(new Set([1, 2]))).toBeInstanceOf(MLArray)
-        expect([...MLArray.from({ length: 2 }, (_, i) => i)]).toEqual([0, 1])
+      it('should return an KArray from an iterable or array-like value', () => {
+        expect(KArray.from(new Set([1, 2]))).toBeInstanceOf(KArray)
+        expect([...KArray.from({ length: 2 }, (_, i) => i)]).toEqual([0, 1])
       })
     })
 
     describe('repeat', () => {
       it('should repeat a value x times', () => {
-        expect([...MLArray.repeat(value1, 3)]).toEqual([value1, value1, value1])
+        expect([...KArray.repeat(value1, 3)]).toEqual([value1, value1, value1])
       })
 
       it('should fill the values based on the given function', () => {
-        expect([...MLArray.repeat((_: unknown, no: number) => no * 2 as any, 3)]).toEqual([0, 2, 4])
+        expect([...KArray.repeat((_: unknown, no: number) => no * 2 as any, 3)]).toEqual([0, 2, 4])
       })
     })
   })
@@ -82,17 +85,17 @@ describe('MLArray', () => {
     })
 
     describe('map', () => {
-      it('should return an MLArray', () => {
+      it('should return an KArray', () => {
         const result = initArray([1, 2]).map(value => value * 2)
-        expect(result).toBeInstanceOf(MLArray)
+        expect(result).toBeInstanceOf(KArray)
         expect([...result]).toEqual([2, 4])
       })
     })
 
     describe('mapToObject', () => {
-      it('should map the values into entries then convert it into an MLObject', () => {
+      it('should map the values into entries then convert it into an KObject', () => {
         const result = initArray([1, 2]).mapToObject(value => [`k${value}`, value])
-        expect(result).toBeInstanceOf(MLObject)
+        expect(result).toBeInstanceOf(KObject)
         expect(result.object).toEqual({ k1: 1, k2: 2 })
       })
     })
@@ -104,18 +107,18 @@ describe('MLArray', () => {
     })
 
     describe('mapCast', () => {
-      it('should cast nested arrays into MLArray before passing them to the callback', () => {
-        expect([...initArray<any>([[1, 2], [3]]).mapCast(value => value instanceof MLArray)]).toEqual([true, true])
+      it('should cast nested arrays into KArray before passing them to the callback', () => {
+        expect([...initArray<any>([[1, 2], [3]]).mapCast(value => value instanceof KArray)]).toEqual([true, true])
       })
     })
 
-    describe('locationOf', () => {
+    describe('position', () => {
       it.for([
         [value1, 1],
         [value2, 2],
         [value3, 0]
       ])('should return the one-based index of %s', ([value, expected]) => {
-        expect(initArray<string>([value1, value2]).locationOf(value as string)).toBe(expected)
+        expect(initArray<string>([value1, value2]).position(value as string)).toBe(expected)
       })
     })
 
@@ -156,7 +159,7 @@ describe('MLArray', () => {
     })
 
     describe('flatPush', () => {
-      it('should push values and return the MLArray itself for chaining', () => {
+      it('should push values and return the KArray itself for chaining', () => {
         const array = initArray<number>([1])
         const result = array.flatPush(2, 3)
         expect(result).toBe(array)
@@ -169,10 +172,10 @@ describe('MLArray', () => {
     })
 
     describe('filter', () => {
-      it('should return a new MLArray and keep the original untouched (immutable)', () => {
+      it('should return a new KArray and keep the original untouched (immutable)', () => {
         const array = initArray([1, 2, 3, 4])
         const result = array.filter(value => value % 2 === 0)
-        expect(result).toBeInstanceOf(MLArray)
+        expect(result).toBeInstanceOf(KArray)
         expect(result).not.toBe(array)
         expect([...result]).toEqual([2, 4])
         expect([...array]).toEqual([1, 2, 3, 4])
@@ -180,7 +183,7 @@ describe('MLArray', () => {
     })
 
     describe('change', () => {
-      it('should filter in-place (mutable) and return the MLArray itself', () => {
+      it('should filter in-place (mutable) and return the KArray itself', () => {
         const array = initArray([1, 2, 3, 4])
         const result = array.change(value => value % 2 === 0)
         expect(result).toBe(array)
@@ -220,10 +223,10 @@ describe('MLArray', () => {
         [[1, 3], ['a', 'c']],
         [[1, 2, 3], ['a', 'b', 'c']],
         [[[1, 2]], ['a', 'b']]
-      ])('should return an MLArray if given many indexes %o', ([param, expected]) => {
+      ])('should return an KArray if given many indexes %o', ([param, expected]) => {
         const result = initArray(['a', 'b', 'c']).get(...(param as number[]))
-        expect(result).toBeInstanceOf(MLArray)
-        expect([...(result as MLArray<string>)]).toEqual(expected)
+        expect(result).toBeInstanceOf(KArray)
+        expect([...(result as KArray<string>)]).toEqual(expected)
       })
 
       it('should use zero-based index when defaultIndex is true', () => {
@@ -330,9 +333,9 @@ describe('MLArray', () => {
       it.for([
         [[['a', 1], ['b', 2]]],
         [[{ a: 1 }, { b: 2 }]]
-      ])('should convert entries or array of objects into an MLObject', ([param]) => {
+      ])('should convert entries or array of objects into an KObject', ([param]) => {
         const result = initArray<any>(param).toObject()
-        expect(result).toBeInstanceOf(MLObject)
+        expect(result).toBeInstanceOf(KObject)
         expect(result.object).toEqual({ a: 1, b: 2 })
       })
     })
@@ -342,7 +345,7 @@ describe('MLArray', () => {
         const mock = vi.fn()
         initArray([value1, value2]).iterate(mock)
         expect(mock).toHaveBeenCalledTimes(2)
-        expect(mock).toHaveBeenLastCalledWith(value2, 1, expect.any(MLArray))
+        expect(mock).toHaveBeenLastCalledWith(value2, 1, expect.any(KArray))
       })
 
       it('should not call the function on an empty array', () => {
@@ -398,8 +401,8 @@ describe('MLArray', () => {
 })
 
 describe('Array.prototype', () => {
-  it('asMLArray should convert a native array into MLArray', () => {
-    expect([1, 2].asMLArray()).toBeInstanceOf(MLArray)
+  it('asKArray should convert a native array into KArray', () => {
+    expect([1, 2].asKArray()).toBeInstanceOf(KArray)
   })
 
   it('lazyFlat should flatten a native array', () => {
@@ -408,8 +411,8 @@ describe('Array.prototype', () => {
 })
 
 describe('initArray', () => {
-  it('should return MLArray type', () => {
-    expect(initArray([])).toBeInstanceOf(MLArray)
+  it('should return KArray type', () => {
+    expect(initArray([])).toBeInstanceOf(KArray)
   })
 })
 
@@ -470,5 +473,112 @@ describe('isIterable', () => {
     [{}, false]
   ])('should check whether %o is iterable', ([value, expected]) => {
     expect(isIterable(value)).toBe(expected)
+  })
+})
+
+describe('KArray (migrated)', () => {
+  it('sliceAfter / sliceBefore / sliceByValue should slice by value', () => {
+    const array = initArray(['a', 'b', 'c', 'd', 'e'], quiet)
+    expect([...array.sliceAfter('b')]).toEqual(['c', 'd', 'e'])
+    expect([...array.sliceBefore('d')]).toEqual(['a', 'b', 'c'])
+    expect([...array.sliceByValue('a', 'e')]).toEqual(['b', 'c', 'd'])
+  })
+
+  it('delete should remove the given values in-place and keep nested arrays', () => {
+    const array = initArray<unknown>([1, 2, 3, [4], 2], quiet)
+    expect(array.delete(2, [3])).toBe(array)
+    expect(plain(array)).toEqual([1, [4]])
+  })
+
+  it('clone should return a new KArray with the same values', () => {
+    const array = initArray([1, 2])
+    const cloned = array.clone()
+    expect(cloned).toBeInstanceOf(KArray)
+    expect(cloned).not.toBe(array)
+    expect([...cloned]).toEqual([1, 2])
+  })
+
+  it('add should push into a copy and keep the original array', () => {
+    const array = initArray([1, 2] as number[])
+    expect([...array.add(3, 4)]).toEqual([1, 2, 3, 4])
+    expect([...array]).toEqual([1, 2])
+  })
+
+  it('log should log the array or the value at the given index', () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const array = initArray([value1, value2])
+    array.log(1)
+    expect(spy).toHaveBeenLastCalledWith(value2)
+    array.log()
+    expect(spy).toHaveBeenLastCalledWith(array)
+    spy.mockRestore()
+  })
+})
+
+describe('Array.prototype.delete', () => {
+  it('should return a native array without the given values', () => {
+    expect([1, 2, 3, 2].delete(2)).toEqual([1, 3])
+  })
+})
+
+describe('repeat', () => {
+  it('should repeat a value or a function result x times', () => {
+    expect(repeat(value3, 2)).toEqual([value3, value3])
+    expect(repeat((_, no) => no, 3)).toEqual([0, 1, 2])
+  })
+})
+
+describe('unique', () => {
+  it('should remove duplicates and falsy values from the given values', () => {
+    expect(unique(1, [1, 2], [2, 3, null], 0)).toEqual([1, 2, 3])
+  })
+})
+
+describe('merge', () => {
+  it('should merge arrays one level deep', () => {
+    expect(merge([1, 2], [3, [4]], 5)).toEqual([1, 2, 3, [4], 5])
+  })
+})
+
+describe('initArray (string)', () => {
+  it(`should split a string by ', '`, () => {
+    expect([...initArray(value3)]).toEqual(['hey nate', `how's life?`])
+  })
+
+  it('should wrap the string when notSplitString is true', () => {
+    expect([...initArray(value3, { notSplitString: true })]).toEqual([value3])
+  })
+})
+
+describe('KArray (coverage)', () => {
+  it('flatPush with many should push every list as it is, one level deep', () => {
+    const array = initArray<any>([0])
+    expect(array.flatPush([1, [2]], [3], 4, { many: true })).toBe(array)
+    expect(plain(array)).toEqual([0, 1, [2], 3, 4])
+  })
+
+  it('search should log its parameters when withLog is true', () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initArray(['a', 'b'], { withLog: true }).search('a')
+    expect(spy).toHaveBeenCalledWith('Function Name: search')
+    spy.mockRestore()
+  })
+
+  it('search should compare non-string values without trimming', () => {
+    expect(initArray([1, 2, 2, 3]).search(2 as any)).toEqual([[1, 2]])
+  })
+
+  it('subtract should convert numeric strings', () => {
+    expect(initArray(['10', '3']).subtract()).toBe(7)
+  })
+
+  it('isTypeOf should support the Or logic', () => {
+    expect(initArray<any>([1, value1]).isTypeOf('string', { logic: Or })).toBe(true)
+    expect(initArray<any>([1, 2]).isTypeOf('string', { logic: Or })).toBe(false)
+    expect(initArray<any>([value1, 2]).isTypeOf('number', { logic: Or })).toBe(true)
+  })
+
+  it('Array.prototype.delete should keep nested arrays', () => {
+    expect([1, [2, 3], 2].delete(2)).toEqual([1, [2, 3]])
   })
 })

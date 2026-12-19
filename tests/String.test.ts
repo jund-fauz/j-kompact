@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { value1 } from './Value.ts'
-import { formatNumber, initString, isString, MLString, Or, toString } from '../src'
+import { Capitalize, formatNumber, initString, isString, LowerCase, KString, Or, sentence, toString, UpperCase } from '../src'
 
-describe('MLString', () => {
+describe('KString', () => {
   describe('toJSON', () => {
     it('should be serialized as a primitive string', () => {
       expect(JSON.stringify({ value1: initString(value1) })).toBe(JSON.stringify({ value1 }))
@@ -16,7 +16,7 @@ describe('MLString', () => {
       ['NAMA', 'nama']
     ])('should convert "%s" to "%s"', ([param, expected]) => {
       const result = initString(param).toCamelCase()
-      expect(result).toBeInstanceOf(MLString)
+      expect(result).toBeInstanceOf(KString)
       expect(result.toString()).toBe(expected)
     })
   })
@@ -24,9 +24,9 @@ describe('MLString', () => {
   describe('normalizeFromCamelCase', () => {
     it.for([
       [undefined, 'Nama lengkap saya'],
-      ['capitalize', 'Nama lengkap saya'],
-      ['lowercase', 'nama lengkap saya'],
-      ['uppercase', 'NAMA LENGKAP SAYA']
+      [Capitalize, 'Nama lengkap saya'],
+      [LowerCase, 'nama lengkap saya'],
+      [UpperCase, 'NAMA LENGKAP SAYA']
     ])('should split camelCase into words with mode %s', ([mode, expected]) => {
       expect(initString('namaLengkapSaya').normalizeFromCamelCase(mode as any)!.toString()).toBe(expected)
     })
@@ -78,12 +78,12 @@ describe('MLString', () => {
 })
 
 describe('initString', () => {
-  it('should return MLString', () => {
-    expect(initString(value1)).toBeInstanceOf(MLString)
+  it('should return KString', () => {
+    expect(initString(value1)).toBeInstanceOf(KString)
     expect(initString(value1).toString()).toBe(value1)
   })
 
-  it('should convert a non-string value into MLString', () => {
+  it('should convert a non-string value into KString', () => {
     expect(initString(5).toString()).toBe('5')
   })
 })
@@ -113,5 +113,17 @@ describe('formatNumber', () => {
     [123, 2, '123']
   ])('should format number %i with %s digits', ([number, digitCount, expected]) => {
     expect(formatNumber(number as number, digitCount as number)).toBe(expected)
+  })
+})
+
+describe('sentence', () => {
+  it('should join words and arrays of words with spaces', () => {
+    expect(sentence('never', ['say', 'never'])).toBe(value1)
+  })
+})
+
+describe('KString.toCamelCase (leading separator)', () => {
+  it('should lowercase the first letter', () => {
+    expect(initString('-nama lengkap').toCamelCase().toString()).toBe('namaLengkap')
   })
 })

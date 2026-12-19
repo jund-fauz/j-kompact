@@ -1,10 +1,13 @@
 import { And, Or } from './Type.ts'
-import { getOptions } from './Array.ts'
+import { getOptions, initArray } from './Array.ts'
+import { formatDate } from './Dynamic.ts'
 
-const
-  Capitalize = 'capitalize',
-  LowerCase = 'lowercase',
-  UpperCase = 'uppercase'
+/** Mode for `KString.normalizeFromCamelCase`: capitalize the first letter. */
+export const Capitalize = 'capitalize'
+/** Mode for `KString.normalizeFromCamelCase`: lowercase. */
+export const LowerCase = 'lowercase'
+/** Mode for `KString.normalizeFromCamelCase`: uppercase. */
+export const UpperCase = 'uppercase'
 
 type NormalizeMode = typeof Capitalize | typeof LowerCase | typeof UpperCase
 type Logic = typeof And | typeof Or
@@ -12,14 +15,14 @@ type Logic = typeof And | typeof Or
 /**
  * A `String` subclass with helpers such as `toCamelCase`, `capitalize`, and multi-value `includes`. Create an instance with `initString`.
  */
-export class MLString<T extends string = string> extends String {
+export class KString<T extends string = string> extends String {
   readonly _literalType!: T
 
   toJSON(): string {
     return this.toString()
   }
 
-  toCamelCase(): MLString {
+  toCamelCase(): KString {
     return initString(
       this
         .toLowerCase()
@@ -29,7 +32,7 @@ export class MLString<T extends string = string> extends String {
     )
   }
 
-  normalizeFromCamelCase(mode: NormalizeMode = Capitalize): MLString | '' {
+  normalizeFromCamelCase(mode: NormalizeMode = Capitalize): KString | '' {
     const result = this.replace(/[A-Z]/g, ' $&')
     switch (mode) {
       case Capitalize:
@@ -41,7 +44,7 @@ export class MLString<T extends string = string> extends String {
     }
   }
 
-  capitalize(): MLString | '' {
+  capitalize(): KString | '' {
     return this.length ? initString(this[0]!.toUpperCase() + this.slice(1).toLowerCase()) : ''
   }
 
@@ -73,22 +76,31 @@ export class MLString<T extends string = string> extends String {
   formatNumber(digitCount: number = 2): string {
     return this.padStart(digitCount, '0')
   }
+
+  /**
+   * Parses the text as a date and formats it (see `KDate.format`).
+   */
+  formatDate(format: string, timezone = 'Asia/Jakarta'): string {
+    return formatDate(new Date(this.toString()), format, timezone)
+  }
 }
 
 /**
- * Creates an `MLString` from a string or any value.
+ * Creates an `KString` from a string or any value.
  */
-export function initString<const T = string>(value: T): MLString<T extends string ? T : string> {
-  return new MLString(value)
+export function initString<const T = string>(value: T): KString<T extends string ? T : string> {
+  return new KString(value)
 }
 
 /**
- * Converts a value into a JSON string (alias of `JSON.stringify`).
+ * Converts a value into a JSON string (with `JSON.stringify`).
  */
-export const toString = JSON.stringify
+export function toString(param: any | any[]): string {
+  return JSON.stringify(param)
+}
 
 /**
- * Checks whether a value is a primitive string or a `String` / `MLString` object.
+ * Checks whether a value is a primitive string or a `String` / `KString` object.
  */
 export function isString(value: any): value is string | String {
   return typeof value === 'string' || value instanceof String
@@ -104,4 +116,16 @@ export function isString(value: any): value is string | String {
  */
 export function formatNumber(number: number, digitCount: number = 2): string {
   return initString(number).formatNumber(digitCount)
+}
+
+/**
+ * Joins words (or arrays of words) into a sentence separated by spaces.
+ *
+ * @example
+ * ```ts
+ * sentence('never', ['say', 'never']) // 'never say never'
+ * ```
+ */
+export function sentence(...words: Array<string | string[]>): string {
+  return initArray(words, { flatting: true }).join(' ')
 }

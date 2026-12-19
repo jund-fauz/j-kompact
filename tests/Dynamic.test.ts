@@ -32,8 +32,8 @@ describe('log', () => {
     })
 
     it('should stringify and formatDate a concatted message by given params', () => {
-      const mockMLObject = initObject({ value2 })
-      log(value2, { value3 }, mockMLObject)
+      const mockKObject = initObject({ value2 })
+      log(value2, { value3 }, mockKObject)
       expect(mockLogger.log).toHaveBeenCalledOnce()
       expect(mockLogger.log).toHaveBeenCalledWith(`${value2} ${JSON.stringify({ value3 })} ${JSON.stringify({ value2 })}`)
     })

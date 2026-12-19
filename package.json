@@ -19,6 +19,7 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:gas": "bun scripts/build-gas.ts",
     "build": "tsc -p tsconfig.build.json",
@@ -29,9 +30,11 @@
     "dayjs": "^1.11.21"
   },
   "devDependencies": {
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@types/bun": "latest",
     "@types/google-apps-script": "^2.0.13",
-    "esbuild": "^0.28.2",
+    "@vitest/coverage-v8": "5.0.0-rc.2",
+    "eslint": "^10.17.0",
     "ts-to-jsdoc": "^2.4.0",
     "typescript": "^7.0.2",
     "vitest": "5.0.0-rc.2"

@@ -1,9 +1,10 @@
-import type { MLArray } from './src'
+import type { KArray } from './src'
 
 declare global {
   interface Array<T> {
-    asMLArray<T>(): MLArray<T>
+    asKArray<T>(): KArray<T>
     lazyFlat(): Array<T>
+    delete(...values: any[]): Array<T>
   }
 }
 
