@@ -30,7 +30,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0008](decisions/0008-workflow-push-gas.md) | Workflow `push-gas.yml` | Diterima |
 | [0009](decisions/0009-tipe-di-file-types.md) | Deklarasi tipe di `<nama>.types.ts` | Diterima |
 | [0010](decisions/0010-target-es2025.md) | `tsconfig` target ES2025 | Diterima |
-| [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima, sebagian masih menunggu keputusan pengguna |
+| [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima |
 | [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Diterima |
 
 ## Jurnal

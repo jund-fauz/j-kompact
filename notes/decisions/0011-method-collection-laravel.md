@@ -1,7 +1,7 @@
 # 0011. Method Collection Laravel di KArray/KObject (untuk fluent-ts)
 
 - Tanggal: 2026-12-20
-- Status: Diterima, sebagian masih menunggu keputusan pengguna (lihat bagian Belum diputuskan)
+- Status: Diterima
 
 ## Konteks
 
@@ -18,10 +18,8 @@ fluent-ts memakai `KArray`/`KObject` sebagai padanan Collection Laravel, dan pen
 - `sum(..., { needPrecision: true })` menjumlah dengan `big.js` dan mengembalikan string desimal yang tepat (`toFixed`); tanpa opsi tetap `number`. File browser `big.js` disalin ke `dist/gas` oleh `build:gas` dan dimuat sebelum `Array.js`.
 - `KObject.default(value)` mengikuti `withDefault()` eloquent-kompact: mengembalikan clone; `get()` memakai default kalau nilainya kosong (`??`), per key, sebelum `isDeleteNull`; default berupa callback dipanggil per key kosong; default tidak ikut ke hasil `map`, `filter`, `clone`.
 
-### Belum diputuskan
-
-- Urutan argumen callback `default()`: `(key, value)` seperti callback KObject lain, atau `(value, key)`.
-- `take`: hanya `take(offset, length)` (padanan Laravel `slice`), atau juga `take(n)`.
+- Urutan argumen callback mengikuti tipenya (pengguna, 2026-12-21): `(key, value)` di KObject, termasuk `default()`; `(value, key)` di KArray (`key` = indeks).
+- `take` dua bentuk (pengguna, 2026-12-21): `take(n)` seperti Laravel `take` (n negatif = dari belakang) dan `take(offset, length)` seperti Laravel `slice`.
 
 ## Alternatif yang ditolak
 
