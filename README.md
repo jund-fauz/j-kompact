@@ -3,7 +3,7 @@
 [![JSR](https://jsr.io/badges/@jund-fauz/j-kompact)](https://jsr.io/@jund-fauz/j-kompact)
 [![JSR Score](https://jsr.io/badges/@jund-fauz/j-kompact/score)](https://jsr.io/@jund-fauz/j-kompact/score)
 [![License](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)
-[![Google Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-v10-4285F4?logo=googleappsscript&logoColor=white)](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit)
+[![Google Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-v11-4285F4?logo=googleappsscript&logoColor=white)](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit)
 
 English | [Bahasa Indonesia](README.id.md)
 
