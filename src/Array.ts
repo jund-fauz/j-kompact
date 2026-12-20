@@ -686,6 +686,10 @@ export class KArray<T> extends Array<T> {
     /**
      * The values of a field (dotted path) of each item. With `keyField` a `KObject` keyed by that field.
      */
+    pluck(field: string): KArray<any>
+
+    pluck(field: string, keyField: string): KObject<any>
+
     pluck(field: string, keyField?: string): KArray<any> | KObject<any> {
         if (keyField == null)
             return this.map(item => dataGet_(item, field))
