@@ -11,6 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Laravel Collection methods for `KArray` (list) and `KObject` (associative data), see "Collection methods" in the README. `KArray` callbacks receive `(value, index)`, `KObject` callbacks `(key, value)`. New names: `indexes()`, `popMany(count)`, `shiftMany(count)`, `joinWith(glue, finalGlue)`, `everyWhere(...)`, `take(count)` / `take(offset, length)`, plus the Laravel names that were free (`first`, `last`, `firstWhere`, `groupBy`, `pluck`, `sortBy`, `chunk`, `zip`, `avg`, `median`, `when`, ...). `KObject` also gets `has`, `put`, `forget`, `pull`, `getOrPut`, `only`, `except`, `merge`, `dot`, `undot`, and more.
+- `KObject.default(valueOrCallback)`: a clone whose `get()` falls back to the default for `null` / `undefined` / missing keys (a function is called with `(key, value)`).
+- `KArray.sum(retriever?, { needPrecision })`: sums a field or callback result; `needPrecision: true` sums exactly with big.js and returns a decimal string. `KArray.unique`, `max` and `min` accept a field name or callback too.
+- `build:gas` copies the browser build of big.js to `dist/gas/0_Big.js` (new `copyFiles` option of `buildGas`).
+- Dependency: `big.js` (dev: `@types/big.js`).
+
+### Changed
+
+- **Breaking:** `KArray.where` is now Laravel's `where`: it returns a `KArray` of **all** matching items and accepts an operator (`where(key, operator, value)`). The old behaviour (the first matching item) is `firstWhere(key, value)`.
+- `KArray.filter()` without a callback drops the falsy items; with a callback it is the native `filter`.
+- `KArray.toSorted`, `toReversed`, `with` and `toSpliced` return a `KArray` (the native ones return a plain `Array`). `toSorted()` without a callback sorts numbers as numbers.
+- `KObject.get()` reads `object[key]` instead of the property, so keys named like `KObject` members still work.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

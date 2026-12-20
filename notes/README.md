@@ -36,3 +36,4 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 ## Jurnal
 
 - [2026-12-20](journal/2026-12-20.md): folder `notes/` dibuat, keputusan dipindah dari `CLAUDE.md`, rencana method Collection Laravel.
+- [2026-12-21](journal/2026-12-21.md): method Collection Laravel di `KArray` dan `KObject`, `big.js` di build Apps Script.
