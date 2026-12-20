@@ -22,7 +22,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | --- | --- | --- |
 | [0001](decisions/0001-ikuti-master-library.md) | Ikuti master-library | Diterima |
 | [0002](decisions/0002-prefix-k.md) | Prefix `K` menggantikan `ML` | Diterima |
-| [0003](decisions/0003-rename-method-usulan-pengguna.md) | Rename method dari USER-FEATURE-REQUEST.md | Diterima, `where` KArray digantikan [0011](0011-method-collection-laravel.md) |
+| [0003](decisions/0003-rename-method-usulan-pengguna.md) | Rename method dari USER-FEATURE-REQUEST.md | Diterima, `where` KArray digantikan [0011](decisions/0011-method-collection-laravel.md) |
 | [0004](decisions/0004-kobject-init-dan-add.md) | `KObject._init` dan `KObject.add` | Diterima |
 | [0005](decisions/0005-bahasa.md) | Bahasa (`setLanguage`) | Diterima |
 | [0006](decisions/0006-double-bang-di-delete.md) | `!!` di `KArray.delete` | Diterima |
