@@ -291,8 +291,13 @@ describe('KArray', () => {
     describe('where / except', () => {
       const data = [{ id: 1, name: value1 }, { id: 2, name: value2 }]
 
-      it('should find the first object which has the given key-value', () => {
-        expect(initKArray<any>(data).where('id', 2)).toEqual(data[1])
+      it('should return all the objects which have the given key-value (Laravel where)', () => {
+        expect([...initKArray<any>(data).where('id', 2)]).toEqual([data[1]])
+        expect([...initKArray<any>(data).where('id', '>=', 1)]).toEqual(data)
+      })
+
+      it('should find the first object which has the given key-value with firstWhere', () => {
+        expect(initKArray<any>(data).firstWhere('id', 2)).toEqual(data[1])
       })
 
       it('should return objects except the ones which have the given key-value', () => {
