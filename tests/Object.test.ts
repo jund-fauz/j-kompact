@@ -23,6 +23,18 @@ describe('KObject', () => {
       mockMlObject = initObject({ value2, value1 })
     })
 
+    describe('toJSON', () => {
+      it('should give a copy of the plain object, used by JSON.stringify', () => {
+        const user = initObject({ name: 'Jundi', keys: 1 })
+        const json = user.toJSON()
+        json.name = 'Other'
+        expect(json).toEqual({ name: 'Other', keys: 1 })
+        expect(user.object.name).toBe('Jundi')
+        expect(JSON.stringify(user)).toBe('{"name":"Jundi","keys":1}')
+        expect(JSON.stringify({ list: [user] })).toBe('{"list":[{"name":"Jundi","keys":1}]}')
+      })
+    })
+
     describe('reverse', () => {
       it('should reverse keys and values', () => {
         expect(mockMlObject.reverse()).toEqual(initObject({ [value2]: 'value2', [value1]: 'value1' }))

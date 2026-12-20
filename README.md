@@ -300,6 +300,7 @@ A key becomes a property (`user.name`) only when the `KObject` has no member wit
 | `reverse()` | A new `KObject` with keys and values swapped: `{ a: 1 }` → `{ 1: 'a' }`. The values become string keys; when two keys have the same value, the last one wins |
 | `convertValueAs(type)` | A new `KObject` with every value converted: `kArray` → `initKArray(value)` (a string is split by `', '`), `kObject` → `initObject(value)`. Another `type` logs `Tipe tidak valid: …` (`Invalid type: …`) and returns this `KObject` unchanged |
 | `reset()` | Clears the cache of `keys`, `values` and `entries`, then returns the `KObject` |
+| `toJSON()` | A **copy** of `object` (changing it does not change the `KObject`). `JSON.stringify` calls it, so `JSON.stringify(user)` gives `'{"name":"Jundi","city":"Bandung"}'`, without the `KObject` fields (`entriesVersion`, ...). A `KObject` inside another object or array is written the same way |
 | `KObject.fromEntries(entries)` | A `KObject` of `[key, value]` entries |
 | `KObject.assign(objects)` | A `KObject` of a **`KArray`** of objects merged from first to last (a plain array throws) |
 
@@ -343,7 +344,7 @@ toString({ a: 1 })                                    // '{"a":1}'
 |---|---|
 | `initString(value)` | A new `KString` of `String(value)` |
 | `isString(value)` | Whether the value is a primitive string, a `String` object or a `KString` |
-| `toString(value)` | `JSON.stringify(value)`, with all of its rules: a string gets quotes (`'x'` → `'"x"'`); a number or a boolean becomes its text; `NaN` and `Infinity` become `null`; a `Date` becomes its ISO string in quotes; a `KString` becomes a string and a `KArray` an array; `undefined`, a function and a symbol give **`undefined`** (not a string), become `null` inside an array and are skipped inside an object; a `Map` / `Set` gives `'{}'`; a `KObject` gives all its fields (`object`, `entriesVersion`, `keysVersion`, `valuesVersion` and the key properties), so give `toJSObject(k)` or `k.object` instead; a `BigInt` or a circular object throws |
+| `toString(value)` | `JSON.stringify(value)`, with all of its rules: a string gets quotes (`'x'` → `'"x"'`); a number or a boolean becomes its text; `NaN` and `Infinity` become `null`; a `Date` becomes its ISO string in quotes; a `KString` becomes a string and a `KArray` an array; `undefined`, a function and a symbol give **`undefined`** (not a string), become `null` inside an array and are skipped inside an object; a `Map` / `Set` gives `'{}'`; a `KObject` gives its plain `object` (through `toJSON()`); a `BigInt` or a circular object throws |
 | `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
 | `sentence(...words)` | The words, and arrays of words (flattened to every level), joined with one space: `sentence('a', ['b', ['c']])` → `'a b c'`. Empty strings are kept, so they give double or trailing spaces |
 

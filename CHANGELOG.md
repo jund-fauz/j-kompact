@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- `KObject.toJSON()`: a copy of the plain `object`, so `JSON.stringify(kObject)` gives the object's keys
+  instead of the `KObject` fields (`entriesVersion`, `keysVersion`, ...).
+
 ## [0.6.0] - 2026-12-20
 
 > Same content as `0.5.1`, which is removed from JSR: a new feature is a MINOR release while the version is `0.x`.
@@ -283,7 +290,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/jund-fauz/j-kompact/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jund-fauz/j-kompact/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jund-fauz/j-kompact/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/jund-fauz/j-kompact/compare/v0.4.0...v0.4.1

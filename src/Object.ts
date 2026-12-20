@@ -159,6 +159,14 @@ export class KObject<T> {
     return this.reset()
   }
 
+  /**
+   * The plain object, so `JSON.stringify(kObject)` gives `{"name":"Jundi"}` instead of the `KObject` fields.
+   * A copy: changing it does not change the `KObject`.
+   */
+  toJSON(): Record<string, T> {
+    return { ...this.object }
+  }
+
   reset(): this {
     this.entriesVersion = null
     this.keysVersion = initKArray()

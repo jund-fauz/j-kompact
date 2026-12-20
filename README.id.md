@@ -300,6 +300,7 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 | `reverse()` | `KObject` baru dengan key dan nilai ditukar: `{ a: 1 }` → `{ 1: 'a' }`. Nilai jadi key berupa string; kalau dua key punya nilai yang sama, yang terakhir menang |
 | `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initKArray(value)` (string dipecah dengan `', '`), `kObject` → `initObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
 | `reset()` | Mengosongkan cache `keys`, `values`, dan `entries`, lalu mengembalikan `KObject` |
+| `toJSON()` | **Salinan** `object` (mengubahnya tidak mengubah `KObject`). `JSON.stringify` memanggilnya, jadi `JSON.stringify(user)` menghasilkan `'{"name":"Jundi","city":"Bandung"}'`, tanpa field `KObject` (`entriesVersion`, dst.). `KObject` di dalam object atau array lain ditulis dengan cara yang sama |
 | `KObject.fromEntries(entries)` | `KObject` dari entry `[key, value]` |
 | `KObject.assign(objects)` | `KObject` dari **`KArray`** berisi object yang digabung dari pertama sampai terakhir (array biasa menghasilkan error) |
 
@@ -343,7 +344,7 @@ toString({ a: 1 })                                    // '{"a":1}'
 |---|---|
 | `initString(value)` | `KString` baru dari `String(value)` |
 | `isString(value)` | Apakah nilai berupa string primitif, object `String`, atau `KString` |
-| `toString(value)` | `JSON.stringify(value)`, dengan semua aturannya: string diberi tanda kutip (`'x'` → `'"x"'`); angka dan boolean jadi teksnya; `NaN` dan `Infinity` jadi `null`; `Date` jadi string ISO dalam tanda kutip; `KString` jadi string dan `KArray` jadi array; `undefined`, fungsi, dan symbol menghasilkan **`undefined`** (bukan string), jadi `null` di dalam array, dan dilewati di dalam object; `Map` / `Set` menghasilkan `'{}'`; `KObject` menghasilkan semua field-nya (`object`, `entriesVersion`, `keysVersion`, `valuesVersion`, dan properti key), jadi kirim `toJSObject(k)` atau `k.object`; `BigInt` atau object melingkar menghasilkan error |
+| `toString(value)` | `JSON.stringify(value)`, dengan semua aturannya: string diberi tanda kutip (`'x'` → `'"x"'`); angka dan boolean jadi teksnya; `NaN` dan `Infinity` jadi `null`; `Date` jadi string ISO dalam tanda kutip; `KString` jadi string dan `KArray` jadi array; `undefined`, fungsi, dan symbol menghasilkan **`undefined`** (bukan string), jadi `null` di dalam array, dan dilewati di dalam object; `Map` / `Set` menghasilkan `'{}'`; `KObject` menghasilkan `object`-nya (lewat `toJSON()`); `BigInt` atau object melingkar menghasilkan error |
 | `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
 | `sentence(...words)` | Kata-kata, dan array kata (diratakan sampai semua tingkat), digabung dengan satu spasi: `sentence('a', ['b', ['c']])` → `'a b c'`. String kosong tetap ikut, jadi menghasilkan spasi ganda atau spasi di akhir |
 
