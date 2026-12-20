@@ -130,6 +130,11 @@ export type BuildGasOptions = {
   skippedFiles?: string[]
   /** Exported constants kept as `const` (not visible to the projects that use the script as a library). */
   keepConst?: string[]
+  /**
+   * Files copied as they are into `outDir` (e.g. the browser build of a dependency, which `import` removal leaves out).
+   * `from` is a path from the working directory, `as` the file name in `outDir`.
+   */
+  copyFiles?: Array<{ from: string, as: string }>
 }
 
 /**
@@ -138,7 +143,7 @@ export type BuildGasOptions = {
 export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   const srcDir = resolve(options.srcDir),
     outDir = resolve(options.outDir),
-    { header, skippedFiles = ['index.js'], keepConst = [] } = options,
+    { header, skippedFiles = ['index.js'], keepConst = [], copyFiles = [] } = options,
     tmpDir = `${outDir}.tmp`,
     srcCopyDir = join(tmpDir, 'src'),
     jsDocDir = join(tmpDir, 'jsdoc'),
@@ -210,6 +215,9 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   if (orphan.length)
     throw Error(`No code file for the types of: ${orphan.join(', ')}`)
 
+  for (const { from, as } of copyFiles)
+    writeFileSync(join(outDir, as), readFileSync(resolve(from), 'utf8'))
+
   rmSync(tmpDir, { recursive: true, force: true })
   return built.filter(file => !isTypes(file)).map(file => basename(file))
 }
@@ -217,6 +225,9 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
 if (import.meta.main) {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')),
     outDir = 'dist/gas',
-    built = await buildGas({ srcDir: 'src', outDir, header: `// j-kompact v${version} for Google Apps Script (MPL-2.0)` })
+    built = await buildGas({ srcDir: 'src', outDir, header: `// j-kompact v${version} for Google Apps Script (MPL-2.0)`,
+      // big.js (global `Big`, used by `sum(..., { needPrecision: true })`): its own file, listed before Array.js
+      copyFiles: [{ from: 'node_modules/big.js/big.js', as: '0_Big.js' }]
+    })
   console.log(`Built ${built.length} files into ${outDir}`)
 }
