@@ -1,0 +1,38 @@
+# Catatan j-kompact
+
+Semua keputusan, catatan kerja, dan temuan untuk library ini disimpan di folder ini. j-kompact adalah library (versi TypeScript dari master-library, untuk kompact-auto dan Google Apps Script), jadi yang paling penting dicatat adalah hal yang dilihat **pemakai library**: API publik, perbedaan dari master-library, dan perilaku yang bisa berubah antar versi.
+
+## Struktur
+
+| Folder | Isi | Nama file |
+| --- | --- | --- |
+| `decisions/` | Keputusan desain: konteks, keputusan, alternatif yang ditolak, konsekuensi, dan dampaknya ke API publik/SemVer. Isinya tidak diedit ulang. Kalau keputusan berubah, buat file baru yang menggantikan yang lama, lalu ubah status yang lama jadi "Digantikan oleh NNNN". | `NNNN-judul-singkat.md` |
+| `journal/` | Catatan kerja per hari: apa yang dikerjakan, hasil tes, masalah yang ditemui, dan langkah berikutnya. | `YYYY-MM-DD.md` |
+
+Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas.md`](gotchas.md). Baca file itu sebelum mulai kerja, dan tambahkan jebakan baru di sana.
+
+### Aturan khusus library
+
+- Setiap keputusan wajib punya bagian **Dampak ke API publik**: apa yang berubah untuk pemakai, dan bump SemVer yang dibutuhkan (selama `0.x` perubahan yang merusak naik minor).
+- Setiap perbedaan dari master-library punya keputusan sendiri ([0001](decisions/0001-ikuti-master-library.md)).
+
+## Daftar keputusan
+
+| No | Judul | Status |
+| --- | --- | --- |
+| [0001](decisions/0001-ikuti-master-library.md) | Ikuti master-library | Diterima |
+| [0002](decisions/0002-prefix-k.md) | Prefix `K` menggantikan `ML` | Diterima |
+| [0003](decisions/0003-rename-method-usulan-pengguna.md) | Rename method dari USER-FEATURE-REQUEST.md | Diterima, `where` KArray digantikan [0011](0011-method-collection-laravel.md) |
+| [0004](decisions/0004-kobject-init-dan-add.md) | `KObject._init` dan `KObject.add` | Diterima |
+| [0005](decisions/0005-bahasa.md) | Bahasa (`setLanguage`) | Diterima |
+| [0006](decisions/0006-double-bang-di-delete.md) | `!!` di `KArray.delete` | Diterima |
+| [0007](decisions/0007-build-gas-tanpa-bundler.md) | Build Google Apps Script tanpa bundler | Diterima |
+| [0008](decisions/0008-workflow-push-gas.md) | Workflow `push-gas.yml` | Diterima |
+| [0009](decisions/0009-tipe-di-file-types.md) | Deklarasi tipe di `<nama>.types.ts` | Diterima |
+| [0010](decisions/0010-target-es2025.md) | `tsconfig` target ES2025 | Diterima |
+| [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima, sebagian masih menunggu keputusan pengguna |
+| [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Diterima |
+
+## Jurnal
+
+- [2026-12-20](journal/2026-12-20.md): folder `notes/` dibuat, keputusan dipindah dari `CLAUDE.md`, rencana method Collection Laravel.
