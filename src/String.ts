@@ -1,5 +1,5 @@
 import { And, Or } from './Type.ts'
-import { getOptions, initArray } from './Array.ts'
+import { getOptions, initKArray } from './Array.ts'
 import { formatDate } from './Dynamic.ts'
 
 /** Mode for `KString.normalizeFromCamelCase`: capitalize the first letter. */
@@ -127,5 +127,5 @@ export function formatNumber(number: number, digitCount: number = 2): string {
  * ```
  */
 export function sentence(...words: Array<string | string[]>): string {
-  return initArray(words, { flatting: true }).join(' ')
+  return initKArray(words, { flatting: true }).join(' ')
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  getLanguage, initArray, initDate, initObject, languages, localize, longMonths, monthNames, range,
+  getLanguage, initKArray, initDate, initObject, languages, localize, longMonths, monthNames, range,
   reverseBoolean, setLanguage, shortMonths, toKDate, type StringBoolean
 } from '../src'
 
@@ -90,8 +90,8 @@ describe('month names', () => {
 describe('texts', () => {
   it('should give the English texts', () => {
     setLanguage('en')
-    expect(initArray([1, 2, 3]).readableJoin()).toBe('1, 2, and 3')
-    expect(() => initArray([1, 2, 3], { withLog: false }).cut(0)).toThrow('Start / end must not be 0')
+    expect(initKArray([1, 2, 3]).readableJoin()).toBe('1, 2, and 3')
+    expect(() => initKArray([1, 2, 3], { withLog: false }).cut(0)).toThrow('Start / end must not be 0')
     expect(() => reverseBoolean('true' as StringBoolean)).toThrow("Invalid boolean string: true. Expected 'TRUE' or 'FALSE'")
     expect(() => range(5, 1)).toThrow(`'until' should be greater than or equal to 'from'`)
     expect(() => toKDate(NaN)).toThrow('NaN is not a valid spreadsheet date number')
@@ -101,6 +101,6 @@ describe('texts', () => {
   })
 
   it('should give the Indonesian texts by default', () => {
-    expect(initArray([1, 2, 3]).readableJoin()).toBe('1, 2, dan 3')
+    expect(initKArray([1, 2, 3]).readableJoin()).toBe('1, 2, dan 3')
   })
 })

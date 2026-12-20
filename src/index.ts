@@ -5,9 +5,9 @@
  *
  * @example
  * ```ts
- * import { initArray, initObject, initDate } from '@jund-fauz/j-kompact'
+ * import { initKArray, initObject, initDate } from '@jund-fauz/j-kompact'
  *
- * initArray([3, 1, [2]], { flatting: true }).sort() // KArray [1, 2, 3]
+ * initKArray([3, 1, [2]], { flatting: true }).sort() // KArray [1, 2, 3]
  * initObject({ name: 'Jundi' }).get('name')          // 'Jundi'
  * initDate({ year: 2026, month: 'JULI', date: 1 }).format('dd MMMM yyyy')
  * ```

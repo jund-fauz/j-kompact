@@ -32,11 +32,11 @@ export type TypeOfResult = 'string' | 'number' | 'bigint' | 'boolean' | 'symbol'
 /**
  * An `Array` subclass with one-based index helpers (handy for spreadsheet data)
  * and chainable in-place operations (`change`, `unique`, `lazyFlat`, `flatPush`, ...).
- * Create an instance with `initArray`.
+ * Create an instance with `initKArray`.
  *
  * @example
  * ```ts
- * const list = initArray([3, 1, 2])
+ * const list = initKArray([3, 1, 2])
  * list.get(1)   // 3
  * list.sort()   // KArray [1, 2, 3]
  * ```
@@ -116,7 +116,7 @@ export class KArray<T> extends Array<T> {
      * Maps the values, casting nested plain arrays into `KArray` before passing them to the callback.
      */
     mapCast(callbackFunc: callbackFunction<T, any>): KArray<any> {
-        return this.map((data, no, array) => callbackFunc((isArray(data) ? initArray(data) : data) as any, no, array))
+        return this.map((data, no, array) => callbackFunc((isArray(data) ? initKArray(data) : data) as any, no, array))
     }
 
     /**
@@ -222,7 +222,7 @@ export class KArray<T> extends Array<T> {
      */
     override delete(...values: Array<T | T[]>): KArray<T> {
         const flattenValues = values.lazyFlat() as T[]
-        return this.change(data => isArray(data) || data instanceof Array ? !!initArray(data).delete(flattenValues) : !flattenValues.includes(data))
+        return this.change(data => isArray(data) || data instanceof Array ? !!initKArray(data).delete(flattenValues) : !flattenValues.includes(data))
     }
 
     batch<U>(length: number, callbackFunction: callbackFunction<T, U>, from = 0) {
@@ -248,7 +248,7 @@ export class KArray<T> extends Array<T> {
 
     get(...at: number[]): T | KArray<T | undefined> | undefined {
         const {defaultIndex = false} = getOptions(at),
-            flattenAt = initArray(at, {flatting: true})
+            flattenAt = initKArray(at, {flatting: true})
 
         const process = (index: number): undefined | T => index === 0
             ? undefined
@@ -259,7 +259,7 @@ export class KArray<T> extends Array<T> {
     }
 
     clone(): KArray<T> {
-        return initArray([...this]) as KArray<T>
+        return initKArray([...this]) as KArray<T>
     }
 
     /**
@@ -341,7 +341,7 @@ export class KArray<T> extends Array<T> {
     }
 
     toParam(): KArray<KArray<T>> {
-        let result: KArray<KArray<T>> = initArray([])
+        let result: KArray<KArray<T>> = initKArray([])
         for (let i = 0; i < (this[0] as Array<T>).length; i++)
             result[i] = this.map((content: KArray<T>) => content[i])
         return result
@@ -361,7 +361,7 @@ export class KArray<T> extends Array<T> {
                 const result = content.get(at + isZeroBasedIndex)
                 return useWrap ? wrap(result, useWrap).asKArray() : result
             },
-            result = initArray(at as number[], {flatting: true}).mapCast(at => this.mapCast(content => process(content as KArray<T>, at)))
+            result = initKArray(at as number[], {flatting: true}).mapCast(at => this.mapCast(content => process(content as KArray<T>, at)))
         return result.length > 1 ? result : result[0]
     }
 
@@ -373,7 +373,7 @@ export class KArray<T> extends Array<T> {
                 [a, b] = [b, a]
             if (typeof orderBy === 'function')
                 return orderBy(a, b)
-            if (initArray([a, b]).isTypeOf('number'))
+            if (initKArray([a, b]).isTypeOf('number'))
                 return (a as number) - (b as number)
             else
                 return (a as string).localeCompare(b as string)
@@ -442,7 +442,7 @@ export class KArray<T> extends Array<T> {
 }
 
 Array.prototype.asKArray = function () {
-    return initArray(this)
+    return initKArray(this)
 }
 
 Array.prototype.lazyFlat = function () {
@@ -460,7 +460,7 @@ Array.prototype.delete = function (...values) {
  * @param array The array, or a value to wrap into an array. A string is split by `', '` unless `notSplitString: true`.
  * @param options `flatting`, `deleteNull`, `unique`, `notSplitString`, and `withLog` (default `false`).
  */
-export function initArray<const T>(array: Array<T | Record<string, T>> | T = [], options: KArrayOptions = {}): KArray<T extends readonly any[] ? T[number] : T> {
+export function initKArray<const T>(array: Array<T | Record<string, T>> | T = [], options: KArrayOptions = {}): KArray<T extends readonly any[] ? T[number] : T> {
     return KArray.init(array, options) as KArray<T extends readonly any[] ? T[number] : T>
 }
 

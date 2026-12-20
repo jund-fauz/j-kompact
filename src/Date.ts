@@ -1,6 +1,6 @@
 import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_, type Language } from './Language.ts'
 import { initString, type KString } from './String.ts'
-import { initArray, type KArray } from './Array.ts'
+import { initKArray, type KArray } from './Array.ts'
 import { isObject } from './Object.ts'
 import { between } from './Comparison.ts'
 import { Monthly } from './Type.ts'
@@ -22,10 +22,10 @@ type ShortMonth = typeof monthNames[Language]['short'][number]
 type LongMonth = typeof monthNames[Language]['long'][number]
 
 /** Short month names of the current language (`'JAN'` - `'DES'` by default), see `setLanguage`. */
-export const shortMonths: KArray<ShortMonth> = initArray([...monthNames.id.short])
+export const shortMonths: KArray<ShortMonth> = initKArray([...monthNames.id.short])
 
 /** Long month names of the current language (`'JANUARI'` - `'DESEMBER'` by default), see `setLanguage`. */
-export const longMonths: KArray<LongMonth> = initArray([...monthNames.id.long])
+export const longMonths: KArray<LongMonth> = initKArray([...monthNames.id.long])
 
 /**
  * @internal
@@ -205,7 +205,7 @@ export class KDate extends Date {
    * Note: sets this date to the 1st of its month.
    */
   createDatesUntil(until: KDate, type: typeof Monthly = Monthly): KArray<KDate> {
-    const array: KArray<KDate> = initArray()
+    const array: KArray<KDate> = initKArray()
     let from: KDate = this.setDate(1)
     switch (type) {
       case Monthly:

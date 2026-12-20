@@ -1,11 +1,11 @@
-import { flat, getOptions, initArray } from './Array.ts'
+import { flat, getOptions, initKArray } from './Array.ts'
 
 /**
  * Sums numbers or numeric strings. Nested arrays are flattened.
  * Numeric strings are summed without floating point errors (`'0.1' + '0.2'` -> `0.3`).
  */
 export function sum(...arr: Array<number | string | Array<number | string>>): number {
-  return initArray(flat(arr) as Array<number | string>).sum()
+  return initKArray(flat(arr) as Array<number | string>).sum()
 }
 
 /**

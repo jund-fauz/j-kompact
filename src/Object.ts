@@ -1,5 +1,5 @@
 import { localize } from './Language.ts'
-import { getOptions, initArray, isAllArray, isArray, type KArray } from './Array.ts'
+import { getOptions, initKArray, isAllArray, isArray, type KArray } from './Array.ts'
 import { initString, KString } from './String.ts'
 import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
@@ -62,8 +62,8 @@ export class KObject<T> {
 
   object: Record<string, T> = {}
   entriesVersion: KArray<Array<string | T>> | null = null
-  keysVersion: KArray<string> = initArray()
-  valuesVersion: KArray<T> = initArray()
+  keysVersion: KArray<string> = initKArray()
+  valuesVersion: KArray<T> = initKArray()
 
   static fromEntries<T>(entries: Iterable<readonly [PropertyKey, any]>): KObject<any> {
     return new this(Object.fromEntries(entries))
@@ -84,7 +84,7 @@ export class KObject<T> {
    */
   get entries(): CallableKArray<(string | T)[]> {
     if (!this.entriesVersion)
-      this.entriesVersion = initArray(Object.entries(this.object)) as KArray<(string | T)[]>
+      this.entriesVersion = initKArray(Object.entries(this.object)) as KArray<(string | T)[]>
     return callable_(this.entriesVersion)
   }
 
@@ -93,7 +93,7 @@ export class KObject<T> {
    */
   get keys(): CallableKArray<string> {
     if (!this.keysVersion.length)
-      this.keysVersion = initArray(Object.keys(this.object))
+      this.keysVersion = initKArray(Object.keys(this.object))
     return callable_(this.keysVersion)
   }
 
@@ -102,7 +102,7 @@ export class KObject<T> {
    */
   get values(): CallableKArray<T> {
     if (!this.valuesVersion.length)
-      this.valuesVersion = initArray(Object.values(this.object))
+      this.valuesVersion = initKArray(Object.values(this.object))
     return callable_(this.valuesVersion)
   }
 
@@ -134,7 +134,7 @@ export class KObject<T> {
    */
   get(...keys: string[] | [...string[], { isDeleteNull: boolean }] | [string[], { isDeleteNull: boolean }]): T | KArray<T> {
     const { isDeleteNull = false } = getOptions(keys),
-      mLArrayKeys = initArray(keys as string[], { flatting: true }),
+      mLArrayKeys = initKArray(keys as string[], { flatting: true }),
       process = (key: string) => this[key] as T
     if (mLArrayKeys.length > 1) {
       const result = mLArrayKeys.map(process) as unknown as KArray<T>
@@ -146,7 +146,7 @@ export class KObject<T> {
   }
 
   keyOf(...values: T[]): KArray<KString | undefined> | KString | undefined {
-    const kArrayValues = initArray(values, { flatting: true }),
+    const kArrayValues = initKArray(values, { flatting: true }),
       result = kArrayValues.map(value => {
         let result: KString | string | undefined = this.reverse()[value as string]
         if (typeof result === 'string')
@@ -157,7 +157,7 @@ export class KObject<T> {
   }
 
   delete(...keys: string[]): this {
-    initArray(keys, { flatting: true })
+    initKArray(keys, { flatting: true })
       .iterate((key: string) => {
         delete this.object[key]
         delete this[key]
@@ -167,8 +167,8 @@ export class KObject<T> {
 
   reset(): this {
     this.entriesVersion = null
-    this.keysVersion = initArray()
-    this.valuesVersion = initArray()
+    this.keysVersion = initKArray()
+    this.valuesVersion = initKArray()
     return this
   }
 
@@ -176,7 +176,7 @@ export class KObject<T> {
     if (isObject(keys))
       initObject(keys as Record<string, T>).forEach((key, value) => this.object[key] = this[key] = value)
     else {
-      const [keysWrapped, valuesWrapped] = [initArray(keys), initArray(values)]
+      const [keysWrapped, valuesWrapped] = [initKArray(keys), initKArray(values)]
       keysWrapped.iterate((data, no) => this.object[data as string] = this[data as string] = valuesWrapped[no] as T)
     }
     return this.reset()
@@ -185,7 +185,7 @@ export class KObject<T> {
   convertValueAs(type: CustomKClass): KObject<any> {
     switch (type) {
       case kArray:
-        return this.map((key, value) => [key, initArray(value)])
+        return this.map((key, value) => [key, initKArray(value)])
       case kObject:
         return this.map((key, value) => [key, initObject(value as Record<string, T>)])
       default:

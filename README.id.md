@@ -41,9 +41,9 @@ months[new Date(date.getFullYear(), date.getMonth() + 1, 1).getMonth()] // 'AGUS
 Sesudahnya, dengan j-kompact:
 
 ```js
-import { initArray, initDate } from '@jund-fauz/j-kompact'
+import { initKArray, initDate } from '@jund-fauz/j-kompact'
 
-initArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
+initKArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
 initDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (bulan mulai dari 1)
 ```
 
@@ -89,12 +89,12 @@ Fungsi bertanda `@experimental` (saat ini [`match()`](#logika)) tidak termasuk j
 
 ## KArray
 
-`initArray()` membuat `KArray`, turunan `Array` bawaan, jadi semua method bawaan tetap bisa dipakai:
+`initKArray()` membuat `KArray`, turunan `Array` bawaan, jadi semua method bawaan tetap bisa dipakai:
 
 ```ts
-import { initArray, KArray, Descending } from '@jund-fauz/j-kompact'
+import { initKArray, KArray, Descending } from '@jund-fauz/j-kompact'
 
-const list = initArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
+const list = initKArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
 
 list.get(1)              // 3            (indeks mulai dari 1)
 list.get(-1)             // 4
@@ -106,46 +106,46 @@ list.sort(Descending)    // KArray [4, 3, 2, 1]
 list.sum()               // 10
 list.minMax()            // [1, 4]
 
-initArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
-initArray(['a', 'b', 'c']).readableJoin({ and: 'atau' }) // 'a, b, atau c'
-initArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
-initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
-initArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
-initArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
-initArray([1]).add(2, 3)                                 // KArray baru: [1, 2, 3]
-initArray(['0.1', '0.2']).sum()                          // 0.3
+initKArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
+initKArray(['a', 'b', 'c']).readableJoin({ and: 'atau' }) // 'a, b, atau c'
+initKArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
+initKArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
+initKArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
+initKArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
+initKArray([1]).add(2, 3)                                 // KArray baru: [1, 2, 3]
+initKArray(['0.1', '0.2']).sum()                          // 0.3
 
-const numbers = initArray([1, 2, 3, 4, 5])
+const numbers = initKArray([1, 2, 3, 4, 5])
 numbers.cutAfter(2)        // KArray [3, 4, 5]
 numbers.cutBefore(4)       // KArray [1, 2, 3]
 numbers.cutBetween(1, 5)   // KArray [2, 3, 4]
 
 // Array 2D, misalnya isi sebuah sheet
-const rows = initArray([[1, 'a'], [2, 'b']])
+const rows = initKArray([[1, 'a'], [2, 'b']])
 rows.extract(1)    // KArray [1, 2]   (kolom pertama)
 rows.toParam()     // [[1, 2], ['a', 'b']] (transpose)
 rows.toObject()    // KObject { 1: 'a', 2: 'b' }
 
-initArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (rentang, indeks mulai dari 0)
+initKArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (rentang, indeks mulai dari 0)
 ```
 
 Method atau fungsi yang punya opsi membacanya dari object yang dikirim sebagai argumen **terakhir** (`get(1, 2, { defaultIndex: true })`). Object biasa di posisi terakhir selalu dianggap opsi.
 
-### Membuat: `initArray(array = [], options = {})`
+### Membuat: `initKArray(array = [], options = {})`
 
 | Input | Hasil |
 |---|---|
 | Array, `Set`, `Map`, atau iterable lain | `KArray` berisi item-itemnya (salinan satu tingkat) |
-| String | Dipecah dengan `', '` (koma **dan** spasi): `initArray('a, b,c')` → `['a', 'b,c']`. Dengan `notSplitString: true` string jadi satu item |
+| String | Dipecah dengan `', '` (koma **dan** spasi): `initKArray('a, b,c')` → `['a', 'b,c']`. Dengan `notSplitString: true` string jadi satu item |
 | `undefined` / tanpa argumen | `KArray` kosong |
-| Nilai lain (`5`, `null`, object) | `KArray` berisi satu item itu: `initArray(5)` → `[5]`, `initArray(null)` → `[null]` |
+| Nilai lain (`5`, `null`, object) | `KArray` berisi satu item itu: `initKArray(5)` → `[5]`, `initKArray(null)` → `[null]` |
 
 | Opsi | Default | Efek |
 |---|---|---|
 | `flatting` | `false` | Meratakan semua tingkat (`lazyFlat()`): `[1, [2, [3]]]` → `[1, 2, 3]` |
 | `deleteNull` | `false` | Menghapus item falsy (`0`, `''`, `false`, `null`, `undefined`, `NaN`) dengan `deleteNull()` |
 | `unique` | `false` | Meratakan, menghapus item falsy, lalu data ganda (`unique()`) |
-| `notSplitString` | `false` | String tetap jadi satu item: `initArray('a, b', { notSplitString: true })` → `['a, b']` |
+| `notSplitString` | `false` | String tetap jadi satu item: `initKArray('a, b', { notSplitString: true })` → `['a, b']` |
 | `withLog` | `false` | Disimpan di array (`array.withLog`): `search()` mencetak input-nya dan `cut()` mencetak pengecekan `start` / `end` |
 
 Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)` adalah fungsi yang sama.
@@ -156,9 +156,9 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 |---|---|
 | `get(...at)` | Item di indeks yang **mulai dari 1**; indeks negatif dihitung dari belakang (`-1` = item terakhir). `0` dan indeks yang melewati panjang array menghasilkan `undefined`. Beberapa indeks, atau array indeks, menghasilkan `KArray` berisi item-item itu sesuai urutan: `get(1, [3], -1)`. Opsi `defaultIndex` (default `false`): `true` membuat indeks positif mulai dari 0 (`get(1, { defaultIndex: true })` = item ke-2), tapi `0` tetap `undefined` |
 | `position(value)` | Indeks (mulai dari 1) item pertama yang `===` nilai itu, `0` kalau tidak ada |
-| `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
+| `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initKArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
 | `where(key, value)` | Item (object) pertama yang `item[key] === value`, atau `undefined`. Array tidak berubah |
-| `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
+| `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initKArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
 
 ### Memotong: `cut()` dan `slice()`
 
@@ -166,10 +166,10 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 
 | Method | Hasil |
 |---|---|
-| `cut(start, end = null)` | `KArray` baru dari item ke-`start` sampai item ke-`end`, **keduanya ikut** dan mulai dari 1: `initArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. `start` / `end` negatif dihitung dari belakang seperti `slice()`: `cut(-2)` → dua item terakhir, `cut(2, -1)` → dari item ke-2 sampai item sebelum yang terakhir. Tanpa `end` (atau `null`), sampai item terakhir. Error `Start / end tidak boleh 0` (`Start / end must not be 0` dalam bahasa Inggris) kalau `start` atau `end` bernilai `0`. Array tidak berubah |
+| `cut(start, end = null)` | `KArray` baru dari item ke-`start` sampai item ke-`end`, **keduanya ikut** dan mulai dari 1: `initKArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. `start` / `end` negatif dihitung dari belakang seperti `slice()`: `cut(-2)` → dua item terakhir, `cut(2, -1)` → dari item ke-2 sampai item sebelum yang terakhir. Tanpa `end` (atau `null`), sampai item terakhir. Error `Start / end tidak boleh 0` (`Start / end must not be 0` dalam bahasa Inggris) kalau `start` atau `end` bernilai `0`. Array tidak berubah |
 | `cutAfter(value)` | `KArray` baru berisi item setelah `value` pertama. Nilai yang tidak ada menghasilkan seluruh array (salinan); item terakhir menghasilkan `KArray` kosong |
 | `cutBefore(value)` | `KArray` baru berisi item sebelum `value` pertama. Nilai yang tidak ada menghasilkan semua item kecuali yang terakhir; item pertama menghasilkan error (jadi `cut(1, 0)`) |
-| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: item di antara dua nilai itu, keduanya tidak ikut: `initArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
+| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: item di antara dua nilai itu, keduanya tidak ikut: `initKArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
 
 ### Menggabungkan dan mengubah bentuk
 
@@ -178,10 +178,10 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | `readableJoin({ and, separator = ', ' })` | Daftar yang enak dibaca. Tanpa item → `''`; satu item → item itu sebagai string; dua item → `'a dan b'` (tanpa separator); lebih → `'a, b, dan c'` (separator juga ada sebelum kata penghubung). Opsi: `and`, kata penghubung (default `'dan'`, `'and'` dengan [`setLanguage('en')`](#bahasa)); `separator`, pemisah antar-item: `readableJoin({ separator: '; ', and: 'atau' })` → `'1; 2; atau 3'` |
 | `castToString()` | `KArray` baru dengan setiap item jadi string: string tetap, item lain diubah dengan `.toString()` (`true` → `'true'`, object → `'[object Object]'`). Item `null` / `undefined` menghasilkan error |
 | `toObject()` | `KObject` baru. Kalau semua item berupa array, item dianggap entry `[key, value]` (`Object.fromEntries`); kalau tidak, setiap item adalah object dan digabung dari yang pertama sampai terakhir (key yang belakangan menang): `[{ a: 1 }, { a: 3 }]` → `{ a: 3 }` |
-| `mapToObject(callback)` | `map(callback)` lalu `toObject()`, jadi callback mengembalikan entry `[key, value]` (atau object untuk digabung): `initArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
+| `mapToObject(callback)` | `map(callback)` lalu `toObject()`, jadi callback mengembalikan entry `[key, value]` (atau object untuk digabung): `initKArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
 | `toParam()` | Baris dan kolom ditukar (transpose), sebagai `KArray` baru berisi `KArray`. Jumlah kolom diambil dari baris pertama; sel yang tidak ada bernilai `undefined` |
-| `wrap(dimension = 1)` | `KArray` baru: seluruh array dibungkus `dimension` kali: `initArray([1, 2]).wrap()` → `[[1, 2]]` (satu baris untuk `setValues()`) |
-| `wrapInside(dimension = 1)` | `KArray` baru: setiap item dibungkus `dimension` kali: `initArray([1, 2]).wrapInside()` → `[[1], [2]]` (satu kolom untuk `setValues()`) |
+| `wrap(dimension = 1)` | `KArray` baru: seluruh array dibungkus `dimension` kali: `initKArray([1, 2]).wrap()` → `[[1, 2]]` (satu baris untuk `setValues()`) |
+| `wrapInside(dimension = 1)` | `KArray` baru: setiap item dibungkus `dimension` kali: `initKArray([1, 2]).wrapInside()` → `[[1], [2]]` (satu kolom untuk `setValues()`) |
 | `extract(...at)` | Kolom dari array 2D (array berisi baris). `at` berisi satu atau beberapa indeks kolom, atau array indeks, **mulai dari 1** secara default; indeks negatif dihitung dari ujung baris. Satu kolom menghasilkan `KArray` berisi selnya (satu per baris); beberapa kolom menghasilkan `KArray` berisi kolom-kolom itu sesuai urutan: `extract(1, 3)` → `[[sel kolom 1], [sel kolom 3]]`. Sel di luar panjang baris bernilai `undefined`; setiap baris harus berupa array. Opsi: `isZeroBasedIndex` (default `false`; `true` menghitung kolom dari `0`, jadi `extract(0, { isZeroBasedIndex: true })` = kolom pertama); `useWrap` (default `0`; berupa angka tingkat, setiap sel dibungkus array sebanyak itu: `extract(1, { useWrap: 1 })` → `[[1], [2]]`, kolom yang siap untuk `setValues()`) |
 
 ### Map, filter, dan menambah item
@@ -195,9 +195,9 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | `filter(predicate)` | `filter()` bawaan: `KArray` **baru** berisi item yang lolos; array tidak berubah |
 | `change(predicate)` | `filter()` versi **in place**: item yang tidak membuat callback `(value, index, array)` mengembalikan nilai truthy dihapus dari array ini, lalu array itu sendiri dikembalikan (bisa di-chain) |
 | `push(...values)` | `push()` bawaan, in place: setiap argumen jadi satu item apa adanya (array tetap jadi satu item bersarang), dan mengembalikan **panjang baru** |
-| `flatPush(...values)` | Juga in place, tapi beda dengan `push()` dalam tiga hal: (1) argumen **diratakan** sampai semua tingkat dulu, jadi `flatPush([2, [3, [4]]], 5)` menambah `2, 3, 4, 5`; (2) item ditambahkan per batch sebanyak `batchSize` (`50000`), jadi list yang sangat besar tidak kena batas jumlah argumen `push(...list)`; (3) mengembalikan **array itu sendiri**, jadi bisa di-chain. Opsi `many` (default `false`): dengan `true`, setiap argumen adalah list yang ditambahkan **satu tingkat saja** (array bersarang di dalamnya tetap array): `initArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; argumen yang bukan iterable ditambahkan sebagai satu item, string sebagai satu item, dan argumen falsy (`0`, `''`, `null`) dilewati |
+| `flatPush(...values)` | Juga in place, tapi beda dengan `push()` dalam tiga hal: (1) argumen **diratakan** sampai semua tingkat dulu, jadi `flatPush([2, [3, [4]]], 5)` menambah `2, 3, 4, 5`; (2) item ditambahkan per batch sebanyak `batchSize` (`50000`), jadi list yang sangat besar tidak kena batas jumlah argumen `push(...list)`; (3) mengembalikan **array itu sendiri**, jadi bisa di-chain. Opsi `many` (default `false`): dengan `true`, setiap argumen adalah list yang ditambahkan **satu tingkat saja** (array bersarang di dalamnya tetap array): `initKArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; argumen yang bukan iterable ditambahkan sebagai satu item, string sebagai satu item, dan argumen falsy (`0`, `''`, `null`) dilewati |
 | `add(...values)` | `push()` pada **salinan**: mengembalikan `KArray` baru dengan nilai yang ditambahkan (tidak diratakan); array ini tidak berubah |
-| `addAfter(at, ...values)` | Menyisipkan nilai secara in place di indeks `at` (mulai dari 0), yaitu setelah item ke-`at`: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` menyisipkan di awal. Nilai diratakan sampai semua tingkat dan disisipkan per batch. Mengembalikan array itu sendiri |
+| `addAfter(at, ...values)` | Menyisipkan nilai secara in place di indeks `at` (mulai dari 0), yaitu setelah item ke-`at`: `initKArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` menyisipkan di awal. Nilai diratakan sampai semua tingkat dan disisipkan per batch. Mengembalikan array itu sendiri |
 | `clone()` | Salinan dangkal sebagai `KArray` baru (item-nya sendiri tidak disalin, dan `withLog` tidak ikut) |
 
 ### Menghapus item (in place)
@@ -230,17 +230,17 @@ Semua method di sini mengubah array itu sendiri dan mengembalikannya.
 | `batch(length, callback, from = 0)` | Memanggil `callback(item, index, array)` untuk `index = from, from + batchSize, …` sampai **dan termasuk** `length` (`batchSize` = `50000`). Dipakai oleh `flatPush()` dan `addAfter()` |
 | `log(what = null)` | Mencetak array dengan [`log()`](#helper-lainnya), atau hanya item di indeks `what` (**mulai dari 0**) |
 | `KArray.repeat(valueOrFunction, count = 1)` | `KArray` berisi `count` item: nilai itu, atau hasil `(undefined, index) => …` untuk setiap indeks |
-| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` yang menghasilkan `KArray` / sama dengan `initArray()` |
+| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` yang menghasilkan `KArray` / sama dengan `initKArray()` |
 
 Meng-import package ini juga menambah tiga method ke **semua** array (`Array.prototype`):
 
 | Method | Hasil |
 |---|---|
-| `asKArray()` | `initArray(array)`: salinan berupa `KArray` |
+| `asKArray()` | `initKArray(array)`: salinan berupa `KArray` |
 | `lazyFlat()` | Array **baru** yang diratakan sampai semua tingkat, atau array yang sama kalau tidak ada yang bersarang. Beda dengan `KArray.lazyFlat()`, array-nya tidak berubah |
 | `delete(...values)` | Array **baru** tanpa nilai-nilai itu (diratakan); item yang berupa array tetap ada. Beda dengan `KArray.delete()`, array-nya tidak berubah |
 
-Di kode TypeScript, lebih baik pakai `initArray(array)` yang tipenya lengkap.
+Di kode TypeScript, lebih baik pakai `initKArray(array)` yang tipenya lengkap.
 
 ### Helper array
 
@@ -288,7 +288,7 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 |---|---|
 | `get(...keys)` | Nilai satu key, atau `KArray` berisi nilai beberapa key (juga boleh dalam array), sesuai urutan. Key yang tidak ada menghasilkan `undefined`. Opsi `isDeleteNull` (default `false`): dengan beberapa key, `true` menghapus nilai falsy dari hasilnya. Nilai dibaca dari propertinya, jadi untuk key yang namanya sama dengan member (lihat di atas) baca `object[key]` |
 | `keyOf(...values)` | Key yang punya nilai itu, sebagai `KString`, atau `undefined` kalau tidak ada. Beberapa nilai (juga boleh dalam array) menghasilkan `KArray` berisi key. Nilai dibandingkan sebagai nama properti (string), dan kalau beberapa key punya nilai yang sama, yang **terakhir** yang dikembalikan |
-| `set(keys, values = null)` | Mengisi nilai di `object` dan sebagai properti, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). Properti tetap ditulis meskipun menimpa member seperti `map` |
+| `set(keys, values = null)` | Mengisi nilai di `object` dan sebagai properti, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initKArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). Properti tetap ditulis meskipun menimpa member seperti `map` |
 | `delete(...keys)` | Menghapus key (juga boleh dalam array) dari `object` dan propertinya, lalu mengembalikan `KObject` |
 | `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke object ini: `object` jadi `{ ...object, ...otherObject }` (object lain menang, key yang sudah ada ditimpa). Setiap key juga jadi properti dengan nilai terbarunya (`user.age`), kecuali key yang namanya sama dengan member `KObject` (`map`, `object`, `keys`, ...); key seperti itu tetap bisa dibaca lewat `user.object[key]`. Tidak mengembalikan apa pun. Dipakai oleh constructor |
 | `add(otherObject)` / `add(key, value)` | Menambah key **baru**: dari object, `KObject`, atau satu key beserta nilainya. Error (dan tidak menambah apa pun) kalau salah satu key sudah ada di object: pakai `set` untuk mengubah nilai. Key-nya jadi properti seperti `_init`. Mengembalikan `KObject`-nya, jadi bisa di-chain |
@@ -298,7 +298,7 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 | `mapToArray((key, value) => …)` | `KArray` berisi apa pun yang dikembalikan callback, satu item per entry |
 | `filter((key, value) => …)` | `KObject` baru berisi entry yang membuat callback mengembalikan nilai truthy |
 | `reverse()` | `KObject` baru dengan key dan nilai ditukar: `{ a: 1 }` → `{ 1: 'a' }`. Nilai jadi key berupa string; kalau dua key punya nilai yang sama, yang terakhir menang |
-| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initArray(value)` (string dipecah dengan `', '`), `kObject` → `initObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
+| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initKArray(value)` (string dipecah dengan `', '`), `kObject` → `initObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
 | `reset()` | Mengosongkan cache `keys`, `values`, dan `entries`, lalu mengembalikan `KObject` |
 | `KObject.fromEntries(entries)` | `KObject` dari entry `[key, value]` |
 | `KObject.assign(objects)` | `KObject` dari **`KArray`** berisi object yang digabung dari pertama sampai terakhir (array biasa menghasilkan error) |
@@ -410,11 +410,11 @@ isDate('1 Jul 2026')         // true
 Teks j-kompact (nama bulan, kata penghubung `readableJoin`, pesan error dan log) secara default berbahasa Indonesia. Bahasa yang didukung: `'id'` dan `'en'`.
 
 ```ts
-import { setLanguage, getLanguage, localize, shortMonths, initArray } from '@jund-fauz/j-kompact'
+import { setLanguage, getLanguage, localize, shortMonths, initKArray } from '@jund-fauz/j-kompact'
 
 setLanguage('en')
 shortMonths.get(5)                              // 'MAY'
-initArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
+initKArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
 localize({ id: 'Selesai', en: 'Done' })         // 'Done'
 setLanguage('auto')                             // bahasa user, atau 'id'
 ```
@@ -593,13 +593,13 @@ File hasil build disimpan di sebuah project Apps Script: [j-kompact di Apps Scri
 ```js
 function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
-  const names = K.initArray(values).extract(1)  // kolom pertama
+  const names = K.initKArray(values).extract(1)  // kolom pertama
   K.log(names.readableJoin())
   K.log(K.initDate().format('dd MMMM yyyy'))    // memakai Utilities.formatDate
 }
 ```
 
-Library hanya mengekspos fungsi dan `var` di level teratas, bukan class: pakai fungsi `init*` (`K.initArray(...)`), bukan `KArray`, `KObject`, `KString`, atau `KDate` (`K.KArray.init(...)` tidak bisa).
+Library hanya mengekspos fungsi dan `var` di level teratas, bukan class: pakai fungsi `init*` (`K.initKArray(...)`), bukan `KArray`, `KObject`, `KString`, atau `KDate` (`K.KArray.init(...)` tidak bisa).
 
 ### Menyalin file
 
@@ -612,13 +612,13 @@ bun run build:gas   # menghasilkan dist/gas/*.js (Array.js, Date.js, String.js, 
 
 Build ini tidak memakai bundler: satu file `.js` untuk setiap file source, tanpa baris `import` / `export`, dengan tipe TypeScript ditulis sebagai JSDoc (`@param`, `@return`), class field dikompilasi ke ES2020, dan kode diformat tanpa titik koma, dengan 2 spasi dan kutip tunggal.
 
-Salin `dist/gas/*.js` ke project [clasp](https://github.com/google/clasp) kamu lalu jalankan `clasp push`, atau buat satu file script untuk setiap file hasil build (misalnya `Array.gs`) di editor online lalu tempel isinya. Semua fungsi, konstanta, dan class menjadi global di project itu: `initArray(values).extract(1)`. Build ulang dan ganti file-file tersebut setiap kali j-kompact diperbarui.
+Salin `dist/gas/*.js` ke project [clasp](https://github.com/google/clasp) kamu lalu jalankan `clasp push`, atau buat satu file script untuk setiap file hasil build (misalnya `Array.gs`) di editor online lalu tempel isinya. Semua fungsi, konstanta, dan class menjadi global di project itu: `initKArray(values).extract(1)`. Build ulang dan ganti file-file tersebut setiap kali j-kompact diperbarui.
 
 ### Catatan
 
 - Project harus memakai **runtime V8** (`"runtimeVersion": "V8"` di `appsscript.json`, default untuk project baru).
 - `log`, `wait`, `KDate.format`, dan `KString.formatDate` memakai `Logger.log`, `Utilities.sleep`, dan `Utilities.formatDate`.
-- `Array.js` harus dimuat sebelum `Date.js`, yang membuat daftar bulan dengan `initArray` saat dimuat. Urutan alfabetis yang dipakai clasp sudah benar.
+- `Array.js` harus dimuat sebelum `Date.js`, yang membuat daftar bulan dengan `initKArray` saat dimuat. Urutan alfabetis yang dipakai clasp sudah benar.
 
 ## Melaporkan issue
 
