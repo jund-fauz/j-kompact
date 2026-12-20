@@ -12,6 +12,7 @@ import tz from 'dayjs/plugin/timezone.js'
 
 declare var Logger: any
 declare var Utilities: any
+declare var console: { log(...data: any[]): void }
 
 /**
  * Logs with `Logger.log` in Google Apps Script, or `console.log` elsewhere.

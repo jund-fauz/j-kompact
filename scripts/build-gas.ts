@@ -17,6 +17,8 @@
  *    2 spaces, single quotes, `x => ...` without parentheses. The line breaks of the
  *    source (`if` bodies, multi-line ternaries) are kept.
  *
+ * A `<name>.types.ts` file (type declarations only) is put into `<name>.js`, before its code.
+ *
  * Usage: bun run build:gas  →  dist/gas/*.js (copy them into an Apps Script project)
  *
  * Other projects (kompact-auto) import `buildGas()` to build their own `src/` the same way.
@@ -176,12 +178,15 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   }
 
   // 3. ES2020 (no class fields), comments kept
-  run(['bun', 'x', 'tsc', '--ignoreConfig', '--allowJs', '--noCheck', '--target', 'ES2020', '--lib', 'ES2022', '--outDir', es2020Dir, ...listJs(scriptDir).map(file => join(scriptDir, file))])
+  run(['bun', 'x', 'tsc', '--ignoreConfig', '--allowJs', '--noCheck', '--target', 'ES2020', '--lib', 'ES2025', '--outDir', es2020Dir, ...listJs(scriptDir).map(file => join(scriptDir, file))])
 
   // 4. Format
   mkdirSync(outDir, { recursive: true })
-  const built = listJs(es2020Dir)
-  for (const file of built) {
+  const built = listJs(es2020Dir),
+    // A `<name>.types.ts` file (type declarations only) goes into `<name>.js`, before its code
+    isTypes = (file: string) => file.endsWith('.types.js'),
+    types = new Map<string, string>()
+  for (const file of [...built.filter(isTypes), ...built.filter(file => !isTypes(file))]) {
     // Apps Script files are not strict mode
     const code = readFileSync(join(es2020Dir, file), 'utf8').replace(/^(['"])use strict\1;?\n/m, '')
     // Comments are skipped (`/** #Sheets API */` is not a private field)
@@ -189,11 +194,19 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
     if (leftover)
       throw Error(`Private field (not supported by Apps Script) left in ${file}: ${leftover[0]}`)
     const formatted = addBlankLines(indentJsDoc(await formatCode(code)))
-    writeFileSync(join(outDir, basename(file)), `${header}\n${formatted}`)
+    if (isTypes(file)) {
+      types.set(basename(file).replace(/\.types\.js$/, '.js'), formatted)
+      continue
+    }
+    const typesCode = types.get(basename(file))
+    writeFileSync(join(outDir, basename(file)), `${header}\n${typesCode ? `${typesCode.trimEnd()}\n\n` : ''}${formatted}`)
   }
+  const orphan = [...types.keys()].filter(file => !built.some(builtFile => basename(builtFile) === file))
+  if (orphan.length)
+    throw Error(`No code file for the types of: ${orphan.join(', ')}`)
 
   rmSync(tmpDir, { recursive: true, force: true })
-  return built.map(file => basename(file))
+  return built.filter(file => !isTypes(file)).map(file => basename(file))
 }
 
 if (import.meta.main) {

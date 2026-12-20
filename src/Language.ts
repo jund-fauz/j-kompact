@@ -7,8 +7,7 @@
 
 declare var Session: any
 
-/** The supported languages. */
-export type Language = 'id' | 'en'
+import type { Language } from './Language.types.ts'
 
 /** Every supported language, the default first. */
 export const languages: Language[] = ['id', 'en']

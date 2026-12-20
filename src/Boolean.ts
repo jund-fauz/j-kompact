@@ -1,9 +1,6 @@
 import { localize } from './Language.ts'
+import type { StringBoolean } from './Boolean.types.ts'
 
-/**
- * A boolean as a string, like a checkbox value in a spreadsheet.
- */
-export type StringBoolean = 'TRUE' | 'FALSE'
 const stringBoolean = ['TRUE', 'FALSE'],
   reservedBoolean = ['FALSE', 'TRUE']
 

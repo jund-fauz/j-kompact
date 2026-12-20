@@ -1,11 +1,10 @@
 import { And } from './Type.ts'
 import { isObject } from './Object.ts'
-import { flat, getOptions, isAllArray, lazyWrap, type Logic, KArray } from './Array.ts'
+import { flat, getOptions, isAllArray, lazyWrap, KArray } from './Array.ts'
+import type { Logic } from './Array.types.ts'
+import type { CompareNumber, CompareParam } from './Comparison.types.ts'
 import { isString, toString } from "./String.ts";
 import { log } from './Dynamic.ts'
-
-type CompareNumber = '<' | '<=' | '<=<' | '<<='
-type CompareParam<T> = Array<T| { logic: Logic }>
 
 /**
  * Checks whether `value` contains (or equals) one of the other values.

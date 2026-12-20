@@ -1,6 +1,8 @@
 import { And, Or } from './Type.ts'
 import { getOptions, initKArray } from './Array.ts'
 import { formatDate } from './Dynamic.ts'
+import type { NormalizeMode } from './String.types.ts'
+import type { Logic } from './Array.types.ts'
 
 /** Mode for `KString.normalizeFromCamelCase`: capitalize the first letter. */
 export const Capitalize = 'capitalize'
@@ -9,8 +11,6 @@ export const LowerCase = 'lowercase'
 /** Mode for `KString.normalizeFromCamelCase`: uppercase. */
 export const UpperCase = 'uppercase'
 
-type NormalizeMode = typeof Capitalize | typeof LowerCase | typeof UpperCase
-type Logic = typeof And | typeof Or
 
 /**
  * A `String` subclass with helpers such as `toCamelCase`, `capitalize`, and multi-value `includes`. Create an instance with `initString`.

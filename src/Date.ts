@@ -1,4 +1,6 @@
-import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_, type Language } from './Language.ts'
+import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_ } from './Language.ts'
+import type { Language } from './Language.types.ts'
+import type { ShortMonth, LongMonth, DateObject } from './Date.types.ts'
 import { initString, type KString } from './String.ts'
 import { initKArray, type KArray } from './Array.ts'
 import { isObject } from './Object.ts'
@@ -17,9 +19,6 @@ export const monthNames = {
     long: ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
   }
 } as const satisfies Record<Language, { short: readonly string[], long: readonly string[] }>
-
-type ShortMonth = typeof monthNames[Language]['short'][number]
-type LongMonth = typeof monthNames[Language]['long'][number]
 
 /** Short month names of the current language (`'JAN'` - `'DES'` by default), see `setLanguage`. */
 export const shortMonths: KArray<ShortMonth> = initKArray([...monthNames.id.short])
@@ -218,11 +217,6 @@ export class KDate extends Date {
     return array
   }
 }
-
-/**
- * Date object for `initDate`. Missing parts are filled from today.
- */
-export type DateObject = { year?: number, month?: number | typeof longMonths[number] | typeof shortMonths[number], date?: number }
 
 /**
  * Creates an `KDate` from `new Date(...)`-like arguments, a `Date` / `KDate`, or a `DateObject`.
