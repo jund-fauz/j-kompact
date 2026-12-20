@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-20
+
+### Added
+
+- `buildGas()` puts a `<name>.types.ts` file (type declarations only) into `<name>.js`, before its code,
+  so the Apps Script build keeps one file per code file. It fails if a types file has no code file.
+
+### Changed
+
+- Type declarations are moved to `src/<name>.types.ts` files. The public types (`callbackFunction`, `OrderBy`,
+  `Logic`, `TypeOfResult`, `StringBoolean`, `DateObject`, `Language`, `CallableKArray`) are still exported.
+- The TypeScript `target` and `lib` are `ES2025` (no `dom`), the APIs the Apps Script runtime supports.
+
 ## [0.5.0] - 2026-12-20
 
 ### Changed
@@ -268,7 +281,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/jund-fauz/j-kompact/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/jund-fauz/j-kompact/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/jund-fauz/j-kompact/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/jund-fauz/j-kompact/compare/v0.3.3...v0.4.0
