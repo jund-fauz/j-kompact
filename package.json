@@ -27,10 +27,12 @@
     "prepublishOnly": "bun run build && bun run test"
   },
   "dependencies": {
+    "big.js": "^7.0.1",
     "dayjs": "^1.11.21"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^6.1.0",
+    "@types/big.js": "^7.0.0",
     "@types/bun": "latest",
     "@types/google-apps-script": "^2.0.13",
     "@vitest/coverage-v8": "5.0.0-rc.2",
