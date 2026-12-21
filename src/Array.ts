@@ -1,12 +1,12 @@
 import { localize } from './Language.ts'
 /** Extended Array class and array helpers. */
-import {Break, iterate} from './Iteration.ts'
-import {sameWith} from './Comparison.ts'
-import {isObject, KObject} from './Object.ts'
-import {And, Ascending, Descending, Or} from './Type.ts'
-import {log} from './Dynamic.ts'
+import { Break, iterate } from './Iteration.ts'
+import { sameWith } from './Comparison.ts'
+import { isObject, KObject } from './Object.ts'
+import { And, Ascending, Descending, Or } from './Type.ts'
+import { log } from './Dynamic.ts'
 import type { KArrayOptions, CallbackFunction, OrderBy, Logic, TypeOfResult, NestedArray } from './Array.types.ts'
-import {isString} from './String.ts'
+import { isString } from './String.ts'
 
 /**
  * Checks whether a value is an array (alias of `Array.isArray`).
@@ -46,13 +46,13 @@ export class KArray<T> extends Array<T> {
 
 
     static repeat<T>(valueOrFunction: T | ((value: T, no: number) => KArray<T>), count = 1): KArray<T> {
-        return super.from({length: count}, typeof valueOrFunction === 'function' ? valueOrFunction as (value: T, no: number) => T : (_: T, __: number) => valueOrFunction) as KArray<T>
+        return super.from({ length: count }, typeof valueOrFunction === 'function' ? valueOrFunction as (value: T, no: number) => T : (_: T, __: number) => valueOrFunction) as KArray<T>
     }
 
     static init<const T>(array: T | Array<T | {
         [s: string]: T
     }> = [], options: KArrayOptions = {}): KArray<T extends readonly any[] ? T[number] : T> {
-        const {flatting = false, deleteNull = false, unique = false, withLog = false, notSplitString = false} = options
+        const { flatting = false, deleteNull = false, unique = false, withLog = false, notSplitString = false } = options
         let result = this.from(typeof array === 'string' && !notSplitString ? array.split(', ') as T[] : lazyWrap(array)) as KArray<T>
         if (flatting)
             result.lazyFlat()
@@ -90,8 +90,8 @@ export class KArray<T> extends Array<T> {
     /**
      * Maps the values, casting nested plain arrays into `KArray` before passing them to the callback.
      */
-    mapCast(callbackFunc: CallbackFunction<KArray<T> | T, T>): KArray<T> {
-        return this.map((data, no, array) => callbackFunc((isArray(data) ? initKArray(data) : data) , no, array))
+    mapCast<U>(callbackFunc: CallbackFunction<Array<T> | T, U>): KArray<KArray<U> | U> {
+        return this.map((data, no, array) => callbackFunc((isArray(data) ? initKArray(data) : data), no, array))
     }
 
     /**
@@ -106,7 +106,7 @@ export class KArray<T> extends Array<T> {
      * `slice()` itself is the native, zero-based one.
      */
     cut(start: number, end: number | null = null): KArray<T> {
-        if (sameWith(0, start, end, {logic: Or, withLog: this.withLog}))
+        if (sameWith(0, start, end, { logic: Or, withLog: this.withLog }))
             throw Error(localize({ id: 'Start / end tidak boleh 0', en: 'Start / end must not be 0' }))
         if (start >= 1)
             start = start - 1
@@ -143,14 +143,14 @@ export class KArray<T> extends Array<T> {
     /**
      * Joins the values into a readable list, with a conjunction (default: `'dan'`) before the last item.
      */
-    readableJoin(options: { and?: string; separator?: string; } = {}): string {
+    readableJoin(options: { and?: string; separator?: string } = {}): string {
         switch (this.length) {
             case 0:
                 return ''
             case 1:
                 return String(this[0])
         }
-        const {and = localize({ id: 'dan', en: 'and' }), separator = ', '} = options
+        const { and = localize({ id: 'dan', en: 'and' }), separator = ', ' } = options
         if (this.length === 2)
             return `${this[0]} ${and} ${this[1]}`
         return `${this.cut(1, -1).join(separator)}${separator}${and} ${this.at(-1)}`
@@ -161,7 +161,7 @@ export class KArray<T> extends Array<T> {
      * With `many: true`, every argument is a list that is pushed as it is (one level, not flattened deeper).
      */
     flatPush(...values: T[] | [T] | [{ many: boolean }]): KArray<T> {
-        const {many = false} = getOptions(values),
+        const { many = false } = getOptions(values),
             process = (items: T[]) => this.batch(items.length, (_, i) => super.push(...items.slice(i, i + this.batchSize)))
         if (many)
             (values as Array<T | T[]>).forEach(items => items && process(lazyWrap(items) as T[]))
@@ -218,8 +218,8 @@ export class KArray<T> extends Array<T> {
     }
 
     get(...at: number[]): T | KArray<T | undefined> | undefined {
-        const {defaultIndex = false} = getOptions(at),
-            flattenAt = initKArray(at, {flatting: true})
+        const { defaultIndex = false } = getOptions(at),
+            flattenAt = initKArray(at, { flatting: true })
 
         const process = (index: number): undefined | T => index === 0
             ? undefined
@@ -255,7 +255,7 @@ export class KArray<T> extends Array<T> {
     search(search: string | string[] | ((value: string) => boolean), options: {
         plus?: number
     } = {}): number[] | number[][] {
-        const {plus = 0} = options
+        const { plus = 0 } = options
         let rows: Array<Array<number>> = [], firstRow: number | null = null, currentRow: number = 0
         if (this.withLog) {
             log(`Function Name: search`)
@@ -322,7 +322,7 @@ export class KArray<T> extends Array<T> {
      * Extracts column(s) of a 2D array by one-based index.
      */
     extract(...at: number[] | [{ useWrap?: number; isZeroBasedIndex?: boolean }]): any {
-        const {useWrap = 0, isZeroBasedIndex = false} = getOptions(at),
+        const { useWrap = 0, isZeroBasedIndex = false } = getOptions(at),
             /**
              * @param {KArray} content
              * @param {number} at
@@ -332,7 +332,8 @@ export class KArray<T> extends Array<T> {
                 const result = content.get(at + isZeroBasedIndex)
                 return useWrap ? wrap(result, useWrap).asKArray() : result
             },
-            result = initKArray(at as number[], {flatting: true}).mapCast(at => this.mapCast(content => process(content as KArray<T>, at)))
+            result = initKArray(at as number[], { flatting: true })
+                .mapCast(at => this.mapCast(content => process(content as KArray<T>, at as number)))
         return result.length > 1 ? result : result[0]
     }
 
@@ -358,7 +359,7 @@ export class KArray<T> extends Array<T> {
     }
 
     iterate(callbackFunc: CallbackFunction<T, void>) {
-        iterate(i => callbackFunc(this[i] as T, i, this), {from: 0, until: this.length, untilBefore: true})
+        iterate(i => callbackFunc(this[i] as T, i, this), { from: 0, until: this.length, untilBefore: true })
     }
 
     sum(): number {
@@ -372,7 +373,7 @@ export class KArray<T> extends Array<T> {
     }
 
     subtract(options: { positive?: boolean } = {}): number {
-        const {positive = true} = options,
+        const { positive = true } = options,
             flattenedArr = this.lazyFlat()
         if (!flattenedArr.length) return 0
         const result = flattenedArr.reduce((total, num) => total - (typeof num === 'number' ? num : Number(num)), 0) + ((flattenedArr[0] as number) * 2)
@@ -395,7 +396,7 @@ export class KArray<T> extends Array<T> {
      * Checks the `typeof` of all values at once, using `And` (default) or `Or` logic.
      */
     isTypeOf(type: TypeOfResult, options: { logic?: Logic } = {}): boolean {
-        const {logic = And} = options
+        const { logic = And } = options
         return logic === And
             ? this.every(val => type === 'string' ? isString(val) : typeof val === type)
             : this.some(val => type === 'string' ? isString(val) : typeof val === type)
@@ -412,15 +413,15 @@ export class KArray<T> extends Array<T> {
     }
 }
 
-Array.prototype.asKArray = function () {
+Array.prototype.asKArray = function() {
     return initKArray(this)
 }
 
-Array.prototype.lazyFlat = function () {
+Array.prototype.lazyFlat = function() {
     return flat(this)
 }
 
-Array.prototype.delete = function (...values) {
+Array.prototype.delete = function(...values) {
     values = values.lazyFlat()
     return this.filter(data => isArray(data) || data instanceof Array ? data.delete(values) : !values.includes(data))
 }
@@ -439,7 +440,7 @@ export function initKArray<const T>(array: Array<T | Record<string, T>> | T = []
  * Creates an array that repeats a value (or the result of a function) `count` times.
  */
 export function repeat<T>(valueOrFunction: T | ((value: unknown, no: number) => T), count: number = 1): T[] {
-    return Array.from({length: count}, typeof valueOrFunction === 'function' ? valueOrFunction as (value: unknown, no: number) => T : () => valueOrFunction)
+    return Array.from({ length: count }, typeof valueOrFunction === 'function' ? valueOrFunction as (value: unknown, no: number) => T : () => valueOrFunction)
 }
 
 /**
@@ -474,7 +475,7 @@ export function getOptions(array: any[]): Record<string, any> {
  * ```
  */
 export function wrap<T, Dimension extends number = 1>(value: T, dimension: Dimension = 1 as Dimension): NestedArray<T, Dimension> {
-    iterate(() => value = [value] as T, {until: dimension})
+    iterate(() => value = [value] as T, { until: dimension })
     return value as any
 }
 
