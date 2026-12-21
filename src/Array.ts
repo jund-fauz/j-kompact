@@ -5,7 +5,7 @@ import {sameWith} from './Comparison.ts'
 import {isObject, KObject} from './Object.ts'
 import {And, Ascending, Descending, Or} from './Type.ts'
 import {log} from './Dynamic.ts'
-import type { KArrayOptions, callbackFunction, OrderBy, Logic, TypeOfResult, NestedArray } from './Array.types.ts'
+import type { KArrayOptions, CallbackFunction, OrderBy, Logic, TypeOfResult, NestedArray } from './Array.types.ts'
 import {isString} from './String.ts'
 
 /**
@@ -64,7 +64,7 @@ export class KArray<T> extends Array<T> {
         return result as any
     }
 
-    findIndexInOrder(valueOrFunc: callbackFunction<T, boolean | T>, order = 1): number | undefined {
+    findIndexInOrder(valueOrFunc: CallbackFunction<T, boolean | T>, order = 1): number | undefined {
         const isFunction = typeof valueOrFunc === 'function'
         let currentOrder = 0, result: number | undefined
         this.iterate((value: T, no: number, array: KArray<T>) => {
@@ -79,17 +79,8 @@ export class KArray<T> extends Array<T> {
         return result
     }
 
-    override map<U>(callbackFunc: callbackFunction<T, U>): KArray<U>
-
-    override map(callbackFunc: (arg0: any, arg1: any, arg2: any) => any, thisArg?: any): any
-
-    // Type bridge for IntelliSense (IDE)
-    override map<U>(callbackFn: callbackFunction<T, U>): KArray<U> {
-        return (super.map as any)(callbackFn) as unknown as KArray<U>
-    }
-
-    mapToObject(callbackFn: (value: T, no: number, array: KArray<T>) => unknown): KObject<any> {
-        return (this.map as any)(callbackFn).toObject()
+    mapToObject<U>(callbackFn: CallbackFunction<T, U>): KObject<U> {
+        return this.map(callbackFn).toObject()
     }
 
     castToString(): KArray<string> {
@@ -99,8 +90,8 @@ export class KArray<T> extends Array<T> {
     /**
      * Maps the values, casting nested plain arrays into `KArray` before passing them to the callback.
      */
-    mapCast(callbackFunc: callbackFunction<T, any>): KArray<any> {
-        return this.map((data, no, array) => callbackFunc((isArray(data) ? initKArray(data) : data) as any, no, array))
+    mapCast(callbackFunc: CallbackFunction<KArray<T> | T, T>): KArray<T> {
+        return this.map((data, no, array) => callbackFunc((isArray(data) ? initKArray(data) : data) , no, array))
     }
 
     /**
@@ -114,16 +105,12 @@ export class KArray<T> extends Array<T> {
      * One-based `slice`: `start` / `end` count from 1 (negative from the end) and must not be 0.
      * `slice()` itself is the native, zero-based one.
      */
-    cut(start: number, end: number | null): KArray<T>
-
-    cut(start?: number, end?: number): T[]
-
-    cut(start: number, end: number | null = null): KArray<T> | T[] {
+    cut(start: number, end: number | null = null): KArray<T> {
         if (sameWith(0, start, end, {logic: Or, withLog: this.withLog}))
             throw Error(localize({ id: 'Start / end tidak boleh 0', en: 'Start / end must not be 0' }))
         if (start >= 1)
             start = start - 1
-        return (end != null ? super.slice(start, end) : super.slice(start))
+        return (end != null ? this.slice(start, end) : this.slice(start)) as KArray<T>
     }
 
     /**
@@ -173,7 +160,7 @@ export class KArray<T> extends Array<T> {
      * Pushes values in batches and returns the array itself. Nested arrays are flattened.
      * With `many: true`, every argument is a list that is pushed as it is (one level, not flattened deeper).
      */
-    flatPush(...values: T[] | [{ many: boolean }]): KArray<T> {
+    flatPush(...values: T[] | [T] | [{ many: boolean }]): KArray<T> {
         const {many = false} = getOptions(values),
             process = (items: T[]) => this.batch(items.length, (_, i) => super.push(...items.slice(i, i + this.batchSize)))
         if (many)
@@ -183,15 +170,15 @@ export class KArray<T> extends Array<T> {
         return this
     }
 
-    override filter(predicate: callbackFunction<T, boolean>): KArray<T>
-
-    override filter(predicate: (arg0: any, arg1: any, arg2: any) => boolean): T[]
-
-    override filter(predicate: callbackFunction<T, boolean>): KArray<T> | T[] {
-        return super.filter(predicate as (value: T, index: number, array: T[]) => boolean)
+    override map<U>(callbackfn: (value: T, index: number, array: KArray<T>) => U): KArray<U> {
+        return super.map(callbackfn as (value: T, index: number, array: T[]) => U) as KArray<U>
     }
 
-    change(predicate: callbackFunction<T, boolean>): KArray<T> {
+    override filter(predicate: CallbackFunction<T, boolean>): KArray<T> {
+        return super.filter(predicate as (value: T, index: number, array: T[]) => boolean) as KArray<T>
+    }
+
+    change(predicate: CallbackFunction<T, boolean>): KArray<T> {
         let writeIndex = 0
         this.iterate((data: T, no: number) => {
             if (predicate(data, no, this))
@@ -209,7 +196,7 @@ export class KArray<T> extends Array<T> {
         return this.change(data => isArray(data) || data instanceof Array ? !!initKArray(data).delete(flattenValues) : !flattenValues.includes(data))
     }
 
-    batch<U>(length: number, callbackFunction: callbackFunction<T, U>, from = 0) {
+    batch<U>(length: number, callbackFunction: CallbackFunction<T, U>, from = 0) {
         iterate((i: number) => callbackFunction(this[i] as T, i, this), {
             until: length,
             addition: this.batchSize,
@@ -327,7 +314,7 @@ export class KArray<T> extends Array<T> {
     toParam(): KArray<KArray<T>> {
         let result: KArray<KArray<T>> = initKArray([])
         for (let i = 0; i < (this[0] as Array<T>).length; i++)
-            result[i] = this.map((content: KArray<T>) => content[i])
+            result[i] = (this as KArray<Array<any>>).map(content => content[i])
         return result
     }
 
@@ -364,13 +351,13 @@ export class KArray<T> extends Array<T> {
         })
     }
 
-    toObject(): KObject<unknown> {
+    toObject(): KObject<T> {
         if (this.every(isArray))
             return KObject.fromEntries(this as any) as KObject<T>
-        return KObject.assign(this as unknown as KArray<Record<string, unknown>>)
+        return KObject.assign(this as unknown as KArray<Record<string, T>>)
     }
 
-    iterate(callbackFunc: callbackFunction<T, void>) {
+    iterate(callbackFunc: CallbackFunction<T, void>) {
         iterate(i => callbackFunc(this[i] as T, i, this), {from: 0, until: this.length, untilBefore: true})
     }
 

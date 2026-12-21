@@ -8,7 +8,7 @@ export type KArrayOptions = { flatting?: boolean, deleteNull?: boolean, unique?:
 /**
  * Callback for `KArray` methods: receives the value, its index, and the array.
  */
-export type callbackFunction<T, U> = (value: T, no: number, array: KArray<T>) => U
+export type CallbackFunction<T, U> = (value: T, no: number, array: KArray<T>) => U
 /**
  * Sort direction for `KArray.sort`: `Ascending` or `Descending`.
  */
