@@ -309,14 +309,9 @@ export class KArray<T> extends Array<T> {
      */
     extract(...at: number[] | [{ useWrap?: number; isZeroBasedIndex?: boolean }]): undefined | T | KArray<T> {
         const { useWrap = 0, isZeroBasedIndex = false } = getOptions(at),
-            /**
-                 * @param {KArray} content
-                 * @param {number} at
-                 * @return {KArray|*}
-                 */
             process = (content: KArray<T>, at: number) => {
                 const result = content.get(at + isZeroBasedIndex)
-                return useWrap ? initKArray(result).wrap(useWrap) : result
+                return useWrap ? initKArray(wrap(result, useWrap)) : result
             },
             result = initKArray(at as number[], { flatting: true })
             .mapCast(at => this.mapCast(content => process(content as KArray<T>, at as number))) as KArray<T>
