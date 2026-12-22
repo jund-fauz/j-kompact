@@ -580,7 +580,7 @@ Apps Script has no module system, so `import` does not work there. There are two
 
 ### As a library
 
-The built files are kept in an Apps Script project: [j-kompact on Apps Script](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit). A GitHub Action (`.github/workflows/push-gas.yml`) pushes the `main` branch there; versions are created by hand.
+The built files are kept in an Apps Script project: [j-kompact on Apps Script](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit). A GitHub Action (`.github/workflows/push-gas.yml`) pushes the `main` branch there, and creates a new Apps Script version for every new tag (`v*`); the badge above shows the latest one.
 
 1. In your Apps Script project, click `+` next to **Libraries** in the editor.
 2. Paste the script ID:
@@ -652,7 +652,7 @@ JSR publishes the TypeScript source in `src/` directly, so there is no build ste
 | GitHub Action | Runs |
 |---|---|
 | `publish.yml` | Publishes to JSR when a `v*` tag is pushed |
-| `push-gas.yml` | On a push to `main` that changes the source: the checks, `build:gas`, `clasp push` to the [Apps Script project](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit) (no version is created). Needs the `GAS_SCRIPT_ID` and `CLASPRC_JSON` (a `.clasprc.json` from `clasp login`) secrets |
+| `push-gas.yml` | On a push to `main` that changes the source: the checks, `build:gas`, `clasp push` to the [Apps Script project](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit) . On a `v*` tag it also creates an Apps Script version (described by the tag) and commits the new number of the Google Apps Script badge to `main`. Needs the `GAS_SCRIPT_ID` and `CLASPRC_JSON` (a `.clasprc.json` from `clasp login`) secrets |
 
 ## AI-assisted development
 

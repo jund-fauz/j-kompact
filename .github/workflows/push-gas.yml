@@ -1,7 +1,8 @@
 name: Push to Google Apps Script
 
 # Builds dist/gas (bun run build:gas) and pushes it to the Apps Script project with clasp.
-# It does not create a version: versions (and the Google Apps Script badge of the READMEs) are made by hand.
+# On a new tag (v*) it also creates an Apps Script version, described by the tag name,
+# then sets the Google Apps Script badge of README.md / README.id.md to that version and commits it to main.
 # Secrets:
 # - GAS_SCRIPT_ID: the script ID of the Apps Script project.
 # - CLASPRC_JSON: the content of ~/.clasprc.json after `clasp login` (clasp 3.x).
@@ -10,6 +11,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
     paths:
       - 'src/**'
       - 'scripts/**'
@@ -30,7 +33,7 @@ jobs:
   push:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # commits the version of the Google Apps Script badge to main
 
     steps:
       - uses: actions/checkout@v4
@@ -81,3 +84,33 @@ jobs:
         run: |
           printf '{"scriptId":"%s","rootDir":"."}' "$GAS_SCRIPT_ID" > .clasp.json
           $CLASP push --force
+
+      - name: Create Apps Script version
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: dist/gas
+        run: $CLASP create-version "$GITHUB_REF_NAME"
+
+      - name: Update the Google Apps Script badge
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+        run: |
+          # The newest version is the highest number of `clasp list-versions` ("12 - description")
+          number=$($CLASP list-versions "$GAS_SCRIPT_ID" | grep -oE '^[0-9]+' | sort -n | tail -1)
+          if [ -z "$number" ]; then
+            echo "No version found"
+            exit 1
+          fi
+          # A tag checkout is a detached HEAD: commit the badge on top of main
+          git fetch origin main
+          git checkout -B main origin/main
+          sed -i -E "s|badge/Google%20Apps%20Script-v[0-9]+-|badge/Google%20Apps%20Script-v$number-|" README.md README.id.md
+          if git diff --quiet -- README.md README.id.md; then
+            echo "The badge already shows v$number"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md README.id.md
+          git commit -m "docs: Google Apps Script badge v$number [skip ci]"
+          git push origin main

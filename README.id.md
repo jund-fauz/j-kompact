@@ -580,7 +580,7 @@ Apps Script tidak punya sistem module, jadi `import` tidak bisa dipakai di sana.
 
 ### Sebagai library
 
-File hasil build disimpan di sebuah project Apps Script: [j-kompact di Apps Script](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit). GitHub Action (`.github/workflows/push-gas.yml`) mem-push branch `main` ke sana; versi dibuat secara manual.
+File hasil build disimpan di sebuah project Apps Script: [j-kompact di Apps Script](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit). GitHub Action (`.github/workflows/push-gas.yml`) mem-push branch `main` ke sana, dan membuat versi Apps Script baru setiap ada tag baru (`v*`); badge di atas menunjukkan versi terbarunya.
 
 1. Di project Apps Script kamu, klik `+` di sebelah **Libraries** di editor.
 2. Tempel script ID berikut:
@@ -652,7 +652,7 @@ JSR mempublikasikan source TypeScript di `src/` secara langsung, jadi tidak ada 
 | GitHub Action | Menjalankan |
 |---|---|
 | `publish.yml` | Publish ke JSR saat tag `v*` di-push |
-| `push-gas.yml` | Saat push ke `main` yang mengubah source: pengecekan, `build:gas`, `clasp push` ke [project Apps Script](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit) (tanpa membuat versi). Butuh secret `GAS_SCRIPT_ID` dan `CLASPRC_JSON` (`.clasprc.json` dari `clasp login`) |
+| `push-gas.yml` | Saat push ke `main` yang mengubah source: pengecekan, `build:gas`, `clasp push` ke [project Apps Script](https://script.google.com/d/1Whe0lZlplCNBUSvow-9gF1BO3cnC3FaEu_8YSCFwW3fxo5yG5-WUALDW/edit) . Saat tag `v*` di-push, juga membuat versi Apps Script (deskripsinya nama tag) dan meng-commit angka badge Google Apps Script yang baru ke `main`. Butuh secret `GAS_SCRIPT_ID` dan `CLASPRC_JSON` (`.clasprc.json` dari `clasp login`) |
 
 ## Pengembangan dengan bantuan AI
 
