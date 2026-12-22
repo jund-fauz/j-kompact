@@ -4,7 +4,7 @@ import { initString, KString } from './String.ts'
 import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
 
-import type { kObjectCallbackFunction, CustomKClass, CallableKArray } from './Object.types.ts'
+import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue } from './Object.types.ts'
 
 /**
  * Wraps a `KArray` so it can be read as it is (getter style) or called (method style).
@@ -59,7 +59,7 @@ export class KObject<T> {
   keysVersion: KArray<string> = initKArray()
   valuesVersion: KArray<T> = initKArray()
 
-  static fromEntries<T>(entries: Iterable<readonly [PropertyKey, any]>): KObject<any> {
+  static fromEntries<T>(entries: Iterable<readonly [PropertyKey, T]>): KObject<T> {
     return new this(Object.fromEntries(entries))
   }
 
@@ -104,11 +104,11 @@ export class KObject<T> {
    * Swaps `{ key: value }` into `{ value: key }`.
    */
   reverse(): KObject<string> {
-    return this.map((key: string, value: T) => [value, key]) as unknown as KObject<string>
+    return this.map((key: string, value: T) => [value as PropertyKey, key])
   }
 
-  map<U>(callbackFunc: kObjectCallbackFunction<T, U>): KObject<U> {
-    return KObject.fromEntries(this.mapToArray(callbackFunc) as [string, T][]) as KObject<U>
+  map<U>(callbackFunc: kObjectCallbackFunction<T, [PropertyKey, U]>): KObject<U> {
+    return KObject.fromEntries(this.mapToArray(callbackFunc))
   }
 
   forEach<U>(func: kObjectCallbackFunction<T, U>) {
@@ -119,8 +119,8 @@ export class KObject<T> {
     return this.entries.map(([key, value]) => func(key as string, value as T))
   }
 
-  filter(func: kObjectCallbackFunction<T, boolean>): KObject<any> {
-    return KObject.fromEntries(this.entries.filter(([key, value]: any) => func(key, value)) as KArray<[string, T]>)
+  filter(func: kObjectCallbackFunction<T, boolean>): KObject<T> {
+    return KObject.fromEntries(this.entries.filter(([key, value]: Array<string|T>) => func(key as string, value as T)) as KArray<[string, T]>)
   }
 
   /**
@@ -184,15 +184,16 @@ export class KObject<T> {
     return this.reset()
   }
 
-  convertValueAs(type: CustomKClass): KObject<any> {
+  convertValueAs<Type extends CustomKClass>(type: Type): KObject<ConvertedValue<T, Type>> {
+    // TS does not narrow a generic return type per `case`, so every branch is cast
     switch (type) {
       case kArray:
-        return this.map((key, value) => [key, initKArray(value)])
+        return this.map((key, value) => [key, initKArray(value)]) as unknown as KObject<ConvertedValue<T, Type>>
       case kObject:
-        return this.map((key, value) => [key, initObject(value as Record<string, T>)])
+        return this.map((key, value) => [key, initObject(value as Record<string, T>)]) as unknown as KObject<ConvertedValue<T, Type>>
       default:
         log(localize({ id: `Tipe tidak valid: ${type}`, en: `Invalid type: ${type}` }))
-        return this
+        return this as unknown as KObject<ConvertedValue<T, Type>>
     }
   }
 

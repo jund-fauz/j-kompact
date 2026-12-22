@@ -22,13 +22,19 @@ export type Logic = typeof And | typeof Or
  */
 export type TypeOfResult = 'string' | 'number' | 'bigint' | 'boolean' | 'symbol' | 'undefined' | 'object' | 'function'
 
-export type SwitchDimension<T, Dimension extends number> = {
-    1: T[];
-    2: T[][];
-    3: T[][][];
-    4: T[][][][];
-    5: T[][][][][];
-}[Dimension extends keyof 1 | 2 | 3 | 4 | 5 ? Dimension : never]
+/**
+ * `T` wrapped in `Dimension` levels of arrays: `NestedArray<number, 2>` is `number[][]`, `0` gives `T`.
+ * A depth only known at run time (`number`, a negative or a decimal number) gives `T | unknown[]`.
+ * @internal
+ */
+export type NestedArray<T, Dimension extends number, Depth extends unknown[] = []> =
+    number extends Dimension ? T | unknown[]
+    : `${Dimension}` extends `-${string}` | `${string}.${string}` ? T | unknown[]
+    : Depth['length'] extends Dimension ? T
+    : NestedArray<T[], Dimension, [...Depth, unknown]>
 
-export type NestedArray<T, Dimension extends number> =
-    Dimension extends 1 | 2 | 3 | 4 | 5 ? SwitchDimension<T, Dimension> : any[]
+/**
+ * The item type of an array type.
+ * @internal
+ */
+export type ArrayElement<A> = A extends readonly (infer U)[] ? U : never

@@ -5,7 +5,7 @@ import { sameWith } from './Comparison.ts'
 import { isObject, KObject } from './Object.ts'
 import { And, Ascending, Descending, Or } from './Type.ts'
 import { log } from './Dynamic.ts'
-import type { KArrayOptions, CallbackFunction, OrderBy, Logic, TypeOfResult, NestedArray } from './Array.types.ts'
+import type { KArrayOptions, CallbackFunction, OrderBy, Logic, TypeOfResult, NestedArray, ArrayElement } from './Array.types.ts'
 import { isString } from './String.ts'
 
 /**
@@ -29,19 +29,9 @@ export class KArray<T> extends Array<T> {
     batchSize = 50000
     withLog = false
 
-    // 1. Overload for iterables (Array, Set, Map, etc.)
-    static override from<T>(iterable: Iterable<T> | Array<T>): KArray<T>
-
-    // 2. Overload for array-likes (objects with a .length property, e.g. { length: 5 })
-    static override from<T>(arrayLike: ArrayLike<T>): KArray<T>
-
-    // 3. Overload that supports the native map function
-    static override from<T, U>(arrayLike: ArrayLike<T> | Iterable<T>, mapfn: (v: T, k: number) => U, thisArg?: any): KArray<U>
-
-    // 4. Implementation: covers every overload above
-    static override from(arrayLikeOrIterable: any, mapfn?: any, thisArg?: any): KArray<any> {
-        // 'as any' lets the return value pass the strict check of the custom constructor
-        return super.from(arrayLikeOrIterable, mapfn, thisArg) as any
+    static override from<T, U = T>(arrayLikeOrIterable: ArrayLike<T> | Iterable<T>, mapfn?: (value: T, index: number) => U, thisArg?: unknown): KArray<U> {
+        // Array.from builds the result with `this` (KArray), so only the return type needs narrowing
+        return (mapfn ? super.from(arrayLikeOrIterable, mapfn, thisArg) : super.from(arrayLikeOrIterable)) as KArray<U>
     }
 
 
@@ -204,11 +194,7 @@ export class KArray<T> extends Array<T> {
         })
     }
 
-    override lazyFlat(): KArray<T>
-
-    override lazyFlat(): Array<T>
-
-    override lazyFlat(): KArray<T> | Array<T> {
+    override lazyFlat(): KArray<T> {
         if (this.some(isArray)) {
             const flattened = (this.flat(Infinity) as Array<T>).asKArray() as KArray<T>
             this.length = 0
@@ -292,11 +278,11 @@ export class KArray<T> extends Array<T> {
         return this.change(k => (k as Record<string, T>)[key] !== val)
     }
 
-    wrap(dimension = 1): KArray<any> {
-        return KArray.from(wrap(this, dimension))
+    wrap<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<ArrayElement<NestedArray<KArray<T>, Dimension>>> {
+        return KArray.from(wrap(this, dimension) as unknown as Iterable<ArrayElement<NestedArray<KArray<T>, Dimension>>>)
     }
 
-    wrapInside(dimension: number = 1): KArray<any[]> {
+    wrapInside<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<NestedArray<T, Dimension>> {
         return this.map(value => wrap(value, dimension))
     }
 
@@ -321,19 +307,19 @@ export class KArray<T> extends Array<T> {
     /**
      * Extracts column(s) of a 2D array by one-based index.
      */
-    extract(...at: number[] | [{ useWrap?: number; isZeroBasedIndex?: boolean }]): any {
+    extract(...at: number[] | [{ useWrap?: number; isZeroBasedIndex?: boolean }]): undefined | T | KArray<T> {
         const { useWrap = 0, isZeroBasedIndex = false } = getOptions(at),
             /**
-             * @param {KArray} content
-             * @param {number} at
-             * @return {KArray|*}
-             */
+                 * @param {KArray} content
+                 * @param {number} at
+                 * @return {KArray|*}
+                 */
             process = (content: KArray<T>, at: number) => {
                 const result = content.get(at + isZeroBasedIndex)
-                return useWrap ? wrap(result, useWrap).asKArray() : result
+                return useWrap ? initKArray(result).wrap(useWrap) : result
             },
             result = initKArray(at as number[], { flatting: true })
-                .mapCast(at => this.mapCast(content => process(content as KArray<T>, at as number)))
+            .mapCast(at => this.mapCast(content => process(content as KArray<T>, at as number))) as KArray<T>
         return result.length > 1 ? result : result[0]
     }
 
@@ -476,7 +462,7 @@ export function getOptions(array: any[]): Record<string, any> {
  */
 export function wrap<T, Dimension extends number = 1>(value: T, dimension: Dimension = 1 as Dimension): NestedArray<T, Dimension> {
     iterate(() => value = [value] as T, { until: dimension })
-    return value as any
+    return value as NestedArray<T, Dimension>
 }
 
 /**

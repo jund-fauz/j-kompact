@@ -51,17 +51,18 @@ export class KString<T extends string = string> extends String {
   /**
    * Checks whether the text includes the given values, using `And` (default) or `Or` logic.
    */
-  override includes(...searchValues: string[] | { logic?: Logic }[]): boolean
+  override includes(...searchValues: (string | number | (string | number)[])[] | [...(string | number | (string | number)[])[], { logic?: Logic }]): boolean
 
-  override includes(string: string, position?: number): boolean
+  // Only so the override stays compatible with String.prototype.includes: `position` is not used, a number is searched as text
+  override includes(searchString: string, position?: number): boolean
 
-  override includes(...searchValues: any[]) {
+  override includes(...searchValues: (string | number | (string | number)[] | { logic?: Logic } | undefined)[]): boolean {
     const { logic = And } = getOptions(searchValues),
-      process = (searchValue: string) => super.includes(searchValue)
-    searchValues = searchValues.lazyFlat()
+      process = (searchValue: string | number) => super.includes(String(searchValue))
+    const flattenSearchValues = searchValues.lazyFlat() as (string | number)[]
     return logic === And
-      ? searchValues.every(process)
-      : searchValues.some(process)
+      ? flattenSearchValues.every(process)
+      : flattenSearchValues.some(process)
   }
 
   endWith(...searchValues: string[] | [{ logic?: Logic, caseInsensitive?: boolean }]): boolean {
