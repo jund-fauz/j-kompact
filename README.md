@@ -186,11 +186,12 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 
 ### Mapping, filtering and adding
 
-`map()`, `filter()` and `push()` are the **native** methods (since `0.2.0`); `map()` and `filter()` return a new `KArray`.
+`map()`, `flatMap()`, `filter()` and `push()` are the **native** methods (since `0.2.0`); `map()`, `flatMap()` and `filter()` return a new `KArray`.
 
 | Method | Result |
 |---|---|
 | `map(callback)` | The native `map()`, returning a new `KArray` |
+| `flatMap(callback)` | The native `flatMap()`, returning a new `KArray`: the callback `(value, index, array)` returns an item or an array of items, and a returned array is flattened **one level** into the result (an array inside it stays an array): `initKArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. The array is not changed |
 | `mapCast(callback)` | `map()`, but an item that is a plain array is passed to the callback as a `KArray`, so the callback can use the `KArray` methods on it |
 | `filter(predicate)` | The native `filter()`: a **new** `KArray` of the items that pass; the array is not changed |
 | `change(predicate)` | The **in-place** `filter()`: the items for which the callback `(value, index, array)` does not return a truthy value are removed from this array, and the array itself is returned (chainable) |

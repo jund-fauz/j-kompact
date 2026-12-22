@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
   Descending,
   flat,
@@ -89,6 +89,22 @@ describe('KArray', () => {
         const result = initKArray([1, 2]).map(value => value * 2)
         expect(result).toBeInstanceOf(KArray)
         expect([...result]).toEqual([2, 4])
+      })
+    })
+
+    describe('flatMap', () => {
+      it('should return an KArray flattened one level', () => {
+        const result = initKArray([1, 2]).flatMap(value => [value, [value * 10]])
+        expect(result).toBeInstanceOf(KArray)
+        expect([...result]).toEqual([1, [10], 2, [20]])
+        expectTypeOf(result).toEqualTypeOf<KArray<1 | 2 | number[]>>()
+      })
+
+      it('should keep a non-array return value as one item', () => {
+        const result = initKArray([1, 2]).flatMap((value, index, array) => value + index + array.length)
+        expect(result).toBeInstanceOf(KArray)
+        expect([...result]).toEqual([3, 5])
+        expectTypeOf(result).toEqualTypeOf<KArray<number>>()
       })
     })
 

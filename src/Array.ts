@@ -160,8 +160,13 @@ export class KArray<T> extends Array<T> {
         return this
     }
 
-    override map<U>(callbackfn: (value: T, index: number, array: KArray<T>) => U): KArray<U> {
+    override map<U>(callbackfn: CallbackFunction<T, U>): KArray<U> {
         return super.map(callbackfn as (value: T, index: number, array: T[]) => U) as KArray<U>
+    }
+
+    // `U[] | U` in this order: WebStorm's JSDoc engine reads `U | U[]` and `ReadonlyArray<U>` as the whole tuple.
+    override flatMap<U>(callbackfn: CallbackFunction<T, U[] | U>): KArray<U> {
+        return super.flatMap(callbackfn as (value: T, index: number, array: T[]) => U[] | U) as KArray<U>
     }
 
     override filter(predicate: CallbackFunction<T, boolean>): KArray<T> {

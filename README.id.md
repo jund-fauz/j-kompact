@@ -186,11 +186,12 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 
 ### Map, filter, dan menambah item
 
-`map()`, `filter()`, dan `push()` adalah method **bawaan** (sejak `0.2.0`); `map()` dan `filter()` mengembalikan `KArray` baru.
+`map()`, `flatMap()`, `filter()`, dan `push()` adalah method **bawaan** (sejak `0.2.0`); `map()`, `flatMap()`, dan `filter()` mengembalikan `KArray` baru.
 
 | Method | Hasil |
 |---|---|
 | `map(callback)` | `map()` bawaan, mengembalikan `KArray` baru |
+| `flatMap(callback)` | `flatMap()` bawaan, mengembalikan `KArray` baru: callback `(value, index, array)` mengembalikan satu item atau array berisi item, dan array yang dikembalikan diratakan **satu level** ke hasilnya (array di dalamnya tetap array): `initKArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. Array asal tidak berubah |
 | `mapCast(callback)` | `map()`, tapi item yang berupa array biasa dikirim ke callback sebagai `KArray`, jadi callback bisa memakai method `KArray` padanya |
 | `filter(predicate)` | `filter()` bawaan: `KArray` **baru** berisi item yang lolos; array tidak berubah |
 | `change(predicate)` | `filter()` versi **in place**: item yang tidak membuat callback `(value, index, array)` mengembalikan nilai truthy dihapus dari array ini, lalu array itu sendiri dikembalikan (bisa di-chain) |
