@@ -18,7 +18,7 @@ export const monthNames = {
     short: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
     long: ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
   }
-} as const satisfies Record<Language, { short: readonly string[], long: readonly string[] }>
+} as const satisfies Record<Language, { short: readonly ShortMonth[], long: readonly LongMonth[] }>
 
 /** Short month names of the current language (`'JAN'` - `'DES'` by default), see `setLanguage`. */
 export const shortMonths: KArray<ShortMonth> = initKArray([...monthNames.id.short])

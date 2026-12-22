@@ -24,14 +24,26 @@ export type TypeOfResult = 'string' | 'number' | 'bigint' | 'boolean' | 'symbol'
 
 /**
  * `T` wrapped in `Dimension` levels of arrays: `NestedArray<number, 2>` is `number[][]`, `0` gives `T`.
- * A depth only known at run time (`number`, a negative or a decimal number) gives `T | unknown[]`.
+ * A depth only known at run time (`number`, a negative or a decimal number) or above 10 gives `T | unknown[]`.
+ *
+ * Written level by level (not recursively with a tuple counter) so that the JSDoc of the Apps Script build
+ * is understood by WebStorm too: its JSDoc types read neither tuple lengths nor `number extends Dimension`.
+ * `1 extends Dimension` sends `number` (which WebStorm takes for `0`) to `T | unknown[]`.
  * @internal
  */
-export type NestedArray<T, Dimension extends number, Depth extends unknown[] = []> =
-    number extends Dimension ? T | unknown[]
-    : `${Dimension}` extends `-${string}` | `${string}.${string}` ? T | unknown[]
-    : Depth['length'] extends Dimension ? T
-    : NestedArray<T[], Dimension, [...Depth, unknown]>
+export type NestedArray<T, Dimension extends number> =
+    Dimension extends 0 ? 1 extends Dimension ? T | unknown[] : T
+    : Dimension extends 1 ? Array<T>
+    : Dimension extends 2 ? Array<Array<T>>
+    : Dimension extends 3 ? Array<Array<Array<T>>>
+    : Dimension extends 4 ? Array<Array<Array<Array<T>>>>
+    : Dimension extends 5 ? Array<Array<Array<Array<Array<T>>>>>
+    : Dimension extends 6 ? Array<Array<Array<Array<Array<Array<T>>>>>>
+    : Dimension extends 7 ? Array<Array<Array<Array<Array<Array<Array<T>>>>>>>
+    : Dimension extends 8 ? Array<Array<Array<Array<Array<Array<Array<Array<T>>>>>>>>
+    : Dimension extends 9 ? Array<Array<Array<Array<Array<Array<Array<Array<Array<T>>>>>>>>>
+    : Dimension extends 10 ? Array<Array<Array<Array<Array<Array<Array<Array<Array<Array<T>>>>>>>>>>
+    : T | unknown[]
 
 /**
  * The item type of an array type.

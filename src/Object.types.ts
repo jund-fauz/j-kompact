@@ -13,15 +13,25 @@ export type ToKArray<T> = T extends string ? KArray<string> : T extends Iterable
 
 /**
  * The value `initObject(value)` gives.
+ *
+ * The conditional type is outside `KObject<>` and primitives are tested before `object`
+ * so that the JSDoc of the Apps Script build is understood by WebStorm too: it does not resolve a conditional type
+ * inside type arguments, and takes `number extends object` for true.
  * @internal
  */
-export type ToKObject<T> = KObject<T extends readonly (infer U)[] ? U : T extends object ? T[keyof T] : unknown>
+export type ToKObject<T> = T extends readonly (infer U)[] ? KObject<U>
+    : T extends string | number | bigint | boolean | symbol | null | undefined ? KObject<unknown>
+    : T extends object ? KObject<T[keyof T]>
+    : KObject<unknown>
 
 /**
  * The value type after `KObject.convertValueAs(type)`.
+ *
+ * Tests `'KArray'` (the value of `kArray`), not `typeof kArray`, so that the JSDoc of the Apps Script build
+ * is understood by WebStorm too: it does not match `Type extends typeof kArray`.
  * @internal
  */
-export type ConvertedValue<T, Type extends CustomKClass> = Type extends typeof kArray ? ToKArray<T> : ToKObject<T>
+export type ConvertedValue<T, Type extends CustomKClass> = Type extends 'KArray' ? ToKArray<T> : ToKObject<T>
 
 /**
  * A `KArray` that can also be called: `object.keys` and `object.keys()` give the same `KArray`.

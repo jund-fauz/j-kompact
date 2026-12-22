@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { LongMonth, ShortMonth } from '../src/Date.types.ts'
+import type { Language } from '../src/Language.types.ts'
 import {
   getLanguage, initKArray, initDate, initObject, languages, localize, longMonths, monthNames, range,
   reverseBoolean, setLanguage, shortMonths, toKDate, type StringBoolean
@@ -102,5 +104,13 @@ describe('texts', () => {
 
   it('should give the Indonesian texts by default', () => {
     expect(initKArray([1, 2, 3]).readableJoin()).toBe('1, 2, dan 3')
+  })
+})
+
+describe('month name types', () => {
+  // ShortMonth / LongMonth are written out (for WebStorm): they must hold the names of monthNames, no more, no less
+  it('should match the names of monthNames', () => {
+    expectTypeOf<ShortMonth>().toEqualTypeOf<typeof monthNames[Language]['short'][number]>()
+    expectTypeOf<LongMonth>().toEqualTypeOf<typeof monthNames[Language]['long'][number]>()
   })
 })

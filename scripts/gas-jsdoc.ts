@@ -4,8 +4,12 @@
  * - Rest parameters: `@param {...Array<E>} [name]` -> `@param {E} name` (the element type).
  *   Type aliases from `@typedef` in the same file are expanded first (e.g. `CompareParam<number>`).
  * - Optional / default parameters: `[name]` / `[name=1]` -> `name`.
- * - Types: `any` -> `*`, `typeof And` -> `And`, `T extends ... ? ... : ...` -> `T`,
- *   no spaces around `|`, and types written on many lines are put on one line.
+ * - Types: `any` -> `*`, `T extends ... ? ... : ...` -> `T` (not in `@typedef`, where conditional types are kept
+ *   whole, with the type after each `?` in parentheses for WebStorm), no spaces around `|`, and types written on many
+ *   lines are put on one line. `typeof X` is kept (unlike master's `X`): WebStorm reads `X` as another type.
+ * - Generic classes get the `@template` tags ts-to-jsdoc leaves out (read from the TypeScript source), so WebStorm
+ *   knows the `T` of their methods.
+ * - `@type` tags ts-to-jsdoc infers and cuts (`... 5 more ...`, `{ ...; }`) are dropped: they are not valid types.
  * - `@returns` -> `@return`, and the `@static` / `@override` tags and `@default` comments are dropped.
  * - `/** @import ... *\/` comments are dropped.
  */
@@ -38,14 +42,81 @@ function splitTop(type: string, separator: string): string[] {
 }
 
 /**
- * Apps Script style for a type: `*` for any, `X` for `typeof X`, `X` for conditional types on X, no spaces around `|`.
+ * Apps Script style for a type: `*` for any, no spaces around `|`, and, except in a `@typedef`, `X` for conditional
+ * types on X. A `@typedef` keeps conditional types: the regex only reads a flat `X extends Y ? A : B`
+ * (it would break nested conditional types, `infer` or template literal types).
  */
-function simplify(type: string): string {
+function simplify(type: string, typedef = false): string {
+  if (!typedef)
+    type = type.replace(/\b(\w+) extends [^?]+\?[^:]+:\s*[^>,|)]+/g, '$1')
   return type
-    .replace(/\b(\w+) extends [^?]+\?[^:]+:\s*[^>,|)]+/g, '$1')
     .replace(/\bany\b/g, '*')
-    .replace(/\btypeof (\w+)/g, '$1')
     .replace(/\s*\|\s*/g, '|')
+}
+
+/**
+ * Index after the end of the template literal type that starts at `start`.
+ */
+function skipTemplate(type: string, start: number): number {
+  const end = type.indexOf('`', start + 1)
+  return end < 0 ? type.length : end + 1
+}
+
+/**
+ * Whether the whole type is one group in parentheses: `(A)`, not `(A)|(B)`.
+ */
+function isParenthesized(type: string): boolean {
+  if (!type.startsWith('('))
+    return false
+  let depth = 0
+  for (let i = 0; i < type.length; i++) {
+    if (type[i] === '(')
+      depth++
+    else if (type[i] === ')' && --depth === 0)
+      return i === type.length - 1
+  }
+  return false
+}
+
+/**
+ * Puts the type after each ` ? ` of a conditional type in parentheses: WebStorm reads `? U` (a type name after `?`)
+ * as the nullable type `?U` and rejects the whole type (`? (U)` and `? Array<U>` are read as they should).
+ */
+function parenthesizeConditionals(type: string): string {
+  let result = ''
+  for (let i = 0; i < type.length; i++) {
+    if (type[i] === '`') {
+      const end = skipTemplate(type, i)
+      result += type.slice(i, end)
+      i = end - 1
+      continue
+    }
+    if (!type.startsWith(' ? ', i)) {
+      result += type[i]
+      continue
+    }
+    // The type after `?` ends at the ` : ` of this `?` (the `? :` of nested conditional types and brackets are skipped)
+    let depth = 0,
+      pending = 0,
+      end = i + 3
+    for (; end < type.length; end++) {
+      const char = type[end]!
+      if (char === '`')
+        end = skipTemplate(type, end) - 1
+      else if ('<([{'.includes(char))
+        depth++
+      else if ('>)]}'.includes(char) && type[end - 1] !== '=')
+        depth--
+      else if (depth === 0 && type.startsWith(' ? ', end))
+        pending++
+      else if (depth === 0 && type.startsWith(' : ', end) && pending-- === 0)
+        break
+    }
+    const branch = parenthesizeConditionals(type.slice(i + 3, end).trim())
+    result += ` ? ${isParenthesized(branch) ? branch : `(${branch})`}`
+    i = end - 1
+  }
+  return result
 }
 
 /**
@@ -120,14 +191,57 @@ function readTypedefs(code: string): Map<string, Typedef> {
 }
 
 /**
- * Adjusts the JSDoc of a file written by ts-to-jsdoc to the Apps Script style.
+ * The `@template` tags of the generic classes of a TypeScript source, by class name:
+ * `class KString<T extends string = string>` -> `KString: ['@template {string} [T=string]']`.
  */
-export function adjustJsDoc(code: string): string {
-  code = code
+function classTemplates(source: string): Map<string, string[]> {
+  const templates = new Map<string, string[]>()
+  for (const match of source.matchAll(/^(?:export )?(?:abstract )?class (\w+)</gm)) {
+    let depth = 0,
+      end = match.index + match[0].length - 1
+    for (; end < source.length; end++) {
+      if (source[end] === '<')
+        depth++
+      else if (source[end] === '>' && source[end - 1] !== '=' && --depth === 0)
+        break
+    }
+    templates.set(match[1]!, splitTop(source.slice(match.index + match[0].length, end), ',').map(parameter => {
+      const [, name, constraint, fallback] = parameter.match(/^(\w+)(?:\s+extends\s+(.+?))?(?:\s*=\s*(.+))?$/s)!
+      return `@template ${constraint ? `{${simplify(constraint)}} ` : ''}${fallback ? `[${name}=${simplify(fallback)}]` : name}`
+    }))
+  }
+  return templates
+}
+
+/**
+ * Adds the `@template` tags of the generic classes of `source` to their JSDoc (a JSDoc is created if there is none).
+ */
+function addClassTemplates(code: string, source: string): string {
+  for (const [name, templates] of classTemplates(source)) {
+    const tags = templates.map(template => ` * ${template}`).join('\n'),
+      classLine = new RegExp(`^(export )?class ${name}\\b`, 'm'),
+      at = code.search(classLine)
+    if (at < 0)
+      continue
+    const before = code.slice(0, at)
+    code = /\*\/[ \t]*\r?\n$/.test(before)
+      ? `${before.replace(/\r?\n?[ \t]*\*\/[ \t]*\r?\n$/, `\n${tags}\n */\n`)}${code.slice(at)}`
+      : `${before}/**\n${tags}\n */\n${code.slice(at)}`
+  }
+  return code
+}
+
+/**
+ * Adjusts the JSDoc of a file written by ts-to-jsdoc to the Apps Script style.
+ * `source` is the TypeScript the file comes from (for the `@template` tags of its generic classes).
+ */
+export function adjustJsDoc(code: string, source = ''): string {
+  code = addClassTemplates(code, source)
     .replace(/^\/\*\* @import .* \*\/\r?\n/gm, '')
     .replace(/\/\*\*[\s\S]*?\*\//g, joinTypeLines)
   const typedefs = readTypedefs(code)
   return code
+    .replace(/^[ \t]*\*[ \t]*@type \{.*(\.\.\. \d+ more \.\.\.|\{ \.\.\.; \}).*\}[ \t]*\r?\n/gm, '')
     .replace(/^[ \t]*\*[ \t]*@(static|override)[ \t]*\r?\n/gm, '')
     .replace(/^[ \t]*\/\*\* @default .* \*\/[ \t]*\r?\n/gm, '')
     .split('\n')
@@ -176,13 +290,15 @@ function adjustTag(line: string, typedefs: Map<string, Typedef>): string {
       if (!param)
         return line
       const paramType = type.startsWith('...')
-        ? [...new Set(restElement(type.slice(3), typedefs).map(simplify))].join('|')
+        ? [...new Set(restElement(type.slice(3), typedefs).map(type => simplify(type)))].join('|')
         : simplify(type)
       return `${prefix}@param {${paramType}} ${param[1]}${param[2]}`
     }
     case 'returns':
     case 'return':
       return `${prefix}@return {${simplify(type)}}${rest}`
+    case 'typedef':
+      return `${prefix}@typedef {${parenthesizeConditionals(simplify(type, true))}}${rest}`
     default:
       return `${prefix}@${tag} {${simplify(type)}}${rest}`
   }

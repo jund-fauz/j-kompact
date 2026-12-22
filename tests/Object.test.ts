@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { value1, value2, value3 } from './Value'
 import { initObject, isEmpty, isObject, KObject, parse, toJSObject, initKArray, KArray, initString, kArray, kObject, log, setLanguage } from '../src'
 
@@ -281,5 +281,14 @@ describe('KObject (coverage)', () => {
     const object = initObject({ get: value1 })
     expect(typeof object.get).toBe('function')
     expect(object.object.get).toBe(value1)
+  })
+})
+
+describe('ConvertedValue', () => {
+  // ConvertedValue tests the literal 'KArray' (for WebStorm): it must stay the value of kArray
+  it('should test the value of kArray', () => {
+    expectTypeOf<typeof kArray>().toEqualTypeOf<'KArray'>()
+    expectTypeOf(initObject({ a: [1] }).convertValueAs(kArray)).toEqualTypeOf<KObject<KArray<number>>>()
+    expectTypeOf(initObject({ a: [1] }).convertValueAs(kObject)).toEqualTypeOf<KObject<KObject<number>>>()
   })
 })

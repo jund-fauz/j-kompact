@@ -162,14 +162,19 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
 
   // 2. No module syntax, Apps Script JSDoc style
   mkdirSync(scriptDir, { recursive: true })
-  const files = listJs(jsDocDir).filter(file => !skippedFiles.includes(basename(file)))
+  const files = listJs(jsDocDir).filter(file => !skippedFiles.includes(basename(file))),
+    // The TypeScript of each file, by name (ts-to-jsdoc may flatten sub folders), for the `@template` tags of its classes
+    sources = new Map((readdirSync(srcCopyDir, { recursive: true }) as string[])
+      .filter(file => file.endsWith('.ts'))
+      .map(file => [basename(file, '.ts'), join(srcCopyDir, file)]))
   for (const file of files) {
     const original = renamed.reduce((code, { name, placeholder }) => code.replaceAll(placeholder, name), readFileSync(join(jsDocDir, file), 'utf8'))
-    const code = adjustJsDoc(original)
-      .replace(/^import\b[^;]*;[ \t]*\r?\n/gm, '')
-      .replace(/^export \{\};?[ \t]*\r?\n?/gm, '')
-      .replace(/^export (?=(async )?function |class )/gm, '')
-      .replace(/^export (const|let) (\{[^}]*\}|[\w$]+)/gm, (_, kind: string, name: string) => `${keepConst.includes(name) ? 'const' : 'var'} ${name}`)
+    const source = sources.get(basename(file, '.js')),
+      code = adjustJsDoc(original, source ? readFileSync(source, 'utf8') : '')
+        .replace(/^import\b[^;]*;[ \t]*\r?\n/gm, '')
+        .replace(/^export \{\};?[ \t]*\r?\n?/gm, '')
+        .replace(/^export (?=(async )?function |class )/gm, '')
+        .replace(/^export (const|let) (\{[^}]*\}|[\w$]+)/gm, (_, kind: string, name: string) => `${keepConst.includes(name) ? 'const' : 'var'} ${name}`)
     const leftover = code.match(/^\s*(import|export)\b.*$/m)
     if (leftover)
       throw Error(`Module syntax left in ${file}: ${leftover[0]}`)
