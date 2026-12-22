@@ -12,7 +12,7 @@ export type CustomKClass = typeof kObject | typeof kArray
 export type ToKArray<T> = T extends string ? KArray<string> : T extends Iterable<infer U> ? KArray<U> : KArray<T>
 
 /**
- * The value `initObject(value)` gives.
+ * The value `initKObject(value)` gives.
  *
  * The conditional type is outside `KObject<>` and primitives are tested before `object`
  * so that the JSDoc of the Apps Script build is understood by WebStorm too: it does not resolve a conditional type

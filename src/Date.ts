@@ -1,7 +1,7 @@
 import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_ } from './Language.ts'
 import type { Language } from './Language.types.ts'
 import type { ShortMonth, LongMonth, DateObject } from './Date.types.ts'
-import { initString, type KString } from './String.ts'
+import { initKString, type KString } from './String.ts'
 import { initKArray, type KArray } from './Array.ts'
 import { isObject } from './Object.ts'
 import { between } from './Comparison.ts'
@@ -77,7 +77,7 @@ function monthPosition_(month: string, upperCase: boolean = true): number {
 /**
  * A `Date` subclass with easier getters/setters (one-based month, Indonesian month
  * names), chainable methods, and a timezone-aware `format`.
- * Create an instance with `initDate`.
+ * Create an instance with `initKDate`.
  */
 export class KDate extends Date {
   constructor(...values: number[] | [string | Date | KDate | DateObject]) {
@@ -115,11 +115,11 @@ export class KDate extends Date {
   }
 
   get shortMonth(): KString {
-    return initString(shortMonths.get(this.month))
+    return initKString(shortMonths.get(this.month))
   }
 
   get longMonth(): KString {
-    return initString(longMonths.get(this.month))
+    return initKString(longMonths.get(this.month))
   }
 
   get year(): number {
@@ -192,7 +192,7 @@ export class KDate extends Date {
    */
   diffMonthWith(another: KDate | Date): number {
     if (!(another instanceof KDate))
-      another = initDate(another)
+      another = initKDate(another)
     const anotherDate = another as KDate
     let diff = ((anotherDate.year - this.year) * 12) + anotherDate.month - this.month
     if (anotherDate.date < this.date) diff--
@@ -224,12 +224,12 @@ export class KDate extends Date {
  *
  * @example
  * ```ts
- * initDate({ year: 2026, month: 'JULI', date: 1 })
- * initDate(2026, 7, 1)
- * initDate(2026, 'JUL', 1)
+ * initKDate({ year: 2026, month: 'JULI', date: 1 })
+ * initKDate(2026, 7, 1)
+ * initKDate(2026, 'JUL', 1)
  * ```
  */
-export function initDate(...value: number[] | [number, number | string, ...number[]] | [string | Date | KDate | DateObject]): KDate {
+export function initKDate(...value: number[] | [number, number | string, ...number[]] | [string | Date | KDate | DateObject]): KDate {
   switch (true) {
     case isObject(value[0]):
       const today = new KDate()

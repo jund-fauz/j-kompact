@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
-import { type DateObject, initDate, initString, isDate, KDate, Monthly } from '../src'
+import { type DateObject, initKDate, initKString, isDate, KDate, Monthly } from '../src'
 import { value2 } from './Value.ts'
 
 describe('KDate', () => {
   let mockKDate: KDate
   beforeEach(() => {
-    mockKDate = initDate('1 Jul 2026')
+    mockKDate = initKDate('1 Jul 2026')
   })
 
   describe('setter', () => {
@@ -41,7 +41,7 @@ describe('KDate', () => {
 
   describe('getter', () => {
     it('should return each part of the date', () => {
-      const date = initDate(2026, 7, 1, 13, 45, 30, 250)
+      const date = initKDate(2026, 7, 1, 13, 45, 30, 250)
       expect(date.miliseconds).toBe(250)
       expect(date.seconds).toBe(30)
       expect(date.minutes).toBe(45)
@@ -57,7 +57,7 @@ describe('KDate', () => {
       [[2026, 4, 10], 30],
       [[2026, 12, 10], 31]
     ])('should return the last date of the month %o', ([param, expected]) => {
-      expect(initDate(...(param as number[])).lastDate).toBe(expected)
+      expect(initKDate(...(param as number[])).lastDate).toBe(expected)
     })
   })
 
@@ -69,7 +69,7 @@ describe('KDate', () => {
     })
 
     it('should keep the other parts of the time if not given', () => {
-      const date = initDate(2026, 7, 1, 5, 6, 7)
+      const date = initKDate(2026, 7, 1, 5, 6, 7)
       date.setHours(9)
       expect([date.hours, date.minutes, date.seconds]).toEqual([9, 6, 7])
     })
@@ -77,7 +77,7 @@ describe('KDate', () => {
 
   describe('nextMonth', () => {
     it('should move to the next year from December', () => {
-      const nextMonth = initDate(2026, 12, 15).nextMonth()
+      const nextMonth = initKDate(2026, 12, 15).nextMonth()
       expect([nextMonth.year, nextMonth.month, nextMonth.date]).toEqual([2027, 1, 1])
     })
 
@@ -98,7 +98,7 @@ describe('KDate', () => {
 
   describe('lastMonth', () => {
     it('should move to the previous year from January', () => {
-      const lastMonth = initDate(2026, 1, 15).lastMonth()
+      const lastMonth = initKDate(2026, 1, 15).lastMonth()
       expect([lastMonth.year, lastMonth.month, lastMonth.date]).toEqual([2025, 12, 1])
     })
 
@@ -144,7 +144,7 @@ describe('KDate', () => {
   })
 })
 
-describe('initDate', () => {
+describe('initKDate', () => {
   it.for([
     [2026, 7, 1],
     [2026, '7', 1],
@@ -152,13 +152,13 @@ describe('initDate', () => {
     [2026, 'juli', 1],
     ['1 Jul 2026'],
     [new Date(2026, 6, 1)],
-    [initDate(2026, 7, 1)],
+    [initKDate(2026, 7, 1)],
     [{ year: 2026, month: 'JUL', date: 1 }],
     [{ year: 2026, month: 'jul' as DateObject['month'], date: 1 }],
     [{ year: 2026, month: 'JULI', date: 1 }],
     [{ year: 2026, month: 7, date: 1 }]
   ])('should return an instance of KDate and give correct value', (param) => {
-    const date = initDate(...(param as [number, number | string, ...number[]] | [string | Date | KDate | DateObject]))
+    const date = initKDate(...(param as [number, number | string, ...number[]] | [string | Date | KDate | DateObject]))
     expect(date).toBeInstanceOf(KDate)
     expect(date.year).toBe(2026)
     expect(date.month).toBe(7)
@@ -169,14 +169,14 @@ describe('initDate', () => {
   })
 
   it('should return the current date if no parameter is given', () => {
-    const date = initDate()
+    const date = initKDate()
     expect(date).toBeInstanceOf(KDate)
     expect(Math.abs(date.getTime() - Date.now())).toBeLessThan(1000)
   })
 
   it('should fill the missing parts of DateObject with today', () => {
     const today = new Date(),
-      date = initDate({ month: 2, date: 10 })
+      date = initKDate({ month: 2, date: 10 })
     expect([date.year, date.month, date.date]).toEqual([today.getFullYear(), 2, 10])
   })
 })
@@ -197,11 +197,11 @@ describe('KDate (migrated)', () => {
     ['15 Jan 2026', '14 Apr 2026', 2],
     ['1 Nov 2025', '1 Feb 2026', 3]
   ])('should count the full months from %s until %s', ([from, until, expected]) => {
-    expect(initDate(from as string).diffMonthWith(new Date(until as string))).toBe(expected)
+    expect(initKDate(from as string).diffMonthWith(new Date(until as string))).toBe(expected)
   })
 
   it('should create monthly dates until the given date (inclusive)', () => {
-    const dates = initDate('15 Nov 2025').createDatesUntil(initDate('1 Feb 2026'), Monthly)
+    const dates = initKDate('15 Nov 2025').createDatesUntil(initKDate('1 Feb 2026'), Monthly)
     expect([...dates.map(date => `${date.month}-${date.year}`)]).toEqual(['11-2025', '12-2025', '1-2026', '2-2026'])
     expect(dates.every(date => date.date === 1)).toBe(true)
   })
@@ -223,12 +223,12 @@ describe('isDate (year range)', () => {
 
 describe('KString.formatDate', () => {
   it('should parse the text as a date and format it', () => {
-    expect(initString('1 Jul 2026').formatDate('dd MM yyyy')).toBe('01 07 2026')
+    expect(initKString('1 Jul 2026').formatDate('dd MM yyyy')).toBe('01 07 2026')
   })
 })
 
 describe('KDate.diffMonthWith (KDate argument)', () => {
   it('should use an KDate argument as it is', () => {
-    expect(initDate('1 Jan 2026').diffMonthWith(initDate('1 Mar 2026'))).toBe(2)
+    expect(initKDate('1 Jan 2026').diffMonthWith(initKDate('1 Mar 2026'))).toBe(2)
   })
 })

@@ -1,5 +1,5 @@
-import { initObject, log } from './src'
+import { initKObject, log } from './src'
 
-const objectTest = initObject()
+const objectTest = initKObject()
 objectTest.set({ test: ['a', 'b', 'c'] })
 log(objectTest.object)

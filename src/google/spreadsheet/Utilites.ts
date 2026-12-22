@@ -1,12 +1,12 @@
 import { localize } from '../../Language.ts'
-import { initDate, isDate, type KDate } from '../../Date.ts'
+import { initKDate, isDate, type KDate } from '../../Date.ts'
 import { between } from '../../Comparison.ts'
 
 /**
  * Converts a spreadsheet date serial number into an `KDate`.
  */
 export function toKDate(value: number): KDate {
-  const date = initDate(Math.round((value - 25569) * 86400000))
+  const date = initKDate(Math.round((value - 25569) * 86400000))
   if (!isDate(date)) throw Error(localize({ id: `${value} bukanlah angka tanggal yang valid`, en: `${value} is not a valid spreadsheet date number` }))
   return date
 }

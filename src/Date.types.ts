@@ -13,6 +13,6 @@ export type LongMonth = 'JANUARI' | 'JANUARY' | 'FEBRUARI' | 'FEBRUARY' | 'MARET
     | 'JUNI' | 'JUNE' | 'JULI' | 'JULY' | 'AGUSTUS' | 'AUGUST' | 'SEPTEMBER' | 'OKTOBER' | 'OCTOBER' | 'NOVEMBER' | 'DESEMBER' | 'DECEMBER'
 
 /**
- * Date object for `initDate`. Missing parts are filled from today.
+ * Date object for `initKDate`. Missing parts are filled from today.
  */
 export type DateObject = { year?: number, month?: number | LongMonth | ShortMonth, date?: number }

@@ -1,5 +1,5 @@
 import { isArray } from "./Array.ts";
-import { initObject, isObject, KObject } from "./Object.ts";
+import { initKObject, isObject, KObject } from "./Object.ts";
 import { isString } from "./String.ts";
 
 /**
@@ -10,7 +10,7 @@ export function trim<T>(value: T, options: { useJsObject?: boolean } = {}): T {
   const { useJsObject = false } = options
   if (isArray(value)) return value.map(val => trim(val, options)) as T
   if (isObject(value)) {
-    const result = initObject((value instanceof KObject ? value.object : value) as Record<string, T>).map((key: string, value: any) => [key, trim(value, options)])
+    const result = initKObject((value instanceof KObject ? value.object : value) as Record<string, T>).map((key: string, value: any) => [key, trim(value, options)])
     if (useJsObject) return result.object as T
     return result as T
   }

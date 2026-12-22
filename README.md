@@ -41,10 +41,10 @@ months[new Date(date.getFullYear(), date.getMonth() + 1, 1).getMonth()] // 'AGUS
 After, with j-kompact:
 
 ```js
-import { initKArray, initDate } from '@jund-fauz/j-kompact'
+import { initKArray, initKDate } from '@jund-fauz/j-kompact'
 
 initKArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
-initDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (the month is one-based)
+initKDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (the month is one-based)
 ```
 
 Indexes are one-based like a spreadsheet (`get(1)` is the first item, `extract(1)` the first column), and `log`, `wait` and `format` use `Logger`, `Utilities.sleep` and `Utilities.formatDate` in Apps Script and `console`, `Atomics.wait` and `dayjs` elsewhere.
@@ -258,12 +258,12 @@ In TypeScript code, prefer `initKArray(array)`, which is fully typed.
 
 ## KObject
 
-`initObject()` creates a `KObject`. The plain object is in `object`, and every key is also a property:
+`initKObject()` creates a `KObject`. The plain object is in `object`, and every key is also a property:
 
 ```ts
-import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
+import { initKObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
 
-const user = initObject({ name: 'Jundi', city: 'Bandung' })
+const user = initKObject({ name: 'Jundi', city: 'Bandung' })
 
 user.name                       // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
@@ -298,7 +298,7 @@ A key becomes a property (`user.name`) only when the `KObject` has no member wit
 | `mapToArray((key, value) => …)` | A `KArray` of whatever the callback returns, one item per entry |
 | `filter((key, value) => …)` | A new `KObject` of the entries for which the callback returns a truthy value |
 | `reverse()` | A new `KObject` with keys and values swapped: `{ a: 1 }` → `{ 1: 'a' }`. The values become string keys; when two keys have the same value, the last one wins |
-| `convertValueAs(type)` | A new `KObject` with every value converted: `kArray` → `initKArray(value)` (a string is split by `', '`), `kObject` → `initObject(value)`. Another `type` logs `Tipe tidak valid: …` (`Invalid type: …`) and returns this `KObject` unchanged |
+| `convertValueAs(type)` | A new `KObject` with every value converted: `kArray` → `initKArray(value)` (a string is split by `', '`), `kObject` → `initKObject(value)`. Another `type` logs `Tipe tidak valid: …` (`Invalid type: …`) and returns this `KObject` unchanged |
 | `reset()` | Clears the cache of `keys`, `values` and `entries`, then returns the `KObject` |
 | `toJSON()` | A **copy** of `object` (changing it does not change the `KObject`). `JSON.stringify` calls it, so `JSON.stringify(user)` gives `'{"name":"Jundi","city":"Bandung"}'`, without the `KObject` fields (`entriesVersion`, ...). A `KObject` inside another object or array is written the same way |
 | `KObject.fromEntries(entries)` | A `KObject` of `[key, value]` entries |
@@ -306,7 +306,7 @@ A key becomes a property (`user.name`) only when the `KObject` has no member wit
 
 | Function | Result |
 |---|---|
-| `initObject(object = {})` | A new `KObject` of a plain object (not copied: `object` is that same object) |
+| `initKObject(object = {})` | A new `KObject` of a plain object (not copied: `object` is that same object) |
 | `isObject(...values)` | `true` when every value is a plain object (made with `{}` / `Object`) or a `KObject`. Arrays, `null`, `Date`s and instances of other classes give `false`. No value gives `true` |
 | `isEmpty(object)` | Whether a plain object has no own key. A `KObject` is never empty: use `isEmpty(k.object)` |
 | `parse(value)` | An object from a JSON string (`JSON.parse`, throws for invalid JSON), from an array whose items are all arrays (`[key, value]` entries, `Object.fromEntries`), or from an array of objects (merged from first to last). An empty array gives `{}` |
@@ -314,17 +314,17 @@ A key becomes a property (`user.name`) only when the `KObject` has no member wit
 
 ## KString
 
-`initString()` creates a `KString`, which extends `String`, so the native string methods still work (they return plain strings). `JSON.stringify()` writes a `KString` as a string:
+`initKString()` creates a `KString`, which extends `String`, so the native string methods still work (they return plain strings). `JSON.stringify()` writes a `KString` as a string:
 
 ```ts
-import { initString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
+import { initKString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
 
-initString('nama lengkap').toCamelCase()              // 'namaLengkap'
-initString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
-initString('hELLO').capitalize()                      // 'Hello'
-initString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
-initString('never say never').includes('say', 'xyz', { logic: Or })   // true
-initString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
+initKString('nama lengkap').toCamelCase()              // 'namaLengkap'
+initKString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
+initKString('hELLO').capitalize()                      // 'Hello'
+initKString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
+initKString('never say never').includes('say', 'xyz', { logic: Or })   // true
+initKString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
 formatNumber(7)                                       // '07'
 sentence('nama', ['lengkap', 'user'])                 // 'nama lengkap user'
 toString({ a: 1 })                                    // '{"a":1}'
@@ -337,27 +337,27 @@ toString({ a: 1 })                                    // '{"a":1}'
 | `capitalize()` | A new `KString` with the first character upper case and the rest lower case: `'hELLO'` → `'Hello'`. An empty text gives `''` |
 | `includes(...values)` | Whether the text contains the values (case-sensitive), given one by one or in arrays. Option `logic` (default `And`): `And` = contains **every** value, `Or` = contains **at least one**. Unlike the native `includes(text, position)` there is no `position`: a number is another value to look for |
 | `endWith(...values)` | Whether the text ends with the values, given one by one or in arrays. Options: `logic` (default `And`: ends with **every** value, which is only `true` when the values are suffixes of each other, so use `Or` for "ends with one of them"); `caseInsensitive` (default `false`; `true` compares in lower case) |
-| `formatNumber(digitCount = 2)` | The text padded on the left with `'0'` up to `digitCount` characters (`padStart`); a longer text is unchanged: `initString('7').formatNumber(3)` → `'007'`. A minus sign counts as a character (`'-5'` with 3 → `'0-5'`) |
+| `formatNumber(digitCount = 2)` | The text padded on the left with `'0'` up to `digitCount` characters (`padStart`); a longer text is unchanged: `initKString('7').formatNumber(3)` → `'007'`. A minus sign counts as a character (`'-5'` with 3 → `'0-5'`) |
 | `formatDate(format, timezone = 'Asia/Jakarta')` | Reads the text with `new Date(text)` and formats it like [`KDate.format()`](#kdate). An unreadable text gives `'Invalid Date'` outside Apps Script and throws in Apps Script |
 
 | Function | Result |
 |---|---|
-| `initString(value)` | A new `KString` of `String(value)` |
+| `initKString(value)` | A new `KString` of `String(value)` |
 | `isString(value)` | Whether the value is a primitive string, a `String` object or a `KString` |
 | `toString(value)` | `JSON.stringify(value)`, with all of its rules: a string gets quotes (`'x'` → `'"x"'`); a number or a boolean becomes its text; `NaN` and `Infinity` become `null`; a `Date` becomes its ISO string in quotes; a `KString` becomes a string and a `KArray` an array; `undefined`, a function and a symbol give **`undefined`** (not a string), become `null` inside an array and are skipped inside an object; a `Map` / `Set` gives `'{}'`; a `KObject` gives its plain `object` (through `toJSON()`); a `BigInt` or a circular object throws |
-| `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
+| `formatNumber(number, digitCount = 2)` | `initKString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
 | `sentence(...words)` | The words, and arrays of words (flattened to every level), joined with one space: `sentence('a', ['b', ['c']])` → `'a b c'`. Empty strings are kept, so they give double or trailing spaces |
 
 ## KDate
 
-`initDate()` creates a `KDate`, which extends `Date`. The month is **one-based** and can be a name:
+`initKDate()` creates a `KDate`, which extends `Date`. The month is **one-based** and can be a name:
 
 ```ts
-import { initDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
+import { initKDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
 
-const date = initDate({ year: 2026, month: 'JULI', date: 1 }) // also 'JUL' or 7
-initDate(2026, 7, 1)      // 1 July 2026
-initDate(2026, 'JUL', 1)  // 1 July 2026
+const date = initKDate({ year: 2026, month: 'JULI', date: 1 }) // also 'JUL' or 7
+initKDate(2026, 7, 1)      // 1 July 2026
+initKDate(2026, 'JUL', 1)  // 1 July 2026
 
 date.month       // 7
 date.longMonth   // 'JULI'
@@ -369,19 +369,19 @@ date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // chainable
 date.format('dd MMMM yyyy HH:mm')                      // timezone defaults to 'Asia/Jakarta'
 date.format('yyyy-MM-dd', 'UTC')
 
-initDate(2026, 10, 1).diffMonthWith(initDate(2026, 7, 1)) // -3
+initKDate(2026, 10, 1).diffMonthWith(initKDate(2026, 7, 1)) // -3
 shortMonths.get(1)           // 'JAN'
 longMonths.position('JULI')  // 7
 isDate('1 Jul 2026')         // true
 ```
 
-`initDate(...value)` takes:
+`initKDate(...value)` takes:
 
 | Input | Result |
 |---|---|
 | No argument | Now |
 | `year, month, date?, hours?, …` | Like `new Date(...)`, but the month is **one-based** and can be a number, a numeric string (`'7'`) or a month name (short when it has 3 letters, long otherwise; any letter case; in [any language](#language)). A missing day is `1`. A name that is not a month gives month `0`, which is December of the year before |
-| One number | A **timestamp** in milliseconds, like `new Date(number)`: `initDate(2026)` is in 1970, not the year 2026 |
+| One number | A **timestamp** in milliseconds, like `new Date(number)`: `initKDate(2026)` is in 1970, not the year 2026 |
 | A date string | `new Date(string)` |
 | A `Date` / `KDate` | A new `KDate` of the same time |
 | `{ year, month, date }` | Missing parts are taken from today; `month` is one-based and can be a name. A day past the end of the month rolls over (`{ year: 2026, month: 2, date: 31 }` → 3 March) |
@@ -397,12 +397,12 @@ isDate('1 Jul 2026')         // true
 | `setHours(hours, min?, sec?, ms?)` | The native `setHours()` with the parts given, returning the `KDate` |
 | `lastMonth()` / `nextMonth()` | A **new** `KDate` on the 1st of the previous / next month, at the same time of day; this date is not changed |
 | `format(format, timezone = 'Asia/Jakarta')` | The date as text. In Apps Script with `Utilities.formatDate()` and its [`SimpleDateFormat` patterns](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html); elsewhere with `dayjs`, after every `y` is replaced with `Y` and every `d` with `D`. So `dd MMMM yyyy` works in both, but patterns such as `EEEE` only work in Apps Script, and outside it month names are in English |
-| `diffMonthWith(another)` | The number of **full** months from this date to `another` (a `Date` or a `KDate`), negative when `another` is earlier; one month less when the day of `another` is lower: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `diffMonthWith(another)` | The number of **full** months from this date to `another` (a `Date` or a `KDate`), negative when `another` is earlier; one month less when the day of `another` is lower: `initKDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
 | `createDatesUntil(until, type = Monthly)` | Sets **this** date to the 1st of its month, then returns a `KArray` of this same `KDate` and a new `KDate` on the 1st of every following month, until the month of `until`, included. An `until` before this month gives an empty `KArray`. `Monthly` is the only `type` |
 
 | Function | Result |
 |---|---|
-| `initDate(...value)` | A new `KDate` (see above) |
+| `initKDate(...value)` | A new `KDate` (see above) |
 | `isDate(value)` | For a `Date`: whether it is a valid date (any year). For a string: `false` when it looks like a code such as `'INV-12'` (letters, then `-` or `_`, then digits), otherwise whether `new Date(value)` is valid **and** its year is between 1999 and 2099, **both excluded** (2000 – 2098). Any other value gives `false` |
 | `shortMonths` / `longMonths` | `KArray` of the month names of the current language (see [Language](#language)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` by default |
 
@@ -429,7 +429,7 @@ setLanguage('auto')                             // the language of the user, or 
 | `monthNames` | The short and long month names of every language |
 
 - `shortMonths` / `longMonths` keep the same arrays: their content changes, so every reference to them sees the new names.
-- Month names of every language are read (`initDate(2026, 'AUG', 1)` works in Indonesian too). The current language is tried first.
+- Month names of every language are read (`initKDate(2026, 'AUG', 1)` works in Indonesian too). The current language is tried first.
 - In Google Apps Script the language goes back to `'id'` at every execution: call `setLanguage` at the start of it.
 - Keep `'id'` when month names are used as names of sheets or files: with `'auto'` a user with another locale gets other names.
 
@@ -596,7 +596,7 @@ function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
   const names = K.initKArray(values).extract(1)  // first column
   K.log(names.readableJoin())
-  K.log(K.initDate().format('dd MMMM yyyy'))    // uses Utilities.formatDate
+  K.log(K.initKDate().format('dd MMMM yyyy'))    // uses Utilities.formatDate
 }
 ```
 

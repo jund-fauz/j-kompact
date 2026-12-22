@@ -1,6 +1,6 @@
 import { localize } from './Language.ts'
 import { getOptions, initKArray, isAllArray, isArray, type KArray } from './Array.ts'
-import { initString, KString } from './String.ts'
+import { initKString, KString } from './String.ts'
 import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
 
@@ -49,7 +49,7 @@ function isMember_(key: string): boolean {
 
 /**
  * A wrapper around a plain object with array-like helpers (`map`, `filter`, `forEach`, ...)
- * and multi-key access. Keys are also exposed as properties. Create an instance with `initObject`.
+ * and multi-key access. Keys are also exposed as properties. Create an instance with `initKObject`.
  */
 export class KObject<T> {
   [key: string]: any
@@ -144,7 +144,7 @@ export class KObject<T> {
       result = kArrayValues.map(value => {
         let result: KString | string | undefined = this.reverse()[value as string]
         if (typeof result === 'string')
-          result = initString(result)
+          result = initKString(result)
         return result
       })
     return result.length > 1 ? result : result[0]
@@ -176,7 +176,7 @@ export class KObject<T> {
 
   set(keys: string | string[] | Record<string, T> | KArray<string> | KObject<T>, values: T | T[] | KArray<T> | null = null): this {
     if (isObject(keys))
-      initObject(keys as Record<string, T>).forEach((key, value) => this.object[key] = this[key] = value)
+      initKObject(keys as Record<string, T>).forEach((key, value) => this.object[key] = this[key] = value)
     else {
       const [keysWrapped, valuesWrapped] = [initKArray(keys), initKArray(values)]
       keysWrapped.iterate((data, no) => this.object[data as string] = this[data as string] = valuesWrapped[no] as T)
@@ -190,7 +190,7 @@ export class KObject<T> {
       case kArray:
         return this.map((key, value) => [key, initKArray(value)]) as unknown as KObject<ConvertedValue<T, Type>>
       case kObject:
-        return this.map((key, value) => [key, initObject(value as Record<string, T>)]) as unknown as KObject<ConvertedValue<T, Type>>
+        return this.map((key, value) => [key, initKObject(value as Record<string, T>)]) as unknown as KObject<ConvertedValue<T, Type>>
       default:
         log(localize({ id: `Tipe tidak valid: ${type}`, en: `Invalid type: ${type}` }))
         return this as unknown as KObject<ConvertedValue<T, Type>>
@@ -239,10 +239,10 @@ export class KObject<T> {
  *
  * @example
  * ```ts
- * initObject({ name: 'Jundi' }).get('name') // 'Jundi'
+ * initKObject({ name: 'Jundi' }).get('name') // 'Jundi'
  * ```
  */
-export function initObject<T>(object: Record<string, T> = {}): KObject<T> {
+export function initKObject<T>(object: Record<string, T> = {}): KObject<T> {
   return new KObject(object) as KObject<T>
 }
 

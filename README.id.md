@@ -41,10 +41,10 @@ months[new Date(date.getFullYear(), date.getMonth() + 1, 1).getMonth()] // 'AGUS
 Sesudahnya, dengan j-kompact:
 
 ```js
-import { initKArray, initDate } from '@jund-fauz/j-kompact'
+import { initKArray, initKDate } from '@jund-fauz/j-kompact'
 
 initKArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
-initDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (bulan mulai dari 1)
+initKDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (bulan mulai dari 1)
 ```
 
 Indeks mulai dari 1 seperti spreadsheet (`get(1)` adalah item pertama, `extract(1)` kolom pertama), dan `log`, `wait`, serta `format` memakai `Logger`, `Utilities.sleep`, dan `Utilities.formatDate` di Apps Script, serta `console`, `Atomics.wait`, dan `dayjs` di luar itu.
@@ -258,12 +258,12 @@ Di kode TypeScript, lebih baik pakai `initKArray(array)` yang tipenya lengkap.
 
 ## KObject
 
-`initObject()` membuat `KObject`. Object biasanya ada di `object`, dan setiap key juga jadi properti:
+`initKObject()` membuat `KObject`. Object biasanya ada di `object`, dan setiap key juga jadi properti:
 
 ```ts
-import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
+import { initKObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
 
-const user = initObject({ name: 'Jundi', city: 'Bandung' })
+const user = initKObject({ name: 'Jundi', city: 'Bandung' })
 
 user.name                       // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
@@ -298,7 +298,7 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 | `mapToArray((key, value) => …)` | `KArray` berisi apa pun yang dikembalikan callback, satu item per entry |
 | `filter((key, value) => …)` | `KObject` baru berisi entry yang membuat callback mengembalikan nilai truthy |
 | `reverse()` | `KObject` baru dengan key dan nilai ditukar: `{ a: 1 }` → `{ 1: 'a' }`. Nilai jadi key berupa string; kalau dua key punya nilai yang sama, yang terakhir menang |
-| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initKArray(value)` (string dipecah dengan `', '`), `kObject` → `initObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
+| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initKArray(value)` (string dipecah dengan `', '`), `kObject` → `initKObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
 | `reset()` | Mengosongkan cache `keys`, `values`, dan `entries`, lalu mengembalikan `KObject` |
 | `toJSON()` | **Salinan** `object` (mengubahnya tidak mengubah `KObject`). `JSON.stringify` memanggilnya, jadi `JSON.stringify(user)` menghasilkan `'{"name":"Jundi","city":"Bandung"}'`, tanpa field `KObject` (`entriesVersion`, dst.). `KObject` di dalam object atau array lain ditulis dengan cara yang sama |
 | `KObject.fromEntries(entries)` | `KObject` dari entry `[key, value]` |
@@ -306,7 +306,7 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 
 | Fungsi | Hasil |
 |---|---|
-| `initObject(object = {})` | `KObject` baru dari object biasa (tidak disalin: `object` adalah object yang sama) |
+| `initKObject(object = {})` | `KObject` baru dari object biasa (tidak disalin: `object` adalah object yang sama) |
 | `isObject(...values)` | `true` kalau semua nilai adalah object biasa (dibuat dengan `{}` / `Object`) atau `KObject`. Array, `null`, `Date`, dan instance class lain menghasilkan `false`. Tanpa nilai menghasilkan `true` |
 | `isEmpty(object)` | Apakah object biasa tidak punya key sendiri. `KObject` tidak pernah kosong: pakai `isEmpty(k.object)` |
 | `parse(value)` | Object dari string JSON (`JSON.parse`, error kalau JSON-nya tidak valid), dari array yang semua item-nya array (entry `[key, value]`, `Object.fromEntries`), atau dari array berisi object (digabung dari pertama sampai terakhir). Array kosong menghasilkan `{}` |
@@ -314,17 +314,17 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 
 ## KString
 
-`initString()` membuat `KString`, turunan `String`, jadi method string bawaan tetap bisa dipakai (hasilnya string biasa). `JSON.stringify()` menulis `KString` sebagai string:
+`initKString()` membuat `KString`, turunan `String`, jadi method string bawaan tetap bisa dipakai (hasilnya string biasa). `JSON.stringify()` menulis `KString` sebagai string:
 
 ```ts
-import { initString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
+import { initKString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
 
-initString('nama lengkap').toCamelCase()              // 'namaLengkap'
-initString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
-initString('hELLO').capitalize()                      // 'Hello'
-initString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
-initString('never say never').includes('say', 'xyz', { logic: Or })   // true
-initString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
+initKString('nama lengkap').toCamelCase()              // 'namaLengkap'
+initKString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
+initKString('hELLO').capitalize()                      // 'Hello'
+initKString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
+initKString('never say never').includes('say', 'xyz', { logic: Or })   // true
+initKString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
 formatNumber(7)                                       // '07'
 sentence('nama', ['lengkap', 'user'])                 // 'nama lengkap user'
 toString({ a: 1 })                                    // '{"a":1}'
@@ -337,27 +337,27 @@ toString({ a: 1 })                                    // '{"a":1}'
 | `capitalize()` | `KString` baru dengan karakter pertama huruf besar dan sisanya huruf kecil: `'hELLO'` → `'Hello'`. Teks kosong menghasilkan `''` |
 | `includes(...values)` | Apakah teks mengandung nilai-nilai itu (huruf besar/kecil dibedakan), dikirim satu per satu atau dalam array. Opsi `logic` (default `And`): `And` = mengandung **semua** nilai, `Or` = mengandung **minimal satu**. Beda dengan `includes(text, position)` bawaan, tidak ada `position`: angka dianggap nilai lain yang dicari |
 | `endWith(...values)` | Apakah teks diakhiri nilai-nilai itu, dikirim satu per satu atau dalam array. Opsi: `logic` (default `And`: diakhiri **semua** nilai, yang hanya `true` kalau nilai-nilai itu akhiran satu sama lain, jadi pakai `Or` untuk "diakhiri salah satunya"); `caseInsensitive` (default `false`; `true` membandingkan dalam huruf kecil) |
-| `formatNumber(digitCount = 2)` | Teks diberi `'0'` di kiri sampai `digitCount` karakter (`padStart`); teks yang lebih panjang tidak berubah: `initString('7').formatNumber(3)` → `'007'`. Tanda minus dihitung sebagai karakter (`'-5'` dengan 3 → `'0-5'`) |
+| `formatNumber(digitCount = 2)` | Teks diberi `'0'` di kiri sampai `digitCount` karakter (`padStart`); teks yang lebih panjang tidak berubah: `initKString('7').formatNumber(3)` → `'007'`. Tanda minus dihitung sebagai karakter (`'-5'` dengan 3 → `'0-5'`) |
 | `formatDate(format, timezone = 'Asia/Jakarta')` | Membaca teks dengan `new Date(text)` lalu memformatnya seperti [`KDate.format()`](#kdate). Teks yang tidak terbaca menghasilkan `'Invalid Date'` di luar Apps Script dan error di Apps Script |
 
 | Fungsi | Hasil |
 |---|---|
-| `initString(value)` | `KString` baru dari `String(value)` |
+| `initKString(value)` | `KString` baru dari `String(value)` |
 | `isString(value)` | Apakah nilai berupa string primitif, object `String`, atau `KString` |
 | `toString(value)` | `JSON.stringify(value)`, dengan semua aturannya: string diberi tanda kutip (`'x'` → `'"x"'`); angka dan boolean jadi teksnya; `NaN` dan `Infinity` jadi `null`; `Date` jadi string ISO dalam tanda kutip; `KString` jadi string dan `KArray` jadi array; `undefined`, fungsi, dan symbol menghasilkan **`undefined`** (bukan string), jadi `null` di dalam array, dan dilewati di dalam object; `Map` / `Set` menghasilkan `'{}'`; `KObject` menghasilkan `object`-nya (lewat `toJSON()`); `BigInt` atau object melingkar menghasilkan error |
-| `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
+| `formatNumber(number, digitCount = 2)` | `initKString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
 | `sentence(...words)` | Kata-kata, dan array kata (diratakan sampai semua tingkat), digabung dengan satu spasi: `sentence('a', ['b', ['c']])` → `'a b c'`. String kosong tetap ikut, jadi menghasilkan spasi ganda atau spasi di akhir |
 
 ## KDate
 
-`initDate()` membuat `KDate`, turunan `Date`. Bulannya **mulai dari 1** dan bisa berupa nama:
+`initKDate()` membuat `KDate`, turunan `Date`. Bulannya **mulai dari 1** dan bisa berupa nama:
 
 ```ts
-import { initDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
+import { initKDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
 
-const date = initDate({ year: 2026, month: 'JULI', date: 1 }) // juga 'JUL' atau 7
-initDate(2026, 7, 1)      // 1 Juli 2026
-initDate(2026, 'JUL', 1)  // 1 Juli 2026
+const date = initKDate({ year: 2026, month: 'JULI', date: 1 }) // juga 'JUL' atau 7
+initKDate(2026, 7, 1)      // 1 Juli 2026
+initKDate(2026, 'JUL', 1)  // 1 Juli 2026
 
 date.month       // 7
 date.longMonth   // 'JULI'
@@ -369,19 +369,19 @@ date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // bisa di-chain
 date.format('dd MMMM yyyy HH:mm')                      // zona waktu default 'Asia/Jakarta'
 date.format('yyyy-MM-dd', 'UTC')
 
-initDate(2026, 10, 1).diffMonthWith(initDate(2026, 7, 1)) // -3
+initKDate(2026, 10, 1).diffMonthWith(initKDate(2026, 7, 1)) // -3
 shortMonths.get(1)           // 'JAN'
 longMonths.position('JULI')  // 7
 isDate('1 Jul 2026')         // true
 ```
 
-`initDate(...value)` menerima:
+`initKDate(...value)` menerima:
 
 | Input | Hasil |
 |---|---|
 | Tanpa argumen | Saat ini |
 | `year, month, date?, hours?, …` | Seperti `new Date(...)`, tapi bulannya **mulai dari 1** dan bisa berupa angka, string angka (`'7'`), atau nama bulan (pendek kalau 3 huruf, panjang kalau lebih; huruf besar/kecil bebas; dalam [bahasa apa pun](#bahasa)). Tanggal yang tidak diisi bernilai `1`. Nama yang bukan bulan menghasilkan bulan `0`, yaitu Desember tahun sebelumnya |
-| Satu angka | **Timestamp** dalam milidetik, seperti `new Date(number)`: `initDate(2026)` berada di tahun 1970, bukan tahun 2026 |
+| Satu angka | **Timestamp** dalam milidetik, seperti `new Date(number)`: `initKDate(2026)` berada di tahun 1970, bukan tahun 2026 |
 | String tanggal | `new Date(string)` |
 | `Date` / `KDate` | `KDate` baru dengan waktu yang sama |
 | `{ year, month, date }` | Bagian yang kosong diambil dari hari ini; `month` mulai dari 1 dan bisa berupa nama. Tanggal yang melewati akhir bulan bergeser ke bulan berikutnya (`{ year: 2026, month: 2, date: 31 }` → 3 Maret) |
@@ -397,12 +397,12 @@ isDate('1 Jul 2026')         // true
 | `setHours(hours, min?, sec?, ms?)` | `setHours()` bawaan dengan bagian yang diisi saja, mengembalikan `KDate` |
 | `lastMonth()` / `nextMonth()` | `KDate` **baru** di tanggal 1 bulan sebelumnya / berikutnya, dengan jam yang sama; tanggal ini tidak berubah |
 | `format(format, timezone = 'Asia/Jakarta')` | Tanggal sebagai teks. Di Apps Script dengan `Utilities.formatDate()` dan [pola `SimpleDateFormat`](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html)-nya; di luar itu dengan `dayjs`, setelah setiap `y` diganti `Y` dan setiap `d` diganti `D`. Jadi `dd MMMM yyyy` jalan di keduanya, tapi pola seperti `EEEE` hanya jalan di Apps Script, dan di luar Apps Script nama bulannya berbahasa Inggris |
-| `diffMonthWith(another)` | Jumlah bulan **penuh** dari tanggal ini ke `another` (`Date` atau `KDate`), negatif kalau `another` lebih awal; kurang satu bulan kalau tanggal `another` lebih kecil: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `diffMonthWith(another)` | Jumlah bulan **penuh** dari tanggal ini ke `another` (`Date` atau `KDate`), negatif kalau `another` lebih awal; kurang satu bulan kalau tanggal `another` lebih kecil: `initKDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
 | `createDatesUntil(until, type = Monthly)` | Mengubah tanggal **ini** ke tanggal 1 bulannya, lalu mengembalikan `KArray` berisi `KDate` ini sendiri dan `KDate` baru di tanggal 1 setiap bulan berikutnya, sampai bulan `until` (ikut). `until` sebelum bulan ini menghasilkan `KArray` kosong. `Monthly` satu-satunya `type` |
 
 | Fungsi | Hasil |
 |---|---|
-| `initDate(...value)` | `KDate` baru (lihat di atas) |
+| `initKDate(...value)` | `KDate` baru (lihat di atas) |
 | `isDate(value)` | Untuk `Date`: apakah tanggalnya valid (tahun berapa pun). Untuk string: `false` kalau mirip kode seperti `'INV-12'` (huruf, lalu `-` atau `_`, lalu angka); selain itu, apakah `new Date(value)` valid **dan** tahunnya di antara 1999 dan 2099, **keduanya tidak ikut** (2000 – 2098). Nilai lain menghasilkan `false` |
 | `shortMonths` / `longMonths` | `KArray` berisi nama bulan dalam bahasa yang dipakai (lihat [Bahasa](#bahasa)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` secara default |
 
@@ -429,7 +429,7 @@ setLanguage('auto')                             // bahasa user, atau 'id'
 | `monthNames` | Nama bulan pendek dan panjang untuk setiap bahasa |
 
 - `shortMonths` / `longMonths` tetap array yang sama: isinya yang berganti, jadi setiap referensi ke sana ikut melihat nama baru.
-- Nama bulan dari semua bahasa tetap terbaca (`initDate(2026, 'AUG', 1)` juga jalan di bahasa Indonesia). Bahasa yang sedang dipakai dicoba lebih dulu.
+- Nama bulan dari semua bahasa tetap terbaca (`initKDate(2026, 'AUG', 1)` juga jalan di bahasa Indonesia). Bahasa yang sedang dipakai dicoba lebih dulu.
 - Di Google Apps Script bahasanya kembali ke `'id'` setiap eksekusi: panggil `setLanguage` di awal.
 - Tetap pakai `'id'` kalau nama bulan dipakai sebagai nama sheet atau file: dengan `'auto'`, user dengan locale lain mendapat nama yang berbeda.
 
@@ -596,7 +596,7 @@ function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
   const names = K.initKArray(values).extract(1)  // kolom pertama
   K.log(names.readableJoin())
-  K.log(K.initDate().format('dd MMMM yyyy'))    // memakai Utilities.formatDate
+  K.log(K.initKDate().format('dd MMMM yyyy'))    // memakai Utilities.formatDate
 }
 ```
 

@@ -5,11 +5,11 @@
  *
  * @example
  * ```ts
- * import { initKArray, initObject, initDate } from '@jund-fauz/j-kompact'
+ * import { initKArray, initKObject, initKDate } from '@jund-fauz/j-kompact'
  *
  * initKArray([3, 1, [2]], { flatting: true }).sort() // KArray [1, 2, 3]
- * initObject({ name: 'Jundi' }).get('name')          // 'Jundi'
- * initDate({ year: 2026, month: 'JULI', date: 1 }).format('dd MMMM yyyy')
+ * initKObject({ name: 'Jundi' }).get('name')          // 'Jundi'
+ * initKDate({ year: 2026, month: 'JULI', date: 1 }).format('dd MMMM yyyy')
  * ```
  */
 export * from './Array.ts'

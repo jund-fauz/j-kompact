@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { value1, value2, value3 } from './Value'
-import { initObject, isEmpty, isObject, KObject, parse, toJSObject, initKArray, KArray, initString, kArray, kObject, log, setLanguage } from '../src'
+import { initKObject, isEmpty, isObject, KObject, parse, toJSObject, initKArray, KArray, initKString, kArray, kObject, log, setLanguage } from '../src'
 
 describe('KObject', () => {
   describe('static', () => {
     describe('fromEntries', () => {
       it('should return an KObject based on array entries parameter', () => {
-        expect(KObject.fromEntries([['value1', value1], ['value2', value2]])).toEqual(initObject({ value1, value2 }))
+        expect(KObject.fromEntries([['value1', value1], ['value2', value2]])).toEqual(initKObject({ value1, value2 }))
       })
     })
 
     describe('assign', () => {
       it('should return an KObject based on array of object parameter', () => {
-        expect(KObject.assign(initKArray([{ value1 }, { value2 }]) as any)).toEqual(initObject({ value1, value2 }))
+        expect(KObject.assign(initKArray([{ value1 }, { value2 }]) as any)).toEqual(initKObject({ value1, value2 }))
       })
     })
   })
@@ -20,12 +20,12 @@ describe('KObject', () => {
   describe('instance', () => {
     let mockMlObject: KObject<any>
     beforeEach(() => {
-      mockMlObject = initObject({ value2, value1 })
+      mockMlObject = initKObject({ value2, value1 })
     })
 
     describe('toJSON', () => {
       it('should give a copy of the plain object, used by JSON.stringify', () => {
-        const user = initObject({ name: 'Jundi', keys: 1 })
+        const user = initKObject({ name: 'Jundi', keys: 1 })
         const json = user.toJSON()
         json.name = 'Other'
         expect(json).toEqual({ name: 'Other', keys: 1 })
@@ -37,23 +37,23 @@ describe('KObject', () => {
 
     describe('reverse', () => {
       it('should reverse keys and values', () => {
-        expect(mockMlObject.reverse()).toEqual(initObject({ [value2]: 'value2', [value1]: 'value1' }))
+        expect(mockMlObject.reverse()).toEqual(initKObject({ [value2]: 'value2', [value1]: 'value1' }))
       })
     })
 
     describe('map', () => {
       it('should make a new KObject based on the given function', () => {
-        expect(mockMlObject.map((_, value) => [value, value])).toEqual(initObject({
+        expect(mockMlObject.map((_, value) => [value, value])).toEqual(initKObject({
           [value2]: value2,
           [value1]: value1
         }))
 
-        expect(mockMlObject.map((key, value) => [key, initKArray(value)])).toEqual(initObject({
+        expect(mockMlObject.map((key, value) => [key, initKArray(value)])).toEqual(initKObject({
           value2: initKArray(value2),
           value1: initKArray(value1)
         }))
 
-        expect(mockMlObject.map((key, value) => [key, initObject({ value }).object])).toEqual(initObject({
+        expect(mockMlObject.map((key, value) => [key, initKObject({ value }).object])).toEqual(initKObject({
           value2: { value: value2 },
           value1: { value: value1 }
         }))
@@ -77,7 +77,7 @@ describe('KObject', () => {
 
     describe('filter', () => {
       it('should filtering the object based on given condition', () => {
-        expect(mockMlObject.filter((_, value) => value === value2)).toEqual(initObject({ value2 }))
+        expect(mockMlObject.filter((_, value) => value === value2)).toEqual(initKObject({ value2 }))
       })
     })
 
@@ -98,8 +98,8 @@ describe('KObject', () => {
 
     describe('keyOf', () => {
       it.for([
-        [value2, initString('value2')],
-        [[value1, value2], initKArray(['value1', 'value2']).map(value => initString(value))]
+        [value2, initKString('value2')],
+        [[value1, value2], initKArray(['value1', 'value2']).map(value => initKString(value))]
       ])('should return key(s) based on the given value(s)', ([param, expected]) => {
         expect(mockMlObject.keyOf(param)).toEqual(expected)
       })
@@ -107,8 +107,8 @@ describe('KObject', () => {
 
     describe('delete', () => {
       it.for([
-        ['value1', initObject({ value2 })],
-        [['value2', 'value1'], initObject()]
+        ['value1', initKObject({ value2 })],
+        [['value2', 'value1'], initKObject()]
       ])('should delete specific key-value pair based on the given key(s)', ([param, expected]) => {
         expect(mockMlObject.delete(param as string).object).toEqual((expected as KObject<string>).object)
       })
@@ -126,13 +126,13 @@ describe('KObject', () => {
 
     describe('convertValueAs', () => {
       it.for([
-        [initObject({ value1, value2 }), kArray, { value1: initKArray(value1), value2: initKArray(value2) }],
-        [initObject({ value1: { value1 }, value2: { value2 } }), kObject, initObject({
-          value1: initObject({ value1 }),
-          value2: initObject({ value2 })
+        [initKObject({ value1, value2 }), kArray, { value1: initKArray(value1), value2: initKArray(value2) }],
+        [initKObject({ value1: { value1 }, value2: { value2 } }), kObject, initKObject({
+          value1: initKObject({ value1 }),
+          value2: initKObject({ value2 })
         })]
       ])('should convert based on the given type', ([object, type, expected]) => {
-        expect((object as KObject<any>).convertValueAs(type as typeof kObject || typeof kArray)).toEqual(initObject(expected as Record<string, string>))
+        expect((object as KObject<any>).convertValueAs(type as typeof kObject || typeof kArray)).toEqual(initKObject(expected as Record<string, string>))
       })
 
       it('should log and return the same KObject if the given type is invalid', () => {
@@ -145,14 +145,14 @@ describe('KObject', () => {
   })
 })
 
-describe('initObject', () => {
+describe('initKObject', () => {
   it('should initialize an KObject correctly based on input', () => {
-    const emptyMlObject = initObject()
+    const emptyMlObject = initKObject()
     expect(emptyMlObject).toBeInstanceOf(KObject)
     expect(emptyMlObject.object).toEqual({})
     expect(emptyMlObject.entries()).toEqual(initKArray())
 
-    const kObject = initObject({ value2, value1 })
+    const kObject = initKObject({ value2, value1 })
     expect(kObject).toBeInstanceOf(KObject)
     expect(kObject.object).toEqual({ value2, value1 })
     expect(kObject.entries()).toEqual(initKArray([['value2', value2], ['value1', value1]]))
@@ -164,7 +164,7 @@ describe('initObject', () => {
 describe('isObject', () => {
   it.for([
     { value2 },
-    initObject({ value2 })
+    initKObject({ value2 })
   ])('should return true if the given parameter is a plain object or an instance of KObject', (param) => {
     expect(isObject(param)).toBe(true)
   })
@@ -199,8 +199,8 @@ describe('parse', () => {
 
 describe('toJSObject', () => {
   it.for([
-    [[initObject({ value2 }), initObject({ value1 })], [{ value2 }, { value1 }]],
-    [initObject({ value2 }), { value2 }],
+    [[initKObject({ value2 }), initKObject({ value1 })], [{ value2 }, { value1 }]],
+    [initKObject({ value2 }), { value2 }],
     [{ value2 }, { value2 }]
   ])('should convert an KObject and an Array of KObject to plain object', ([param, expected]) => {
     expect(toJSObject(param)).toEqual(expected)
@@ -209,13 +209,13 @@ describe('toJSObject', () => {
 
 describe('KObject (coverage)', () => {
   it('keys and values should reuse the cached KArray', () => {
-    const object = initObject({ a: 1 })
+    const object = initKObject({ a: 1 })
     expect(object.keys).toBe(object.keys)
     expect(object.values).toBe(object.values)
   })
 
   it('keys, values and entries should also work as methods, like master-library', () => {
-    const object = initObject({ a: 1, b: 2 })
+    const object = initKObject({ a: 1, b: 2 })
     expect([...object.keys()]).toEqual(['a', 'b'])
     expect([...object.values()]).toEqual([1, 2])
     expect([...object.entries()]).toEqual([['a', 1], ['b', 2]])
@@ -224,7 +224,7 @@ describe('KObject (coverage)', () => {
   })
 
   it('keys should behave like its KArray when read as a property', () => {
-    const object = initObject({ a: 1, b: 2 })
+    const object = initKObject({ a: 1, b: 2 })
     expect(object.keys).toBeInstanceOf(KArray)
     expect(object.keys.length).toBe(2)
     expect(object.keys[0]).toBe('a')
@@ -237,16 +237,16 @@ describe('KObject (coverage)', () => {
   })
 
   it('_init should merge another object, like master-library', () => {
-    const object = initObject({ a: 1 })
+    const object = initKObject({ a: 1 })
     object._init({ b: 2 })
     expect(object.object).toEqual({ a: 1, b: 2 })
-    object._init(initObject({ a: 3 }))
+    object._init(initKObject({ a: 3 }))
     expect(object.object).toEqual({ a: 3, b: 2 })
     expect(object.b).toBe(2)
   })
 
   it('_init should give the properties their latest value, but never replace a member', () => {
-    const object = initObject({ a: 1, map: 'value' })
+    const object = initKObject({ a: 1, map: 'value' })
     object._init({ a: 9, object: 'x' })
     expect(object.a).toBe(9)
     expect(typeof object.map).toBe('function')
@@ -255,16 +255,16 @@ describe('KObject (coverage)', () => {
   })
 
   it('add should add new keys from an object, a KObject or a key and a value', () => {
-    const object = initObject<number>({ a: 1 })
+    const object = initKObject<number>({ a: 1 })
     expect(object.add({ b: 2 })).toBe(object)
-    object.add(initObject({ c: 3 })).add('d', 4)
+    object.add(initKObject({ c: 3 })).add('d', 4)
     expect(object.object).toEqual({ a: 1, b: 2, c: 3, d: 4 })
     expect([object.b, object.c, object.d]).toEqual([2, 3, 4])
     expect([...object.keys()]).toEqual(['a', 'b', 'c', 'd'])
   })
 
   it('add should throw when a key already exists, and add nothing', () => {
-    const object = initObject<number>({ a: 1 })
+    const object = initKObject<number>({ a: 1 })
     expect(() => object.add({ a: 9, b: 2 })).toThrow('Key sudah ada: a. Pakai set() untuk mengubah nilainya.')
     expect(() => object.add('a', 9)).toThrow('Key sudah ada: a.')
     expect(object.object).toEqual({ a: 1 })
@@ -274,11 +274,11 @@ describe('KObject (coverage)', () => {
   })
 
   it('keyOf should return undefined if the value is not found', () => {
-    expect(initObject({ a: value1 }).keyOf(value2)).toBeUndefined()
+    expect(initKObject({ a: value1 }).keyOf(value2)).toBeUndefined()
   })
 
   it('should not overwrite its own members with keys of the same name', () => {
-    const object = initObject({ get: value1 })
+    const object = initKObject({ get: value1 })
     expect(typeof object.get).toBe('function')
     expect(object.object.get).toBe(value1)
   })
@@ -288,7 +288,7 @@ describe('ConvertedValue', () => {
   // ConvertedValue tests the literal 'KArray' (for WebStorm): it must stay the value of kArray
   it('should test the value of kArray', () => {
     expectTypeOf<typeof kArray>().toEqualTypeOf<'KArray'>()
-    expectTypeOf(initObject({ a: [1] }).convertValueAs(kArray)).toEqualTypeOf<KObject<KArray<number>>>()
-    expectTypeOf(initObject({ a: [1] }).convertValueAs(kObject)).toEqualTypeOf<KObject<KObject<number>>>()
+    expectTypeOf(initKObject({ a: [1] }).convertValueAs(kArray)).toEqualTypeOf<KObject<KArray<number>>>()
+    expectTypeOf(initKObject({ a: [1] }).convertValueAs(kObject)).toEqualTypeOf<KObject<KObject<number>>>()
   })
 })

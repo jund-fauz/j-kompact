@@ -2,7 +2,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { LongMonth, ShortMonth } from '../src/Date.types.ts'
 import type { Language } from '../src/Language.types.ts'
 import {
-  getLanguage, initKArray, initDate, initObject, languages, localize, longMonths, monthNames, range,
+  getLanguage, initKArray, initKDate, initKObject, languages, localize, longMonths, monthNames, range,
   reverseBoolean, setLanguage, shortMonths, toKDate, type StringBoolean
 } from '../src'
 
@@ -69,23 +69,23 @@ describe('month names', () => {
     expect(short).toBe(shortMonths)
     expect([...shortMonths]).toEqual(monthNames.en.short)
     expect([...longMonths]).toEqual(monthNames.en.long)
-    expect(initDate(2024, 3, 1).longMonth.toString()).toBe('MARCH')
+    expect(initKDate(2024, 3, 1).longMonth.toString()).toBe('MARCH')
     setLanguage('id')
     expect([...shortMonths]).toEqual(monthNames.id.short)
-    expect(initDate(2024, 3, 1).longMonth.toString()).toBe('MARET')
+    expect(initKDate(2024, 3, 1).longMonth.toString()).toBe('MARET')
   })
 
   it('should read month names of every language', () => {
-    expect(initDate({ year: 2024, month: 'october' as 'OKTOBER', date: 1 }).month).toBe(10)
-    expect(initDate(2024, 'AGS', 1).month).toBe(8)
+    expect(initKDate({ year: 2024, month: 'october' as 'OKTOBER', date: 1 }).month).toBe(10)
+    expect(initKDate(2024, 'AGS', 1).month).toBe(8)
     setLanguage('en')
-    expect(initDate(2024, 'MEI', 1).month).toBe(5)
-    expect(initDate(2024, 'AUG', 1).month).toBe(8)
-    const date = initDate(2024, 1, 1)
+    expect(initKDate(2024, 'MEI', 1).month).toBe(5)
+    expect(initKDate(2024, 'AUG', 1).month).toBe(8)
+    const date = initKDate(2024, 1, 1)
     date.month = 'DESEMBER'
     expect(date.month).toBe(12)
     // Not a month name: 0, like position() in master-library (the month before January)
-    expect(initDate(2024, 'XYZ', 1).format('yyyy-MM')).toBe('2023-12')
+    expect(initKDate(2024, 'XYZ', 1).format('yyyy-MM')).toBe('2023-12')
   })
 })
 
@@ -98,7 +98,7 @@ describe('texts', () => {
     expect(() => range(5, 1)).toThrow(`'until' should be greater than or equal to 'from'`)
     expect(() => toKDate(NaN)).toThrow('NaN is not a valid spreadsheet date number')
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    initObject({ a: 1 }).convertValueAs('Unknown' as 'KArray')
+    initKObject({ a: 1 }).convertValueAs('Unknown' as 'KArray')
     expect(log).toHaveBeenCalledWith('Invalid type: Unknown')
   })
 

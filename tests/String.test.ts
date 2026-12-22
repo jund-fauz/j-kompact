@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { value1 } from './Value.ts'
-import { Capitalize, formatNumber, initString, isString, LowerCase, KString, Or, sentence, toString, UpperCase } from '../src'
+import { Capitalize, formatNumber, initKString, isString, LowerCase, KString, Or, sentence, toString, UpperCase } from '../src'
 
 describe('KString', () => {
   describe('toJSON', () => {
     it('should be serialized as a primitive string', () => {
-      expect(JSON.stringify({ value1: initString(value1) })).toBe(JSON.stringify({ value1 }))
+      expect(JSON.stringify({ value1: initKString(value1) })).toBe(JSON.stringify({ value1 }))
     })
   })
 
@@ -15,7 +15,7 @@ describe('KString', () => {
       ['Nama Lengkap', 'namaLengkap'],
       ['NAMA', 'nama']
     ])('should convert "%s" to "%s"', ([param, expected]) => {
-      const result = initString(param).toCamelCase()
+      const result = initKString(param).toCamelCase()
       expect(result).toBeInstanceOf(KString)
       expect(result.toString()).toBe(expected)
     })
@@ -28,7 +28,7 @@ describe('KString', () => {
       [LowerCase, 'nama lengkap saya'],
       [UpperCase, 'NAMA LENGKAP SAYA']
     ])('should split camelCase into words with mode %s', ([mode, expected]) => {
-      expect(initString('namaLengkapSaya').normalizeFromCamelCase(mode as any)!.toString()).toBe(expected)
+      expect(initKString('namaLengkapSaya').normalizeFromCamelCase(mode as any)!.toString()).toBe(expected)
     })
   })
 
@@ -38,7 +38,7 @@ describe('KString', () => {
       ['h', 'H'],
       ['', '']
     ])('should capitalize "%s"', ([param, expected]) => {
-      expect(initString(param).capitalize().toString()).toBe(expected)
+      expect(initKString(param).capitalize().toString()).toBe(expected)
     })
   })
 
@@ -50,7 +50,7 @@ describe('KString', () => {
       [['abc', 'xyz', { logic: Or }], false],
       [[['never', 'say']], true]
     ])('should check whether the text includes %o', ([param, expected]) => {
-      expect(initString(value1).includes(...(param as string[]))).toBe(expected)
+      expect(initKString(value1).includes(...(param as string[]))).toBe(expected)
     })
   })
 
@@ -62,7 +62,7 @@ describe('KString', () => {
       ['file.txt', ['.csv', '.txt'], false],
       ['file.txt', ['.csv', '.txt', { logic: Or }], true]
     ])('should check whether "%s" ends with %o', ([value, param, expected]) => {
-      expect(initString(value as string).endWith(...(param as string[]))).toBe(expected)
+      expect(initKString(value as string).endWith(...(param as string[]))).toBe(expected)
     })
   })
 
@@ -72,19 +72,19 @@ describe('KString', () => {
       ['5', 3, '005'],
       ['123', 2, '123']
     ])('should pad "%s" with zero to %s digits', ([value, digitCount, expected]) => {
-      expect(initString(value as string).formatNumber(digitCount as number)).toBe(expected)
+      expect(initKString(value as string).formatNumber(digitCount as number)).toBe(expected)
     })
   })
 })
 
-describe('initString', () => {
+describe('initKString', () => {
   it('should return KString', () => {
-    expect(initString(value1)).toBeInstanceOf(KString)
-    expect(initString(value1).toString()).toBe(value1)
+    expect(initKString(value1)).toBeInstanceOf(KString)
+    expect(initKString(value1).toString()).toBe(value1)
   })
 
   it('should convert a non-string value into KString', () => {
-    expect(initString(5).toString()).toBe('5')
+    expect(initKString(5).toString()).toBe('5')
   })
 })
 
@@ -97,7 +97,7 @@ describe('toString', () => {
 describe('isString', () => {
   it.for([
     [value1, true],
-    [initString(value1), true],
+    [initKString(value1), true],
     [new String(value1), true],
     [1, false],
     [null, false]
@@ -124,6 +124,6 @@ describe('sentence', () => {
 
 describe('KString.toCamelCase (leading separator)', () => {
   it('should lowercase the first letter', () => {
-    expect(initString('-nama lengkap').toCamelCase().toString()).toBe('namaLengkap')
+    expect(initKString('-nama lengkap').toCamelCase().toString()).toBe('namaLengkap')
   })
 })

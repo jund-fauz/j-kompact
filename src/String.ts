@@ -13,7 +13,7 @@ export const UpperCase = 'uppercase'
 
 
 /**
- * A `String` subclass with helpers such as `toCamelCase`, `capitalize`, and multi-value `includes`. Create an instance with `initString`.
+ * A `String` subclass with helpers such as `toCamelCase`, `capitalize`, and multi-value `includes`. Create an instance with `initKString`.
  */
 export class KString<T extends string = string> extends String {
   readonly _literalType!: T
@@ -23,7 +23,7 @@ export class KString<T extends string = string> extends String {
   }
 
   toCamelCase(): KString {
-    return initString(
+    return initKString(
       this
         .toLowerCase()
         .replace(/[^a-zA-Z0-9]+(.)/g, (_, char) => char.toUpperCase())
@@ -36,16 +36,16 @@ export class KString<T extends string = string> extends String {
     const result = this.replace(/[A-Z]/g, ' $&')
     switch (mode) {
       case Capitalize:
-        return initString(result).capitalize()
+        return initKString(result).capitalize()
       case LowerCase:
-        return initString(result.toLowerCase())
+        return initKString(result.toLowerCase())
       case UpperCase:
-        return initString(result.toUpperCase())
+        return initKString(result.toUpperCase())
     }
   }
 
   capitalize(): KString | '' {
-    return this.length ? initString(this[0]!.toUpperCase() + this.slice(1).toLowerCase()) : ''
+    return this.length ? initKString(this[0]!.toUpperCase() + this.slice(1).toLowerCase()) : ''
   }
 
   /**
@@ -89,7 +89,7 @@ export class KString<T extends string = string> extends String {
 /**
  * Creates an `KString` from a string or any value.
  */
-export function initString<const T = string>(value: T): KString<T extends string ? T : string> {
+export function initKString<const T = string>(value: T): KString<T extends string ? T : string> {
   return new KString(value)
 }
 
@@ -116,7 +116,7 @@ export function isString(value: any): value is string | String {
  * ```
  */
 export function formatNumber(number: number, digitCount: number = 2): string {
-  return initString(number).formatNumber(digitCount)
+  return initKString(number).formatNumber(digitCount)
 }
 
 /**
