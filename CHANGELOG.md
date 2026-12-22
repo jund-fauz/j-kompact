@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-22
+
+### Added
+
+- `KArray.flatMap()` is typed to return a `KArray` (like `map()` and `filter()`), and its callback gets the
+  `KArray` as its third argument.
+
+### Changed
+
+- **Breaking:** `initObject()`, `initDate()` and `initString()` are renamed to `initKObject()`, `initKDate()`
+  and `initKString()`, matching `initKArray()`.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added
