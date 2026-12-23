@@ -157,7 +157,7 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | `get(...at)` | Item di indeks yang **mulai dari 1**; indeks negatif dihitung dari belakang (`-1` = item terakhir). `0` dan indeks yang melewati panjang array menghasilkan `undefined`. Beberapa indeks, atau array indeks, menghasilkan `KArray` berisi item-item itu sesuai urutan: `get(1, [3], -1)`. Opsi `defaultIndex` (default `false`): `true` membuat indeks positif mulai dari 0 (`get(1, { defaultIndex: true })` = item ke-2), tapi `0` tetap `undefined` |
 | `position(value)` | Indeks (mulai dari 1) item pertama yang `===` nilai itu, `0` kalau tidak ada |
 | `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initKArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
-| `where(key, operator, value)` | `where` Laravel: `KArray` berisi **semua** item yang cocok (perubahan yang merusak kompatibilitas dari versi lama yang mengembalikan item pertama: pakai `firstWhere(key, value)` untuk itu). Lihat "Method Collection" di bawah |
+| `where(key, value)` | Item (object) **pertama** yang `item[key]`-nya `===` `value`, atau `undefined` kalau tidak ada. `key` adalah key biasa (titik termasuk bagian key, bukan path); `value` dibandingkan ketat, jadi `where('id', '2')` tidak menemukan `{ id: 2 }`. Array tidak berubah. (Kembali ke bentuk ini di `0.14.0`: `where` Laravel yang mengembalikan semua yang cocok ada di `Collection` fluent-ts) |
 | `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initKArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
 
 ### Memotong: `cut()` dan `slice()`
@@ -193,13 +193,13 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | `map(callback)` | `map()` bawaan, mengembalikan `KArray` baru |
 | `flatMap(callback)` | `flatMap()` bawaan, mengembalikan `KArray` baru: callback `(value, index, array)` mengembalikan satu item atau array berisi item, dan array yang dikembalikan diratakan **satu level** ke hasilnya (array di dalamnya tetap array): `initKArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. Array asal tidak berubah |
 | `mapCast(callback)` | `map()`, tapi item yang berupa array biasa dikirim ke callback sebagai `KArray`, jadi callback bisa memakai method `KArray` padanya |
-| `filter(predicate?)` | `filter()` bawaan: `KArray` **baru** berisi item yang lolos; array tidak berubah. **Tanpa `predicate` item falsy dibuang** (`filter()` Laravel) |
+| `filter(predicate)` | `filter()` bawaan: `KArray` **baru** (class-nya sama dengan array itu) berisi item yang `predicate(value, index, array)`-nya mengembalikan nilai truthy; array tidak berubah. `predicate` wajib, seperti method bawaan |
 | `change(predicate)` | `filter()` versi **in place**: item yang tidak membuat callback `(value, index, array)` mengembalikan nilai truthy dihapus dari array ini, lalu array itu sendiri dikembalikan (bisa di-chain) |
 | `push(...values)` | `push()` bawaan, in place: setiap argumen jadi satu item apa adanya (array tetap jadi satu item bersarang), dan mengembalikan **panjang baru** |
 | `flatPush(...values)` | Juga in place, tapi beda dengan `push()` dalam tiga hal: (1) argumen **diratakan** sampai semua tingkat dulu, jadi `flatPush([2, [3, [4]]], 5)` menambah `2, 3, 4, 5`; (2) item ditambahkan per batch sebanyak `batchSize` (`50000`), jadi list yang sangat besar tidak kena batas jumlah argumen `push(...list)`; (3) mengembalikan **array itu sendiri**, jadi bisa di-chain. Opsi `many` (default `false`): dengan `true`, setiap argumen adalah list yang ditambahkan **satu tingkat saja** (array bersarang di dalamnya tetap array): `initKArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; argumen yang bukan iterable ditambahkan sebagai satu item, string sebagai satu item, dan argumen falsy (`0`, `''`, `null`) dilewati |
 | `add(...values)` | `push()` pada **salinan**: mengembalikan `KArray` baru dengan nilai yang ditambahkan (tidak diratakan); array ini tidak berubah |
 | `addAfter(at, ...values)` | Menyisipkan nilai secara in place di indeks `at` (mulai dari 0), yaitu setelah item ke-`at`: `initKArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` menyisipkan di awal. Nilai diratakan sampai semua tingkat dan disisipkan per batch. Mengembalikan array itu sendiri |
-| `clone()` | Salinan dangkal sebagai `KArray` baru (item-nya sendiri tidak disalin, dan `withLog` tidak ikut) |
+| `clone()` | Salinan dangkal sebagai `KArray` baru (item-nya sendiri tidak disalin, dan `withLog` tidak ikut). Turunan `KArray` mendapat salinan dengan class-nya sendiri (lihat "Turunan" di bawah) |
 
 ### Menghapus item (in place)
 
@@ -209,7 +209,7 @@ Semua method di sini mengubah array itu sendiri dan mengembalikannya.
 |---|---|
 | `delete(...values)` | Menghapus item yang `===` salah satu nilai; nilai juga boleh dikirim dalam array (diratakan): `delete(2, [4])`. Item yang berupa array selalu dibiarkan apa adanya (isinya tidak diubah) |
 | `deleteNull()` | Menghapus item falsy: `0`, `''`, `false`, `null`, `undefined`, `NaN` |
-| `unique()` | Meratakan semua tingkat, menghapus item falsy, lalu menyisakan hanya yang pertama dari setiap data ganda (`===`, jadi `2` dan `'2'` dua-duanya tetap ada) Dengan nama field atau callback: lihat "Method Collection" di bawah. |
+| `unique()` | Meratakan semua tingkat, menghapus item falsy, lalu menyisakan hanya yang pertama dari setiap data ganda (`===`, jadi `2` dan `'2'` dua-duanya tetap ada). Tanpa argumen, mengembalikan array yang sama |
 | `lazyFlat()` | Meratakan semua tingkat; tidak terjadi apa-apa kalau tidak ada item yang berupa array |
 | `except(key, value)` | Menghapus item (object) yang `item[key] === value` |
 
@@ -218,26 +218,26 @@ Semua method di sini mengubah array itu sendiri dan mengembalikannya.
 | Method | Hasil |
 |---|---|
 | `sort(orderBy = Ascending)` | Sort bawaan yang in place, mengembalikan array itu. `orderBy`: `Ascending`, `Descending`, atau fungsi pembanding `(a, b) => number`. Tanpa fungsi pembanding, dua angka dibandingkan nilainya, selain itu dibandingkan sebagai string dengan `localeCompare()` (`['10', '9']` tetap dengan urutan itu). `Descending` membalik urutan, juga untuk fungsi pembanding |
-| `sum()` | Totalnya. Kalau **semua** item berupa string (string angka), dijumlahkan sebagai bilangan bulat supaya tidak ada error floating point (`['0.1', '0.2']` → `0.3`); kalau tidak, setiap item diubah dengan `Number()` (`[1, '0.1', '0.2']` → `1.3`). Item yang bukan angka menghasilkan `NaN`, array kosong `0` Dengan nama field / callback dan opsi `needPrecision`: lihat "Method Collection" di bawah. |
+| `sum()` | Totalnya. Kalau **semua** item berupa string (string angka), dijumlahkan sebagai bilangan bulat supaya tidak ada error floating point (`['0.1', '0.2']` → `0.3`); kalau tidak, setiap item diubah dengan `Number()` (`[1, '0.1', '0.2']` → `1.3`). Item yang bukan angka menghasilkan `NaN`, array kosong `0`. Tanpa argumen, mengembalikan `number` |
+| `sum({ needPrecision })` | `needPrecision` (default `false`): `true` menjumlah item dengan tepat memakai [big.js](https://github.com/MikeMcl/big.js) dan mengembalikan **string** desimal (`initKArray([0.1, 0.2]).sum({ needPrecision: true })` → `'0.3'`, `['1.10', 2.2, null]` → `'3.3'`: `null` / `undefined` dihitung `0`, angka atau string angka dipakai apa adanya, nilai lain lewat `Number()`; array kosong menghasilkan `'0'`); TypeScript mengetik hasil itu `string`. `false` sama dengan `sum()` (`number`). Opsi ini sengaja tetap ada di `0.14.0` sebagai pengecualian dari "`sum` kembali ke bentuk `0.10.0`"; menjumlah field atau hasil callback ada di `Collection` fluent-ts |
 | `subtract({ positive = true })` | Meratakan array **in place**, lalu mengembalikan item pertama dikurangi semua item lain (string diubah dengan `Number()`). Opsi `positive` (default `true`): hasilnya lewat `Math.abs()`; `false` mempertahankan tanda minus. Array kosong menghasilkan `0` |
-| `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` dari item-nya / `[min, max]`. String angka diubah jadi angka; array kosong menghasilkan `-Infinity` / `Infinity` `max(field)` / `min(field)` dengan nama field atau callback: lihat "Method Collection" di bawah. |
+| `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` dari item-nya / `[min, max]`. String angka diubah jadi angka; array kosong menghasilkan `-Infinity` / `Infinity`. Tanpa argumen |
 | `isTypeOf(type, { logic = And })` | Apakah semua item (`And`) atau minimal satu item (`Or`) punya `typeof` `type`. Untuk `'string'`, object `String` dan `KString` juga dihitung. Array kosong menghasilkan `true` dengan `And` |
 
 ### Method Collection (Laravel)
 
-Sejak `0.11.0` `KArray` juga punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk list. Method itu tidak menggantikan method `Array` bawaan maupun method j-kompact di atas, kecuali yang tercantum di "Perilaku yang berubah". **Callback menerima `(value, index)`.** Method yang menghasilkan "collection" mengembalikan `KArray` baru (array tidak berubah) kecuali tertulis "in place". Argumen bernama `retriever` berupa **nama field** (path bertitik seperti `'user.name'`, dibaca dari setiap item) atau **callback** `(value, index) => any`.
+Sejak `0.11.0` `KArray` juga punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk list biasa. Method itu tidak menggantikan method `Array` bawaan maupun method j-kompact di atas, kecuali yang tercantum di "Perilaku yang berubah". **Callback menerima `(value, index)`.** Method yang menghasilkan "collection" mengembalikan `KArray` baru (array tidak berubah) kecuali tertulis "in place".
+
+Sejak `0.14.0` `KArray` hanya punya method yang bekerja pada item-nya sendiri ([0015](notes/decisions/0015-karray-hanya-array.md)). Method yang membaca **field** setiap item, atau menerima nama field atau callback (`whereIn`, `pluck`, `groupBy`, `keyBy`, `sortBy`, `firstWhere`, `partition`, `sum('field')`, ...), ada di class `Collection` fluent-ts, turunan `KArray`. `avg`, `median`, `mode`, `countBy`, `duplicates`, `contains`, `containsStrict`, `doesntContain`, dan `implode` sengaja tetap punya bentuk nilainya (tanpa argumen, atau satu nilai) sebagai pengecualian: bentuk field / callback-nya ada di fluent-ts.
+
+**Turunan.** Setiap method yang membuat array baru (`clone`, `add`, `toSorted`, `toReversed`, `with`, `toSpliced`, `wrap`, `toParam`, `indexes`, `chunk`, `zip`, `crossJoin`, `sliding`, `split`, `chunkWhile`, `collapse`, `flatten`, `multiply`, `pad`, `random(count)`, `popMany`, `shiftMany`, `mode`, grup `mapToGroups`, ...) membuatnya dengan class array itu (`Symbol.species`-nya, seperti `map` / `filter` bawaan), jadi turunan `KArray` mendapat class-nya sendiri, juga untuk array di dalam hasil `chunk` / `zip` / ... Species yang bukan class `KArray` menghasilkan `KArray`. `KArray.range` / `KArray.times` memakai class tempat ia dipanggil (`MyArray.range(1, 3)` berupa `MyArray`).
 
 #### Perilaku yang berubah
 
 | Method | Hasil |
 |---|---|
-| `where(key)` / `where(key, value)` / `where(key, operator, value)` | **`where` Laravel, perubahan yang merusak kompatibilitas** (`where(key, value)` lama hanya mengembalikan yang pertama cocok: pakai `firstWhere`). `KArray` baru berisi **semua** item yang `item[key]` (path bertitik) cocok. `key`: field-nya. Satu argumen: field harus truthy. Dua argumen: field harus `==` `value` (sama longgar). Tiga argumen: `operator` salah satu dari `=`, `==`, `===`, `!=`, `<>`, `!==`, `<`, `>`, `<=`, `>=` (selain itu error), dibandingkan dengan `value`. Jumlah argumen menentukan bentuknya, jadi `where('x', undefined)` membandingkan dengan `undefined` |
-| `filter(predicate?)` | `filter()` bawaan kalau `predicate` `(value, index, array)` diberikan. **Tanpa itu item falsy dibuang** (`0`, `''`, `false`, `null`, `undefined`, `NaN`), seperti Laravel |
 | `toSorted(compareFn?)` | Seperti yang bawaan, tapi mengembalikan **`KArray`** (yang bawaan selalu membuat `Array` biasa). Array di-clone lalu clone-nya di-`sort()`: tanpa `compareFn` angka diurutkan sebagai angka (`[3, 1, 10, 2]` → `[1, 2, 3, 10]`, beda dari urutan teks bawaan), nilai lain sebagai teks. `compareFn`: `(a, b) => number` |
 | `toReversed()` / `with(index, value)` / `toSpliced(start, deleteCount?, ...items)` | Persis method bawaan, tetapi mengembalikan **`KArray`**, bukan `Array` biasa. `index`, `value`, `start`, `deleteCount`, `items` adalah argumen bawaannya |
-| `unique(retriever?)` | Tanpa argumen: tidak berubah (lihat di atas). Dengan `retriever`, hasilnya `KArray` **baru** (array aslinya tidak berubah): item **pertama** untuk setiap nilai field / hasil callback dipertahankan (dibandingkan dengan `===`). Array tidak diratakan dan item falsy tidak dibuang |
-| `sum(retriever?, options?)` | Tanpa argumen: tidak berubah. `retriever`: menjumlahkan nilai field / hasil callback, bukan item-nya (`null` dan `undefined` dihitung `0`). `options.needPrecision` (default `false`): `true` menjumlah dengan [big.js](https://github.com/MikeMcl/big.js) dan mengembalikan **string** desimal yang tepat (`initKArray([0.1, 0.2]).sum(undefined, { needPrecision: true })` → `'0.3'`; array kosong menghasilkan `'0'`); `false` mengembalikan `number`. Kalau `needPrecision` `true`, TypeScript mengetik hasilnya `string`. Satu objek saja dibaca sebagai `options`: `sum({ needPrecision: true })` |
-| `max(retriever?)` / `min(retriever?)` | Tanpa argumen: tidak berubah. Dengan `retriever`: nilai field atau hasil callback terbesar / terkecil, mengabaikan `null` dan `undefined` (dibandingkan dengan `<` dan `>`, jadi string juga bisa); `null` kalau tidak ada |
 
 #### Nama baru (tidak sama dengan nama di Laravel)
 
@@ -247,7 +247,6 @@ Sejak `0.11.0` `KArray` juga punya method [Laravel Collection](https://laravel.c
 | `popMany(count)` | Menghapus `count` item dari **belakang** secara in place dan mengembalikannya sebagai `KArray`, item terakhir lebih dulu (`pop($count)` Laravel). `count`: jumlahnya; kalau array lebih pendek, yang ada saja yang diambil. `pop()` tetap bawaan |
 | `shiftMany(count)` | Menghapus `count` item dari **depan** secara in place dan mengembalikannya sebagai `KArray` (`shift($count)` Laravel). `shift()` tetap bawaan |
 | `joinWith(glue, finalGlue = '')` | `join()` Laravel: item digabung dengan `glue`; kalau `finalGlue` diberikan, ia dipasang sebelum item terakhir (`['a', 'b', 'c']` → `joinWith(', ', ' dan ')` → `'a, b dan c'`, dan dua item menghasilkan `'a dan b'`). `join()` tetap bawaan |
-| `everyWhere(...args)` | `every($key, $operator, $value)` Laravel: apakah **setiap** item cocok. Argumen seperti `where` (`(key)`, `(key, value)`, `(key, operator, value)`) atau callback `(value, index) => boolean`. `every()` tetap bawaan |
 | `take(count)` | `count` item pertama; `count` negatif menghasilkan `\|count\|` item terakhir |
 | `take(offset, length?)` | `slice()` Laravel: `length` item mulai dari `offset`. `offset` negatif dihitung dari belakang. `length` dikosongkan atau `null`: sampai akhir; `length` negatif berhenti sejumlah itu sebelum akhir. Jumlah argumen menentukan bentuk yang dipakai |
 
@@ -258,42 +257,27 @@ Sejak `0.11.0` `KArray` juga punya method [Laravel Collection](https://laravel.c
 | `all()` | Salinan array biasa |
 | `count()` / `isEmpty()` / `isNotEmpty()` | Panjangnya / apakah 0 / apakah lebih dari 0 |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | Item pertama / terakhir, atau dari item yang `callback(value, index)`-nya truthy. `defaultValue` dikembalikan kalau tidak ada (dipanggil dulu kalau berupa fungsi) |
-| `firstOrFail(...args)` | Item pertama yang cocok (`args` seperti `where`, atau callback); error `Item tidak ditemukan` / `Item not found` kalau tidak ada |
-| `sole(...args)` | Satu-satunya item yang cocok (`args` sama); error kalau tidak ada atau lebih dari satu |
-| `firstWhere(...args)` | Item pertama yang cocok (`args` seperti `where`), atau `undefined`. Ini `where` yang lama |
-| `contains(...args)` | `contains(value)` (ada item `==` value), `contains(callback)`, `contains(key, value)` atau `contains(key, operator, value)` |
-| `containsStrict(...args)` | Seperti `contains`, tapi nilai dibandingkan dengan `===` (juga di `containsStrict(key, value)`) |
-| `doesntContain(...args)` | Kebalikan `contains` |
+| `contains(value)` | Apakah ada item yang `==` `value` (longgar: `contains(2)` menemukan `'2'`). `value` selalu dianggap nilai: fungsi juga dibandingkan, tidak dipanggil |
+| `containsStrict(value)` | Apakah ada item yang `===` `value` |
+| `doesntContain(value)` | Kebalikan `contains(value)` |
 | `containsOneItem(callback?)` / `containsManyItems(callback?)` | Apakah ada tepat satu / lebih dari satu item (yang lolos `callback`) |
-| `hasSole(...args)` / `hasMany(...args)` | Apakah tepat satu / lebih dari satu item cocok (`args` seperti `where`, atau callback) |
-| `whereStrict(key, value)` | Item yang field-nya `===` `value` |
-| `whereIn(key, values, strict = false)` / `whereNotIn(key, values, strict = false)` | Item yang field-nya (tidak) ada di `values` (iterable apa pun); `strict` membandingkan dengan `===`, kalau tidak `==` |
-| `whereInStrict(key, values)` / `whereNotInStrict(key, values)` | Sama dengan `strict = true` |
-| `whereBetween(key, [min, max])` / `whereNotBetween(key, [min, max])` | Item yang field-nya (tidak) di antara `min` dan `max`, keduanya termasuk |
-| `whereNull(key?)` / `whereNotNull(key?)` | Item yang field-nya (bukan) `null` / `undefined`; tanpa `key` item-nya sendiri yang diuji |
 | `whereInstanceOf(class)` | Item yang `instanceof` class itu, atau salah satu class kalau diberi array |
 
 #### Statistik, pengelompokan, dan pengurutan
 
 | Method | Hasil |
 |---|---|
-| `avg(retriever?)` / `average(retriever?)` | Rata-rata nilai (item-nya, atau hasil field / callback); `null` dan `undefined` diabaikan; `null` kalau tidak ada nilai |
-| `median(retriever?)` | Median (rata-rata dua nilai tengah kalau jumlahnya genap); `null` kalau tidak ada nilai |
-| `mode(retriever?)` | `KArray` nilai yang paling sering muncul; `null` kalau tidak ada nilai |
+| `avg()` / `average()` | Rata-rata item (masing-masing lewat `Number()`); item `null` dan `undefined` diabaikan; `null` kalau tidak ada. `average` adalah alias |
+| `median()` | Median item (lewat `Number()`; rata-rata dua nilai tengah kalau jumlahnya genap); `null` dan `undefined` diabaikan; `null` kalau tidak ada |
+| `mode()` | `KArray` item yang paling sering muncul (dibandingkan dengan `===`, urut menurut kemunculan pertama); `null` dan `undefined` diabaikan; `null` kalau tidak ada |
 | `percentage(callback, precision = 2)` | Persentase (0-100) item yang `callback(value, index)`-nya truthy, dibulatkan ke `precision` desimal; `null` untuk array kosong |
-| `groupBy(retriever, options?)` | `KObject` berisi `KArray`: item dikelompokkan menurut field / hasil callback. Key boolean menjadi `'1'` / `'0'`, `null` menjadi `''`. `options.preserveKeys` (default `false`): kalau `true`, setiap kelompok berupa `KObject` dengan key index asli item (`'0'`, `'2'`, ...), bukan `KArray` |
-| `keyBy(retriever)` | `KObject` item dengan key field / hasil callback (item terakhir menang) |
-| `pluck(field, keyField?)` | `KArray` berisi `field` (path bertitik) setiap item; dengan `keyField`, `KObject` nilai-nilai itu dengan key `keyField` |
-| `countBy(retriever?)` | `KObject` jumlah kemunculan setiap nilai (item-nya, atau hasil field / callback) |
-| `sortBy(retriever, descending = false)` | `KArray` baru yang diurutkan menurut field / hasil callback (stabil; `null` paling depan; dibandingkan dengan `<` / `>`). `retriever` juga boleh array field atau pasangan `[field, 'asc' atau 'desc']` (urut menurut yang pertama, lalu berikutnya); `descending` tidak dipakai di sini. `descending`: `true` membalik untuk satu `retriever` |
-| `sortByDesc(retriever)` | `sortBy(retriever, true)` |
+| `countBy()` | `KObject` jumlah kemunculan setiap item, dengan item sebagai key (`true` / `false` menjadi `'1'` / `'0'`, `null` / `undefined` menjadi `''`) |
 | `sortDesc()` | `KArray` baru yang diurutkan dari terbesar ke terkecil |
-| `partition(...args)` | `KArray` berisi dua `KArray`: item yang cocok (`args` seperti `where`, atau callback) dan sisanya |
-| `duplicates(retriever?)` | `KArray` setiap kemunculan tambahan dari nilai yang sudah pernah muncul (item, atau hasil field / callback; `===`). (Laravel mempertahankan key-nya: di sini hasilnya list) |
+| `duplicates()` | `KArray` baru berisi setiap kemunculan tambahan dari item yang sudah pernah muncul (`===`): `[1, 2, 1, 3, 2, 1]` → `[1, 2, 1]`. (Laravel mempertahankan key-nya: di sini hasilnya list) |
 | `mapWithKeys(callback)` | `KObject` dari hasil `callback(value, index)`: pasangan `[key, value]`, atau objek yang digabungkan |
 | `mapToGroups(callback)` | `callback(value, index)` mengembalikan `[key, value]`; hasilnya `KObject` berisi `KArray` nilai per key |
 | `mapToDictionary(callback)` | Seperti `mapToGroups`, tapi grupnya array biasa |
-| `implode(fieldOrGlue, glue = '')` | Kalau item pertama array atau objek: menggabungkan hasil field / callback dengan `glue`. Kalau bukan, `fieldOrGlue` adalah perekatnya dan item digabung |
+| `implode(glue)` | Item digabung dengan `glue`, sama dengan `join(glue)` (`null` / `undefined` jadi teks kosong) |
 | `combine(values)` | `KObject` yang memakai item sebagai key dan `values` (iterable apa pun) sebagai nilai |
 
 #### Memotong, paging, dan membentuk
@@ -416,7 +400,7 @@ Sejak `0.12.0` key **tidak** jadi properti (`user.name` hasilnya `undefined`): b
 
 ### Method Collection (Laravel)
 
-Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk data asosiatif. **Callback menerima `(key, value)`.** Method yang bekerja pada "item" bekerja pada **value**; yang menghasilkan objek mengembalikan **`KObject` baru** (objek tidak berubah) kecuali tertulis "in place". `retriever` adalah **nama field** (path bertitik seperti `'user.name'`, dibaca dari setiap value) atau **callback** `(key, value) => any`. `KObject` tidak punya `where` ([0011](notes/decisions/0011-method-collection-laravel.md)).
+Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk data asosiatif. **Callback menerima `(key, value)`.** Method yang bekerja pada "item" bekerja pada **value**; yang menghasilkan objek mengembalikan **`KObject` baru** (objek tidak berubah) kecuali tertulis "in place". `KObject` tidak punya `where` ([0011](notes/decisions/0011-method-collection-laravel.md)). Sejak `0.14.0` method yang membaca field setiap value atau menerima field / callback (`where*`, `pluck`, `groupBy`, `keyBy`, `sortBy`, `max`, `min`, `unique`, `firstWhere`, `partition`, ...) tidak ada lagi di `KObject`; `sum`, `avg`, `median`, `mode`, `countBy`, `duplicates`, `contains`, `containsStrict`, `doesntContain`, dan `implode` tetap punya bentuk nilainya ([0015](notes/decisions/0015-karray-hanya-array.md)).
 
 | Method | Hasil |
 |---|---|
@@ -424,31 +408,22 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 | `all()` | Salinan biasa dari `object` |
 | `count()` / `isEmpty()` / `isNotEmpty()` | Jumlah key / apakah tidak ada / apakah ada minimal satu |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | Value pertama / terakhir, atau dari entri yang `callback(key, value)`-nya truthy. `defaultValue` dikembalikan kalau tidak ada (dipanggil dulu kalau berupa fungsi) |
-| `firstOrFail(...args)` / `sole(...args)` | Value pertama / satu-satunya yang cocok; error kalau tidak ada (`sole`: atau lebih dari satu). `args`: callback `(key, value)`, atau `(field)`, `(field, value)`, `(field, operator, value)` yang diuji pada value-nya (operator seperti di `KArray.where`) |
-| `firstWhere(...args)` | Value pertama yang cocok dengan `(field)`, `(field, value)` atau `(field, operator, value)` |
-| `contains(...args)` / `containsStrict(...args)` / `doesntContain(...args)` | `contains(value)` (ada value `==` value), `contains(callback)` dengan `(key, value)`, `contains(field, value)`, `contains(field, operator, value)`; `containsStrict` membandingkan dengan `===`; `doesntContain` kebalikannya |
+| `contains(value)` / `containsStrict(value)` / `doesntContain(value)` | Apakah ada value yang `==` `value` / `===` `value` / apakah tidak ada value yang `==` `value`. `value` selalu dianggap nilai (fungsi dibandingkan, tidak dipanggil) |
 | `each(callback)` | Memanggil `callback(key, value)` untuk setiap entri; mengembalikan `false` menghentikan. Mengembalikan `KObject` |
 | `reject(callbackOrValue)` | `KObject` baru tanpa entri yang `callback(key, value)`-nya truthy; value yang bukan fungsi membuang entri yang value-nya `==` value itu |
 | `mapWithKeys(callback)` | `KObject` baru dari hasil `callback(key, value)`: pasangan `[key, value]`, atau objek yang digabungkan |
-| `sum(retriever?, options?)` | Jumlah value (atau hasil field / callback). `options.needPrecision` (default `false`): `true` menjumlah dengan big.js dan mengembalikan **string** desimal yang tepat; satu `{ needPrecision: true }` saja juga dibaca sebagai `options` |
-| `avg(retriever?)` / `average(retriever?)` / `median(retriever?)` / `mode(retriever?)` | Rata-rata / rata-rata / median / value yang paling sering muncul sebagai `KArray`, dari value atau hasil field / callback; `null` dan `undefined` diabaikan; `null` kalau tidak ada |
-| `max(retriever?)` / `min(retriever?)` | Value atau hasil terbesar / terkecil, mengabaikan `null` dan `undefined`; `null` kalau tidak ada |
+| `sum()` / `sum({ needPrecision })` | `KArray.sum` dari value-nya: `sum()` mengembalikan `number` (hanya string yang dijumlah tanpa error floating point). `needPrecision` (default `false`): `true` menjumlah dengan tepat memakai big.js dan mengembalikan **string** desimal (`initKObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })` → `'0.3'`); `false` sama dengan `sum()` |
+| `avg()` / `average()` / `median()` / `mode()` | Rata-rata / rata-rata (alias) / median / value yang paling sering muncul sebagai `KArray`, dari value-nya, seperti di `KArray`; `null` dan `undefined` diabaikan; `null` kalau tidak ada |
 | `percentage(callback, precision = 2)` | Persentase (0-100) entri yang `callback(key, value)`-nya truthy, dibulatkan ke `precision` desimal; `null` kalau kosong |
-| `groupBy(retriever, options?)` | `KObject` berisi `KArray` value per field / hasil callback: key aslinya tidak dipertahankan. `options.preserveKeys` (default `false`): kalau `true`, setiap kelompok berupa `KObject` yang tetap memakai key aslinya |
-| `keyBy(retriever)` | `KObject` value dengan key field / hasil callback (yang terakhir menang) |
-| `pluck(field, keyField?)` | `KArray` berisi `field` (path bertitik) setiap value; dengan `keyField`, `KObject` dengan key `keyField` |
-| `countBy(retriever?)` | `KObject` jumlah kemunculan setiap value (atau hasil field / callback) |
-| `unique(retriever?)` / `duplicates(retriever?)` | `KObject` baru berisi entri pertama untuk setiap value yang berbeda (atau hasil field / callback, `===`) / berisi entri yang value-nya sudah pernah muncul |
-| `sortBy(retriever, descending = false)` / `sortByDesc(retriever)` | `KObject` baru yang diurutkan menurut field / hasil callback dari value-nya (stabil; `null` paling depan). `descending`: `true` membalik. Key yang berbentuk bilangan bulat (`'1'`, `'2'`) selalu di depan menurut urutan angka: begitulah objek JavaScript bekerja |
-| `whereStrict(field, value)`, `whereIn(field, values, strict = false)`, `whereInStrict(field, values)`, `whereNotIn(...)`, `whereNotInStrict(...)`, `whereBetween(field, [min, max])`, `whereNotBetween(...)`, `whereNull(field?)`, `whereNotNull(field?)`, `whereInstanceOf(class)` | Sama dengan method `KArray` bernama sama, menguji `field` setiap value, dan mengembalikan `KObject` baru berisi entri yang lolos |
-| `everyWhere(...args)` | Apakah setiap value cocok (`args` seperti di `firstOrFail`) |
-| `partition(...args)` | `KArray` berisi dua `KObject`: entri yang cocok dan sisanya |
+| `countBy()` | `KObject` jumlah kemunculan setiap value, dengan value sebagai key (seperti `KArray.countBy`) |
+| `duplicates()` | `KObject` baru berisi entri yang value-nya sudah pernah muncul (`===`): `{ a: 1, b: 1, c: 2 }` → `{ b: 1 }` |
+| `whereInstanceOf(class)` | `KObject` baru berisi entri yang value-nya `instanceof` class itu, atau salah satu class kalau diberi array |
 | `chunk(size)` | `KArray` berisi `KObject` masing-masing `size` entri (yang terakhir bisa lebih kecil) |
 | `take(count)` / `take(offset, length?)` / `skip(count)` | `KObject` baru berisi `count` entri pertama (negatif: yang terakhir) / `length` entri mulai dari `offset` (`offset` negatif dari belakang, `length` dikosongkan: sampai akhir, `length` negatif: berhenti sejumlah itu sebelum akhir) / tanpa `count` entri pertama |
 | `random(count?)` / `shuffle()` | Satu value acak, atau `KObject` berisi `count` entri acak yang berbeda (error kalau kurang) / `KObject` baru dengan urutan acak (key berbentuk bilangan bulat tetap urut angka) |
 | `flatMap(callback)` | `callback(key, value)` mengembalikan objek (atau `KObject`); hasilnya digabung jadi satu `KObject` |
 | `mapToGroups(callback)` / `mapToDictionary(callback)` | `callback(key, value)` mengembalikan `[key, value]`; `KObject` berisi `KArray` (array biasa untuk `mapToDictionary`) value per key |
-| `implode(fieldOrGlue, glue = '')` | Menggabungkan value; kalau value pertama array atau objek, `fieldOrGlue` adalah field (atau callback `(key, value)`) yang digabung dengan `glue` |
+| `implode(glue)` | Value digabung dengan `glue` (seperti `join`) |
 | `reduce(callback, initial?)` / `reduceWithKeys(callback, initial?)` | `callback(carry, key, value)` untuk setiap entri, dimulai dari `initial`; keduanya sama |
 | `pipe(callback)` / `tap(callback)` / `when(...)` / `unless(...)` / `whenEmpty(...)` / `whenNotEmpty(...)` | Seperti di `KArray`, dengan `KObject` sebagai argumen callback |
 | `toArray()` / `toJson(space?)` | Objek biasa yang `KArray` / `KObject` bersarangnya ikut diubah (salinan dalam) / teks JSON-nya (`space`: indentasi) |

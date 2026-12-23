@@ -157,7 +157,7 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 | `get(...at)` | The item at a **one-based** index; a negative index counts from the end (`-1` is the last item). `0` and an index past the end give `undefined`. Several indexes, or arrays of indexes, give a `KArray` of the items in that order: `get(1, [3], -1)`. Option `defaultIndex` (default `false`): `true` makes the positive indexes zero-based (`get(1, { defaultIndex: true })` is the 2nd item), but `0` still gives `undefined` |
 | `position(value)` | The one-based index of the first item that is `===` the value, `0` if there is none |
 | `findIndexInOrder(valueOrFunction, order = 1)` | The **zero-based** index of the `order`-th item that is `===` the value, or for which the callback `(value, index, array)` returns a truthy value; `undefined` when there are fewer matches: `initKArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
-| `where(key, operator, value)` | Laravel `where`: a `KArray` of **all** the matching items (breaking change since the old version, which returned the first one: use `firstWhere(key, value)` for that). See "Collection methods" below |
+| `where(key, value)` | The **first** item (an object) whose `item[key]` is `===` `value`, or `undefined` when there is none. `key` is a plain key (a dot is part of the key, not a path); `value` is compared strictly, so `where('id', '2')` does not find `{ id: 2 }`. The array is not changed. (Back to this form in `0.14.0`: Laravel's `where` that returns all the matches is in the fluent-ts `Collection`) |
 | `search(values, { plus = 0 })` | The ranges of **consecutive** matching items as zero-based `[first, last]` pairs: `initKArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` is one value, an array of values (an item matches when it is one of them) or a callback `(item) => boolean`. String items are trimmed before they are compared. Option `plus` (default `0`) is added to every index, e.g. to turn the indexes into row numbers. No match gives `[]`. With `withLog`, the function name, the values, the array and `plus` are logged first |
 
 ### Cutting: `cut()` and `slice()`
@@ -193,13 +193,13 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 | `map(callback)` | The native `map()`, returning a new `KArray` |
 | `flatMap(callback)` | The native `flatMap()`, returning a new `KArray`: the callback `(value, index, array)` returns an item or an array of items, and a returned array is flattened **one level** into the result (an array inside it stays an array): `initKArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. The array is not changed |
 | `mapCast(callback)` | `map()`, but an item that is a plain array is passed to the callback as a `KArray`, so the callback can use the `KArray` methods on it |
-| `filter(predicate?)` | The native `filter()`: a **new** `KArray` of the items that pass; the array is not changed. **Without `predicate` the falsy items are dropped** (Laravel `filter()`) |
+| `filter(predicate)` | The native `filter()`: a **new** `KArray` (of the same class as the array) of the items for which `predicate(value, index, array)` returns a truthy value; the array is not changed. `predicate` is required, as in the native method |
 | `change(predicate)` | The **in-place** `filter()`: the items for which the callback `(value, index, array)` does not return a truthy value are removed from this array, and the array itself is returned (chainable) |
 | `push(...values)` | The native `push()`, in place: every argument becomes one item as it is (an array stays one nested item), and it returns the **new length** |
 | `flatPush(...values)` | Also in place, but different from `push()` in three ways: (1) the arguments are **flattened** to every level first, so `flatPush([2, [3, [4]]], 5)` adds `2, 3, 4, 5`; (2) the items are added in batches of `batchSize` (`50000`), so a very large list does not hit the argument limit of `push(...list)`; (3) it returns the **array itself**, so it can be chained. Option `many` (default `false`): with `true`, every argument is a list added **one level only** (nested arrays inside it stay arrays): `initKArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; an argument that is not iterable is added as one item, a string as one item, and a falsy argument (`0`, `''`, `null`) is skipped |
 | `add(...values)` | `push()` on a **copy**: returns a new `KArray` with the values added (not flattened); this array is not changed |
 | `addAfter(at, ...values)` | Inserts the values in place at the zero-based index `at`, that is after the `at`-th item: `initKArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` inserts at the start. The values are flattened to every level and inserted in batches. Returns the array itself |
-| `clone()` | A shallow copy as a new `KArray` (the items themselves are not copied, and `withLog` is not kept) |
+| `clone()` | A shallow copy as a new `KArray` (the items themselves are not copied, and `withLog` is not kept). A subclass of `KArray` gets a copy of its own class (see "Subclasses" below) |
 
 ### Removing items (in place)
 
@@ -209,7 +209,7 @@ Every method here changes the array itself and returns it.
 |---|---|
 | `delete(...values)` | Removes the items that are `===` one of the values; the values can also be given in arrays (flattened): `delete(2, [4])`. An item that is an array is always kept as it is (its content is not changed) |
 | `deleteNull()` | Removes the falsy items: `0`, `''`, `false`, `null`, `undefined`, `NaN` |
-| `unique()` | Flattens every level, removes the falsy items, then keeps only the first of each duplicate (`===`, so `2` and `'2'` both stay) With a field name or callback: see "Collection methods" below. |
+| `unique()` | Flattens every level, removes the falsy items, then keeps only the first of each duplicate (`===`, so `2` and `'2'` both stay). Takes no argument and returns the same array |
 | `lazyFlat()` | Flattens every level; nothing happens when no item is an array |
 | `except(key, value)` | Removes the items (objects) whose `item[key] === value` |
 
@@ -218,26 +218,26 @@ Every method here changes the array itself and returns it.
 | Method | Result |
 |---|---|
 | `sort(orderBy = Ascending)` | The native in-place sort, returning the array. `orderBy`: `Ascending`, `Descending` or a compare function `(a, b) => number`. Without a compare function, two numbers are compared by value and anything else as strings with `localeCompare()` (`['10', '9']` stays in that order). `Descending` reverses the order, also of a compare function |
-| `sum()` | The total. When **every** item is a string (numeric strings), they are summed as integers so there is no floating point error (`['0.1', '0.2']` → `0.3`); otherwise every item goes through `Number()` (`[1, '0.1', '0.2']` → `1.3`). A non-numeric item gives `NaN`, an empty array `0` With a field name / callback, and the `needPrecision` option: see "Collection methods" below. |
+| `sum()` | The total. When **every** item is a string (numeric strings), they are summed as integers so there is no floating point error (`['0.1', '0.2']` → `0.3`); otherwise every item goes through `Number()` (`[1, '0.1', '0.2']` → `1.3`). A non-numeric item gives `NaN`, an empty array `0`. Takes no argument and returns a `number` |
+| `sum({ needPrecision })` | `needPrecision` (default `false`): `true` sums the items exactly with [big.js](https://github.com/MikeMcl/big.js) and returns a decimal **string** (`initKArray([0.1, 0.2]).sum({ needPrecision: true })` → `'0.3'`, `['1.10', 2.2, null]` → `'3.3'`: `null` / `undefined` count as `0`, a number or a numeric string is used as it is, any other value goes through `Number()`; an empty array gives `'0'`); TypeScript types that result as `string`. `false` is the same as `sum()` (a `number`). This option stays in `0.14.0` as a deliberate exception to "`sum` is back to its `0.10.0` form"; summing a field or callback result is in the fluent-ts `Collection` |
 | `subtract({ positive = true })` | Flattens the array **in place**, then returns the first item minus all the others (strings go through `Number()`). Option `positive` (default `true`): the result goes through `Math.abs()`; `false` keeps the sign. An empty array gives `0` |
-| `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` of the items / `[min, max]`. Numeric strings are converted; an empty array gives `-Infinity` / `Infinity` `max(field)` / `min(field)` with a field name or callback: see "Collection methods" below. |
+| `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` of the items / `[min, max]`. Numeric strings are converted; an empty array gives `-Infinity` / `Infinity`. They take no argument |
 | `isTypeOf(type, { logic = And })` | Whether every item (`And`) or at least one item (`Or`) has the `typeof` `type`. For `'string'`, `String` objects and `KString`s count too. An empty array gives `true` with `And` |
 
 ### Collection methods (Laravel)
 
-Since `0.11.0` `KArray` also has the methods of the [Laravel Collection](https://laravel.com/docs/collections) that fit a list. They never replace the native `Array` methods or the j-kompact methods above, except the ones listed in "Changed behaviour" below. **Callbacks receive `(value, index)`.** Methods that give a "collection" return a new `KArray` (the array is not changed) unless it says "in place". Arguments called `retriever` are either a **field name** (a dotted path such as `'user.name'`, read from every item) or a **callback** `(value, index) => any`.
+Since `0.11.0` `KArray` also has the methods of the [Laravel Collection](https://laravel.com/docs/collections) that fit a plain list. They never replace the native `Array` methods or the j-kompact methods above, except the ones listed in "Changed behaviour" below. **Callbacks receive `(value, index)`.** Methods that give a "collection" return a new `KArray` (the array is not changed) unless it says "in place".
+
+Since `0.14.0` `KArray` only has the methods that work on the items themselves ([0015](notes/decisions/0015-karray-hanya-array.md)). The methods that read a **field** of every item, or take a field name or a callback (`whereIn`, `pluck`, `groupBy`, `keyBy`, `sortBy`, `firstWhere`, `partition`, `sum('field')`, ...), are in the `Collection` class of fluent-ts, which extends `KArray`. `avg`, `median`, `mode`, `countBy`, `duplicates`, `contains`, `containsStrict`, `doesntContain` and `implode` keep their value form (no argument, or a value) as a deliberate exception: their field / callback form is in fluent-ts.
+
+**Subclasses.** Every method that builds a new array (`clone`, `add`, `toSorted`, `toReversed`, `with`, `toSpliced`, `wrap`, `toParam`, `indexes`, `chunk`, `zip`, `crossJoin`, `sliding`, `split`, `chunkWhile`, `collapse`, `flatten`, `multiply`, `pad`, `random(count)`, `popMany`, `shiftMany`, `mode`, the groups of `mapToGroups`, ...) creates it with the class of the array (its `Symbol.species`, like the native `map` / `filter`), so a subclass of `KArray` gets its own class back, also for the inner arrays of `chunk` / `zip` / ... A species that is not a `KArray` class gives a `KArray`. `KArray.range` / `KArray.times` use the class they are called on (`MyArray.range(1, 3)` is a `MyArray`).
 
 #### Changed behaviour
 
 | Method | Result |
 |---|---|
-| `where(key)` / `where(key, value)` / `where(key, operator, value)` | **Laravel `where`, a breaking change** (the old `where(key, value)` returned only the first match: use `firstWhere`). A new `KArray` of **all** the items for which `item[key]` (a dotted path) matches. `key`: the field. One argument: the field must be truthy. Two arguments: the field must be `==` `value` (loose equality). Three arguments: `operator` is one of `=`, `==`, `===`, `!=`, `<>`, `!==`, `<`, `>`, `<=`, `>=` (any other throws), compared with `value`. The number of arguments decides the form, so `where('x', undefined)` compares with `undefined` |
-| `filter(predicate?)` | The native `filter()` when you pass a `predicate` `(value, index, array)`. **Without it the falsy items are dropped** (`0`, `''`, `false`, `null`, `undefined`, `NaN`), like Laravel |
 | `toSorted(compareFn?)` | Like the native one, but returns a **`KArray`** (the native one always creates a plain `Array`). It clones the array and sorts the clone with `sort()`: without `compareFn` numbers are sorted as numbers (`[3, 1, 10, 2]` → `[1, 2, 3, 10]`, unlike the native text order), other values as text. `compareFn`: `(a, b) => number` |
 | `toReversed()` / `with(index, value)` / `toSpliced(start, deleteCount?, ...items)` | Exactly like the native methods, but they return a **`KArray`** instead of a plain `Array`. `index`, `value`, `start`, `deleteCount` and `items` are the native arguments |
-| `unique(retriever?)` | Without an argument: unchanged (see above). With a `retriever`, a **new** `KArray` is returned (the original is not changed): it keeps the **first** item of every distinct field value / callback result (compared with `===`). The array is not flattened and falsy items are kept |
-| `sum(retriever?, options?)` | Without arguments: unchanged. `retriever`: sums the field / callback results instead of the items (`null` and `undefined` count as `0`). `options.needPrecision` (default `false`): `true` sums exactly with [big.js](https://github.com/MikeMcl/big.js) and returns a decimal **string** (`initKArray([0.1, 0.2]).sum(undefined, { needPrecision: true })` → `'0.3'`; an empty array gives `'0'`); `false` returns a `number`. When `needPrecision` is `true` TypeScript types the result as `string`. A lone object is read as `options`: `sum({ needPrecision: true })` |
-| `max(retriever?)` / `min(retriever?)` | Without an argument: unchanged. With a `retriever`: the largest / smallest field value or callback result, ignoring `null` and `undefined` (compared with `<` and `>`, so strings work too); `null` when there is none |
 
 #### New names (not in Laravel under the same name)
 
@@ -247,7 +247,6 @@ Since `0.11.0` `KArray` also has the methods of the [Laravel Collection](https:/
 | `popMany(count)` | Removes `count` items from the **end** in place and returns them as a `KArray`, the last item first (Laravel `pop($count)`). `count`: how many; fewer are taken when the array is shorter. `pop()` stays native |
 | `shiftMany(count)` | Removes `count` items from the **start** in place and returns them as a `KArray` (Laravel `shift($count)`). `shift()` stays native |
 | `joinWith(glue, finalGlue = '')` | Laravel `join()`: the items joined with `glue`; when `finalGlue` is given it goes before the last item (`['a', 'b', 'c']` → `joinWith(', ', ' and ')` → `'a, b and c'`, and two items give `'a and b'`). `join()` stays native |
-| `everyWhere(...args)` | Laravel `every($key, $operator, $value)`: whether **every** item matches. Arguments like `where` (`(key)`, `(key, value)`, `(key, operator, value)`) or a callback `(value, index) => boolean`. `every()` stays native |
 | `take(count)` | The first `count` items; a negative `count` gives the last `\|count\|` items |
 | `take(offset, length?)` | Laravel `slice()`: `length` items from `offset`. A negative `offset` counts from the end. `length` left out or `null`: until the end; a negative `length` stops that many items before the end. The number of arguments decides which form is used |
 
@@ -258,42 +257,27 @@ Since `0.11.0` `KArray` also has the methods of the [Laravel Collection](https:/
 | `all()` | A plain array copy |
 | `count()` / `isEmpty()` / `isNotEmpty()` | The length / whether it is 0 / whether it is more than 0 |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | The first / last item, or of the items for which `callback(value, index)` is truthy. `defaultValue` is returned when there is none (called first if it is a function) |
-| `firstOrFail(...args)` | The first item that matches (`args` like `where`, or a callback); throws `Item tidak ditemukan` / `Item not found` when there is none |
-| `sole(...args)` | The only item that matches (same `args`); throws when there is none or more than one |
-| `firstWhere(...args)` | The first item that matches (`args` like `where`), or `undefined`. This is the old `where` |
-| `contains(...args)` | `contains(value)` (some item `==` value), `contains(callback)`, `contains(key, value)` or `contains(key, operator, value)` |
-| `containsStrict(...args)` | Like `contains`, but values are compared with `===` (also in `containsStrict(key, value)`) |
-| `doesntContain(...args)` | The opposite of `contains` |
+| `contains(value)` | Whether some item is `==` `value` (loose: `contains(2)` finds `'2'`). `value` is always a value: a function is compared too, it is not called |
+| `containsStrict(value)` | Whether some item is `===` `value` |
+| `doesntContain(value)` | The opposite of `contains(value)` |
 | `containsOneItem(callback?)` / `containsManyItems(callback?)` | Whether exactly one / more than one item (that passes the `callback`) exists |
-| `hasSole(...args)` / `hasMany(...args)` | Whether exactly one / more than one item matches (`args` like `where`, or a callback) |
-| `whereStrict(key, value)` | The items whose field is `===` `value` |
-| `whereIn(key, values, strict = false)` / `whereNotIn(key, values, strict = false)` | The items whose field is (not) in `values` (any iterable); `strict` compares with `===`, otherwise `==` |
-| `whereInStrict(key, values)` / `whereNotInStrict(key, values)` | The same with `strict = true` |
-| `whereBetween(key, [min, max])` / `whereNotBetween(key, [min, max])` | The items whose field is (not) between `min` and `max`, both included |
-| `whereNull(key?)` / `whereNotNull(key?)` | The items whose field is (not) `null` / `undefined`; without `key` the items themselves are tested |
 | `whereInstanceOf(class)` | The items that are an `instanceof` the class, or of one of the classes when an array is given |
 
 #### Statistics, grouping and sorting
 
 | Method | Result |
 |---|---|
-| `avg(retriever?)` / `average(retriever?)` | The average of the values (the items, or the field / callback results); `null` and `undefined` are ignored; `null` when there are none |
-| `median(retriever?)` | The median (the mean of the two middle values when the count is even); `null` when there are none |
-| `mode(retriever?)` | A `KArray` of the value(s) that appear most often; `null` when there are none |
+| `avg()` / `average()` | The average of the items (each goes through `Number()`); `null` and `undefined` items are ignored; `null` when there are none. `average` is an alias |
+| `median()` | The median of the items (through `Number()`; the mean of the two middle values when the count is even); `null` and `undefined` are ignored; `null` when there are none |
+| `mode()` | A `KArray` of the item(s) that appear most often (compared with `===`, in the order they first appear); `null` and `undefined` are ignored; `null` when there are none |
 | `percentage(callback, precision = 2)` | The percentage (0-100) of the items for which `callback(value, index)` is truthy, rounded to `precision` decimals; `null` for an empty array |
-| `groupBy(retriever, options?)` | A `KObject` of `KArray`s: the items grouped by the field / callback result. A boolean key becomes `'1'` / `'0'`, `null` becomes `''`. `options.preserveKeys` (default `false`): when `true`, each group is a `KObject` keyed by the original index of the item (`'0'`, `'2'`, ...) instead of a `KArray` |
-| `keyBy(retriever)` | A `KObject` of the items keyed by the field / callback result (the last item wins) |
-| `pluck(field, keyField?)` | A `KArray` of the `field` (a dotted path) of every item; with `keyField`, a `KObject` of those values keyed by `keyField` |
-| `countBy(retriever?)` | A `KObject` with how many times every value appears (the items, or the field / callback results) |
-| `sortBy(retriever, descending = false)` | A new `KArray` sorted by the field / callback result (stable; `null` first; compared with `<` / `>`). `retriever` can also be an array of fields or `[field, 'asc' or 'desc']` pairs (sort by the first, then the next); then `descending` is not used. `descending`: `true` reverses a single `retriever` |
-| `sortByDesc(retriever)` | `sortBy(retriever, true)` |
+| `countBy()` | A `KObject` with how many times every item appears, keyed by the item (`true` / `false` become `'1'` / `'0'`, `null` / `undefined` become `''`) |
 | `sortDesc()` | A new `KArray` sorted from the largest to the smallest |
-| `partition(...args)` | A `KArray` of two `KArray`s: the items that match (`args` like `where`, or a callback) and the rest |
-| `duplicates(retriever?)` | A `KArray` of every extra occurrence of an already seen value (the item, or the field / callback result; `===`). (Laravel keeps the keys: here the result is a list) |
+| `duplicates()` | A new `KArray` of every extra occurrence of an item that was already seen (`===`): `[1, 2, 1, 3, 2, 1]` → `[1, 2, 1]`. (Laravel keeps the keys: here the result is a list) |
 | `mapWithKeys(callback)` | A `KObject` built from what `callback(value, index)` returns: a `[key, value]` pair, or an object that is merged in |
 | `mapToGroups(callback)` | `callback(value, index)` returns `[key, value]`; the result is a `KObject` of `KArray`s of the values per key |
 | `mapToDictionary(callback)` | Like `mapToGroups`, but the groups are plain arrays |
-| `implode(fieldOrGlue, glue = '')` | When the first item is an array or object: joins the field / callback results with `glue`. Otherwise `fieldOrGlue` is the glue and the items are joined |
+| `implode(glue)` | The items joined with `glue`, the same as `join(glue)` (`null` / `undefined` become empty text) |
 | `combine(values)` | A `KObject` that uses the items as keys and the `values` (any iterable) as values |
 
 #### Slicing, paging and shaping
@@ -416,7 +400,7 @@ Since `0.12.0` a key is **not** a property (`user.name` is `undefined`): read ev
 
 ### Collection methods (Laravel)
 
-Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/collections) methods that fit associative data. **Callbacks receive `(key, value)`.** Methods that work on "the items" work on the **values**; the ones that give an object return a **new `KObject`** (the object is not changed) unless it says "in place". `retriever` is a **field name** (a dotted path such as `'user.name'`, read from every value) or a **callback** `(key, value) => any`. `KObject` has no `where` ([0011](notes/decisions/0011-method-collection-laravel.md)).
+Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/collections) methods that fit associative data. **Callbacks receive `(key, value)`.** Methods that work on "the items" work on the **values**; the ones that give an object return a **new `KObject`** (the object is not changed) unless it says "in place". `KObject` has no `where` ([0011](notes/decisions/0011-method-collection-laravel.md)). Since `0.14.0` the methods that read a field of every value or take a field / callback (`where*`, `pluck`, `groupBy`, `keyBy`, `sortBy`, `max`, `min`, `unique`, `firstWhere`, `partition`, ...) are no longer in `KObject`; `sum`, `avg`, `median`, `mode`, `countBy`, `duplicates`, `contains`, `containsStrict`, `doesntContain` and `implode` keep their value form ([0015](notes/decisions/0015-karray-hanya-array.md)).
 
 | Method | Result |
 |---|---|
@@ -424,31 +408,22 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 | `all()` | A plain copy of `object` |
 | `count()` / `isEmpty()` / `isNotEmpty()` | The number of keys / whether there are none / whether there is at least one |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | The first / last value, or of the entries for which `callback(key, value)` is truthy. `defaultValue` is returned when there is none (called first if it is a function) |
-| `firstOrFail(...args)` / `sole(...args)` | The first / only value that matches; throws when there is none (`sole`: or more than one). `args`: a callback `(key, value)`, or `(field)`, `(field, value)`, `(field, operator, value)` tested on the value (operators as in `KArray.where`) |
-| `firstWhere(...args)` | The first value that matches `(field)`, `(field, value)` or `(field, operator, value)` |
-| `contains(...args)` / `containsStrict(...args)` / `doesntContain(...args)` | `contains(value)` (some value `==` value), `contains(callback)` with `(key, value)`, `contains(field, value)`, `contains(field, operator, value)`; `containsStrict` compares with `===`; `doesntContain` is the opposite |
+| `contains(value)` / `containsStrict(value)` / `doesntContain(value)` | Whether some value is `==` `value` / `===` `value` / whether no value is `==` `value`. `value` is always a value (a function is compared, not called) |
 | `each(callback)` | Calls `callback(key, value)` for every entry; returning `false` stops. Returns the `KObject` |
 | `reject(callbackOrValue)` | A new `KObject` without the entries for which `callback(key, value)` is truthy; a value that is not a function removes the entries whose value is `==` to it |
 | `mapWithKeys(callback)` | A new `KObject` from what `callback(key, value)` returns: a `[key, value]` pair, or an object that is merged in |
-| `sum(retriever?, options?)` | The sum of the values (or of the field / callback results). `options.needPrecision` (default `false`): `true` sums exactly with big.js and returns a decimal **string**; a lone `{ needPrecision: true }` is also read as `options` |
-| `avg(retriever?)` / `average(retriever?)` / `median(retriever?)` / `mode(retriever?)` | Average / average / median / the most frequent value(s) as a `KArray`, of the values or the field / callback results; `null` and `undefined` are ignored; `null` when there are none |
-| `max(retriever?)` / `min(retriever?)` | The largest / smallest value or result, ignoring `null` and `undefined`; `null` when there is none |
+| `sum()` / `sum({ needPrecision })` | `KArray.sum` of the values: `sum()` returns a `number` (only strings are summed without floating point errors). `needPrecision` (default `false`): `true` sums exactly with big.js and returns a decimal **string** (`initKObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })` → `'0.3'`); `false` is the same as `sum()` |
+| `avg()` / `average()` / `median()` / `mode()` | Average / average (alias) / median / the most frequent value(s) as a `KArray`, of the values, as in `KArray`; `null` and `undefined` are ignored; `null` when there are none |
 | `percentage(callback, precision = 2)` | The percentage (0-100) of the entries for which `callback(key, value)` is truthy, rounded to `precision` decimals; `null` when empty |
-| `groupBy(retriever, options?)` | A `KObject` of `KArray`s of the values per field / callback result: the original keys are not kept. `options.preserveKeys` (default `false`): when `true`, each group is a `KObject` that keeps the original keys |
-| `keyBy(retriever)` | A `KObject` of the values keyed by the field / callback result (the last wins) |
-| `pluck(field, keyField?)` | A `KArray` of the `field` (dotted path) of every value; with `keyField` a `KObject` keyed by `keyField` |
-| `countBy(retriever?)` | A `KObject` with how many times each value (or field / callback result) appears |
-| `unique(retriever?)` / `duplicates(retriever?)` | A new `KObject` with the first entry of every distinct value (or field / callback result, `===`) / with the entries whose value was already seen |
-| `sortBy(retriever, descending = false)` / `sortByDesc(retriever)` | A new `KObject` sorted by the value's field / callback result (stable; `null` first). `descending`: `true` reverses. Keys that look like integers (`'1'`, `'2'`) are always listed first in numeric order: that is how JavaScript objects work |
-| `whereStrict(field, value)`, `whereIn(field, values, strict = false)`, `whereInStrict(field, values)`, `whereNotIn(...)`, `whereNotInStrict(...)`, `whereBetween(field, [min, max])`, `whereNotBetween(...)`, `whereNull(field?)`, `whereNotNull(field?)`, `whereInstanceOf(class)` | The same as the `KArray` methods of that name, testing the `field` of every value, and returning a new `KObject` of the entries that pass |
-| `everyWhere(...args)` | Whether every value matches (`args` as in `firstOrFail`) |
-| `partition(...args)` | A `KArray` of two `KObject`s: the entries that match and the rest |
+| `countBy()` | A `KObject` with how many times each value appears, keyed by the value (as in `KArray.countBy`) |
+| `duplicates()` | A new `KObject` with the entries whose value was already seen (`===`): `{ a: 1, b: 1, c: 2 }` → `{ b: 1 }` |
+| `whereInstanceOf(class)` | A new `KObject` of the entries whose value is an `instanceof` the class, or of one of the classes when an array is given |
 | `chunk(size)` | A `KArray` of `KObject`s of `size` entries each (the last can be smaller) |
 | `take(count)` / `take(offset, length?)` / `skip(count)` | A new `KObject` of the first `count` entries (negative: the last ones) / of `length` entries from `offset` (negative `offset` from the end, `length` left out: until the end, negative `length`: stops that many before the end) / without the first `count` entries |
 | `random(count?)` / `shuffle()` | One random value, or a `KObject` of `count` different random entries (throws when there are not enough) / a new `KObject` in random order (integer-like keys stay in numeric order) |
 | `flatMap(callback)` | `callback(key, value)` returns an object (or `KObject`); the results are merged into one `KObject` |
 | `mapToGroups(callback)` / `mapToDictionary(callback)` | `callback(key, value)` returns `[key, value]`; a `KObject` of `KArray`s (plain arrays for `mapToDictionary`) of the values per key |
-| `implode(fieldOrGlue, glue = '')` | Joins the values; when the first value is an array or object, `fieldOrGlue` is the field (or `(key, value)` callback) to join with `glue` |
+| `implode(glue)` | The values joined with `glue` (like `join`) |
 | `reduce(callback, initial?)` / `reduceWithKeys(callback, initial?)` | `callback(carry, key, value)` for every entry, starting with `initial`; both do the same |
 | `pipe(callback)` / `tap(callback)` / `when(...)` / `unless(...)` / `whenEmpty(...)` / `whenNotEmpty(...)` | As in `KArray`, with the `KObject` as the argument of the callbacks |
 | `toArray()` / `toJson(space?)` | A plain object in which nested `KArray` / `KObject`s are converted too (a deep copy) / its JSON text (`space`: indentation) |

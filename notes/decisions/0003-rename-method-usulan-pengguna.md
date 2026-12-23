@@ -1,7 +1,7 @@
 # 0003. Rename method dari USER-FEATURE-REQUEST.md
 
 - Tanggal: 2026-12-20
-- Status: Diterima, `where` KArray digantikan [0011](0011-method-collection-laravel.md)
+- Status: Diterima, `where` KArray sempat digantikan [0011](0011-method-collection-laravel.md), kembali berlaku sejak [0015](0015-karray-hanya-array.md) (0.14.0)
 
 ## Konteks
 

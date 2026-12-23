@@ -1,7 +1,7 @@
 # 0011. Method Collection Laravel di KArray/KObject (untuk fluent-ts)
 
 - Tanggal: 2026-12-20
-- Status: Diterima
+- Status: Diterima, sebagian digantikan [0015](0015-karray-hanya-array.md) (method berbasis field pindah ke `Collection` fluent-ts; `where`/`filter`/`unique`/`max`/`min` kembali ke v0.10.0)
 
 ## Konteks
 

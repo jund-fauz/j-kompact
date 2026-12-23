@@ -8,10 +8,7 @@ import { log } from './Dynamic.ts'
 import type { KArrayOptions, CallbackFunction, OrderBy, Logic, TypeOfResult, NestedArray, ArrayElement } from './Array.types.ts'
 import { isString } from './String.ts'
 import Big from 'big.js'
-import {
-    compare_, compareOperator_, dataGet_, filterArgs_, groupKey_, isPlain_, medianOf_, modeOf_, operatorFilter_,
-    resolveDefault_, sliceRange_, testOf_, toBigInput_, toKArray_, toPlain_, valueRetriever_
-} from './Collection.ts'
+import { compare_, groupKey_, medianOf_, modeOf_, resolveDefault_, sliceRange_, testOf_, toBigInput_, toPlain_ } from './Collection.ts'
 
 /**
  * Checks whether a value is an array (alias of `Array.isArray`).
@@ -174,11 +171,8 @@ export class KArray<T> extends Array<T> {
         return super.flatMap(callbackfn as (value: T, index: number, array: T[]) => U[] | U) as KArray<U>
     }
 
-    /**
-     * Like `Array.filter`, but without a callback the falsy values are dropped (Laravel `filter()`).
-     */
-    override filter(predicate?: CallbackFunction<T, unknown>): KArray<T> {
-        return super.filter((predicate ?? ((value: T) => !!value)) as (value: T, index: number, array: T[]) => boolean) as KArray<T>
+    override filter(predicate: CallbackFunction<T, boolean>): KArray<T> {
+        return super.filter(predicate as (value: T, index: number, array: T[]) => boolean) as KArray<T>
     }
 
     change(predicate: CallbackFunction<T, boolean>): KArray<T> {
@@ -229,7 +223,18 @@ export class KArray<T> extends Array<T> {
     }
 
     clone(): KArray<T> {
-        return initKArray([...this]) as KArray<T>
+        return this.like_([...this])
+    }
+
+    /**
+     * @internal
+     * A new array of the same class as this one, with the given items: the constructor's `Symbol.species`,
+     * like the native `map` / `filter` (a subclass of `KArray` gets its own class back; anything else gives a `KArray`).
+     */
+    like_<U>(items: Iterable<U>): KArray<U> {
+        const species = (this.constructor as any)?.[Symbol.species],
+            Kind: typeof KArray = species === KArray || species?.prototype instanceof KArray ? species : KArray
+        return Kind.from(items) as KArray<U>
     }
 
     /**
@@ -283,18 +288,8 @@ export class KArray<T> extends Array<T> {
         return rows
     }
 
-    /**
-     * Laravel `where`: all the items that match, as a new `KArray`. See `firstWhere` for the first one only.
-     */
-    where(key: string): KArray<T>
-
-    where(key: string, value: unknown): KArray<T>
-
-    where(key: string, operator: string, value: unknown): KArray<T>
-
-    where(...args: any[]): KArray<T> {
-        const test = operatorFilter_(args)
-        return this.filter(item => test(item))
+    where(key: string, val: T): T | undefined {
+        return this.find(k => (k as Record<string, T>)[key] === val)
     }
 
     except(key: string, val: T): KArray<T> {
@@ -302,7 +297,7 @@ export class KArray<T> extends Array<T> {
     }
 
     wrap<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<ArrayElement<NestedArray<KArray<T>, Dimension>>> {
-        return KArray.from(wrap(this, dimension) as unknown as Iterable<ArrayElement<NestedArray<KArray<T>, Dimension>>>)
+        return this.like_(wrap(this, dimension) as unknown as Iterable<ArrayElement<NestedArray<KArray<T>, Dimension>>>)
     }
 
     wrapInside<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<NestedArray<T, Dimension>> {
@@ -310,18 +305,9 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Without an argument: removes duplicates (and falsy values) in-place and returns the same array.
-     * With a field name or callback: a new `KArray` with the first item of every distinct value; the original is not changed.
+     * Removes duplicates (and falsy values) in-place.
      */
-    unique(retriever?: string | ((value: T, index: number) => unknown)): KArray<T> {
-        if (retriever != null) {
-            const get = valueRetriever_(retriever),
-                seen = new Set<unknown>()
-            return this.filter((item, index) => {
-                const id = get(item, index)
-                return seen.has(id) ? false : !!seen.add(id)
-            })
-        }
+    unique(): KArray<T> {
         this.lazyFlat().deleteNull()
         const uniqueCollection = KArray.init([...new Set(this)])
         this.length = 0
@@ -330,7 +316,7 @@ export class KArray<T> extends Array<T> {
     }
 
     toParam(): KArray<KArray<T>> {
-        let result: KArray<KArray<T>> = initKArray([])
+        let result: KArray<KArray<T>> = this.like_<KArray<T>>([])
         for (let i = 0; i < (this[0] as Array<T>).length; i++)
             result[i] = (this as KArray<Array<any>>).map(content => content[i])
         return result
@@ -376,29 +362,17 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Sums the values: of the items, of a field (dotted path) of each item, or of the results of a callback.
-     * With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
+     * Sums the values. With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
      */
     sum(): number
 
-    sum(retriever: string | ((value: T, index: number) => unknown) | null | undefined): number
-
-    sum(retriever: string | ((value: T, index: number) => unknown) | null | undefined, options: { needPrecision?: false }): number
-
-    sum(retriever: string | ((value: T, index: number) => unknown) | null | undefined, options: { needPrecision: true }): string
+    sum(options: { needPrecision?: false }): number
 
     sum(options: { needPrecision: true }): string
 
-    sum(retriever?: any, options?: { needPrecision?: boolean }): number | string {
-        if (isPlain_(retriever) && typeof retriever !== 'function') {
-            options = retriever
-            retriever = undefined
-        }
-        const values = retriever == null ? this : this.map(valueRetriever_(retriever)).map(value => value ?? 0)
-        if (options?.needPrecision)
-            return values.reduce((total: any, value) => total.plus(toBigInput_(value)), new Big(0)).toFixed()
-        if (values !== this)
-            return values.sum()
+    sum(options: { needPrecision?: boolean } = {}): number | string {
+        if (options.needPrecision)
+            return this.reduce((total: any, value) => total.plus(toBigInput_(value)), new Big(0)).toFixed()
         if (this.isTypeOf('string')) {
             // Sum as integers to avoid floating point errors (0.1 + 0.2)
             const strings = this as unknown as KArray<string>,
@@ -416,34 +390,12 @@ export class KArray<T> extends Array<T> {
         return positive ? Math.abs(result) : result
     }
 
-    /**
-     * The largest value. With a field (dotted path) or a callback: the largest result, ignoring `null` / `undefined`
-     * (`null` when there is none).
-     */
-    max(): number
-
-    max(retriever: string | ((value: T, index: number) => unknown)): any
-
-    max(retriever?: any): any {
-        if (retriever == null)
-            return Math.max(...(this as KArray<number>))
-        const values = this.map(valueRetriever_(retriever)).filter(value => value != null)
-        return values.length ? values.reduce((largest, value) => compare_(value, largest) > 0 ? value : largest) : null
+    max(): number {
+        return Math.max(...(this as KArray<number>))
     }
 
-    /**
-     * The smallest value. With a field (dotted path) or a callback: the smallest result, ignoring `null` / `undefined`
-     * (`null` when there is none).
-     */
-    min(): number
-
-    min(retriever: string | ((value: T, index: number) => unknown)): any
-
-    min(retriever?: any): any {
-        if (retriever == null)
-            return Math.min(...(this as KArray<number>))
-        const values = this.map(valueRetriever_(retriever)).filter(value => value != null)
-        return values.length ? values.reduce((smallest, value) => compare_(value, smallest) < 0 ? value : smallest) : null
+    min(): number {
+        return Math.min(...(this as KArray<number>))
     }
 
     minMax(): number[] {
@@ -460,7 +412,7 @@ export class KArray<T> extends Array<T> {
             : this.some(val => type === 'string' ? isString(val) : typeof val === type)
     }
 
-    // ---- Laravel Collection methods (notes/decisions/0011-method-collection-laravel.md) ----
+    // ---- Laravel Collection methods (notes/decisions/0011, 0015: only the array / value forms; field-based ones are in fluent-ts Collection) ----
     // Callbacks receive `(value, index)`.
 
     /**
@@ -475,21 +427,21 @@ export class KArray<T> extends Array<T> {
      * `toReversed` that returns a `KArray`; otherwise the same as the native one.
      */
     override toReversed(): KArray<T> {
-        return toKArray_(super.toReversed())
+        return this.like_(super.toReversed())
     }
 
     /**
      * `with` that returns a `KArray`; otherwise the same as the native one.
      */
     override with(index: number, value: T): KArray<T> {
-        return toKArray_(super.with(index, value))
+        return this.like_(super.with(index, value))
     }
 
     /**
      * `toSpliced` that returns a `KArray`; otherwise the same as the native one.
      */
     override toSpliced(start: number, deleteCount?: number, ...items: T[]): KArray<T> {
-        return toKArray_((super.toSpliced as any).apply(this, arguments.length < 2 ? [start] : [start, deleteCount, ...items]))
+        return this.like_((super.toSpliced as any).apply(this, arguments.length < 2 ? [start] : [start, deleteCount, ...items]))
     }
 
     /**
@@ -523,7 +475,7 @@ export class KArray<T> extends Array<T> {
      * Laravel `keys`: the indexes `[0, 1, ...]` (`keys()` is the native iterator).
      */
     indexes(): KArray<number> {
-        return toKArray_(Array.from(this, (_, index) => index))
+        return this.like_(Array.from(this, (_, index) => index))
     }
 
     /**
@@ -540,59 +492,6 @@ export class KArray<T> extends Array<T> {
     last(callback?: (value: T, index: number) => boolean, defaultValue?: unknown): T | any {
         const at = callback ? this.findLastIndex(callback as any) : this.length - 1
         return at >= 0 ? this[at] : resolveDefault_(defaultValue)
-    }
-
-    /**
-     * The first item that matches (callback, `(key)`, `(key, value)` or `(key, operator, value)`); throws if there is none.
-     */
-    firstOrFail(...args: any[]): T {
-        const at = this.findIndex(filterArgs_(args) as any)
-        if (at < 0)
-            throw Error(localize({ id: 'Item tidak ditemukan', en: 'Item not found' }))
-        return this[at] as T
-    }
-
-    /**
-     * The only item that matches (same arguments as `firstOrFail`); throws if there is none or more than one.
-     */
-    sole(...args: any[]): T {
-        const found = this.filter(filterArgs_(args) as any)
-        if (!found.length)
-            throw Error(localize({ id: 'Item tidak ditemukan', en: 'Item not found' }))
-        if (found.length > 1)
-            throw Error(localize({ id: `Ditemukan ${found.length} item`, en: `${found.length} items found` }))
-        return found[0] as T
-    }
-
-    /**
-     * The first item that matches, with the arguments of `where`.
-     */
-    firstWhere(...args: any[]): T | undefined {
-        return this.find(operatorFilter_(args) as any)
-    }
-
-    /**
-     * Whether an item matches: a value (compared with `==`), a callback, or `(key, value)` / `(key, operator, value)`.
-     */
-    contains(...args: any[]): boolean {
-        if (args.length === 1 && typeof args[0] !== 'function')
-            return this.some(item => item == args[0])
-        return this.some(filterArgs_(args) as any)
-    }
-
-    /**
-     * Like `contains`, but a value is compared with `===` (and `(key, value)` too).
-     */
-    containsStrict(...args: any[]): boolean {
-        if (args.length === 1 && typeof args[0] !== 'function')
-            return this.some(item => item === args[0])
-        if (args.length === 2)
-            return this.some(item => dataGet_(item, args[0]) === args[1])
-        return this.some(filterArgs_(args) as any)
-    }
-
-    doesntContain(...args: any[]): boolean {
-        return !this.contains(...args)
     }
 
     /**
@@ -630,167 +529,11 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * The average of the values (field, callback or the items themselves); `null` values are ignored; `null` if empty.
-     */
-    avg(retriever?: string | ((value: T, index: number) => unknown)): number | null {
-        const values = (retriever == null ? [...this] : [...this.map(valueRetriever_(retriever))]).filter(value => value != null)
-        return values.length ? values.reduce((total: number, value) => total + Number(value), 0) / values.length : null
-    }
-
-    average(retriever?: string | ((value: T, index: number) => unknown)): number | null {
-        return this.avg(retriever)
-    }
-
-    /**
-     * The median of the values (field, callback or the items themselves); `null` if there are none.
-     */
-    median(retriever?: string | ((value: T, index: number) => unknown)): number | null {
-        const values = (retriever == null ? [...this] : [...this.map(valueRetriever_(retriever))]).filter(value => value != null)
-        return medianOf_(values.map(Number))
-    }
-
-    /**
-     * The value(s) that appear most often, as a `KArray`; `null` if there are no values.
-     */
-    mode(retriever?: string | ((value: T, index: number) => unknown)): KArray<any> | null {
-        const values = (retriever == null ? [...this] : [...this.map(valueRetriever_(retriever))]).filter(value => value != null),
-            result = modeOf_(values)
-        return result ? toKArray_(result) : null
-    }
-
-    /**
-     * Groups the items by a field (dotted path) or a callback result: a `KObject` of `KArray`s.
-     * With `{ preserveKeys: true }` each group is a `KObject` keyed by the item's original index.
-     */
-    groupBy(retriever: string | ((value: T, index: number) => unknown)): KObject<KArray<T>>
-
-    groupBy(retriever: string | ((value: T, index: number) => unknown), options: { preserveKeys: true }): KObject<KObject<T>>
-
-    groupBy(retriever: string | ((value: T, index: number) => unknown), options?: { preserveKeys?: boolean }): KObject<KArray<T>> | KObject<KObject<T>>
-
-    groupBy(retriever: string | ((value: T, index: number) => unknown), options: { preserveKeys?: boolean } = {}): KObject<KArray<T>> | KObject<KObject<T>> {
-        const get = valueRetriever_(retriever),
-            groups: Record<string, KArray<T>> = {},
-            keyed: Record<string, Record<string, T>> = {}
-        this.forEach((item, index) => {
-            const key = groupKey_(get(item, index))
-            if (options.preserveKeys)
-                (keyed[key] ??= {})[index] = item
-            else
-                (groups[key] ??= toKArray_<T>([])).push(item)
-        })
-        return options.preserveKeys
-            ? new KObject(Object.fromEntries(Object.entries(keyed).map(([key, group]) => [key, new KObject(group)])))
-            : new KObject(groups)
-    }
-
-    /**
-     * Keys the items by a field (dotted path) or a callback result: a `KObject` (the last item wins).
-     */
-    keyBy(retriever: string | ((value: T, index: number) => unknown)): KObject<T> {
-        const get = valueRetriever_(retriever),
-            result: Record<string, T> = {}
-        this.forEach((item, index) => result[groupKey_(get(item, index))] = item)
-        return new KObject(result)
-    }
-
-    /**
-     * The values of a field (dotted path) of each item. With `keyField` a `KObject` keyed by that field.
-     */
-    pluck(field: string): KArray<any>
-
-    pluck(field: string, keyField: string): KObject<any>
-
-    pluck(field: string, keyField?: string): KArray<any> | KObject<any> {
-        if (keyField == null)
-            return this.map(item => dataGet_(item, field))
-        const result: Record<string, any> = {}
-        this.forEach(item => result[groupKey_(dataGet_(item, keyField))] = dataGet_(item, field))
-        return new KObject(result)
-    }
-
-    whereStrict(key: string, value: unknown): KArray<T> {
-        return this.filter(item => dataGet_(item, key) === value)
-    }
-
-    whereIn(key: string, values: Iterable<unknown>, strict = false): KArray<T> {
-        const list = [...values]
-        return this.filter(item => list.some(value => strict ? dataGet_(item, key) === value : dataGet_(item, key) == value))
-    }
-
-    whereInStrict(key: string, values: Iterable<unknown>): KArray<T> {
-        return this.whereIn(key, values, true)
-    }
-
-    whereNotIn(key: string, values: Iterable<unknown>, strict = false): KArray<T> {
-        const list = [...values]
-        return this.filter(item => !list.some(value => strict ? dataGet_(item, key) === value : dataGet_(item, key) == value))
-    }
-
-    whereNotInStrict(key: string, values: Iterable<unknown>): KArray<T> {
-        return this.whereNotIn(key, values, true)
-    }
-
-    /**
-     * The items whose field is between the two values (inclusive).
-     */
-    whereBetween(key: string, range: [unknown, unknown]): KArray<T> {
-        return this.filter(item => dataGet_(item, key) >= (range[0] as any) && dataGet_(item, key) <= (range[1] as any))
-    }
-
-    whereNotBetween(key: string, range: [unknown, unknown]): KArray<T> {
-        return this.filter(item => dataGet_(item, key) < (range[0] as any) || dataGet_(item, key) > (range[1] as any))
-    }
-
-    /**
-     * The items whose field is `null` / `undefined` (without `key`: the items themselves).
-     */
-    whereNull(key?: string): KArray<T> {
-        return this.filter(item => dataGet_(item, key) == null)
-    }
-
-    whereNotNull(key?: string): KArray<T> {
-        return this.filter(item => dataGet_(item, key) != null)
-    }
-
-    /**
      * The items that are an instance of the class (or one of the classes).
      */
     whereInstanceOf(types: Function | Function[]): KArray<T> {
         const list = Array.isArray(types) ? types : [types]
         return this.filter(item => list.some(type => item instanceof (type as any)))
-    }
-
-    /**
-     * Whether every item matches: `(key, value)`, `(key, operator, value)`, `(key)` (truthy) or a callback.
-     * (`every(callback)` is the native one.)
-     */
-    everyWhere(...args: any[]): boolean {
-        return this.every(filterArgs_(args) as any)
-    }
-
-    /**
-     * A new array sorted by a field (dotted path), a callback result, or a list of `[field, 'asc' | 'desc']` pairs.
-     * Values are compared with `<` / `>`; `null` goes first. The sort is stable.
-     */
-    sortBy(retriever: string | ((value: T, index: number) => unknown) | Array<[string, 'asc' | 'desc'] | string>, descending = false): KArray<T> {
-        const rules: Array<[(value: T, index: number) => any, number]> = Array.isArray(retriever)
-            ? retriever.map(rule => Array.isArray(rule) ? [valueRetriever_(rule[0]), rule[1] === 'desc' ? -1 : 1] : [valueRetriever_(rule), 1])
-            : [[valueRetriever_(retriever), descending ? -1 : 1]],
-            pairs = Array.from(this, (item, index) => ({ item, keys: rules.map(([get]) => get(item, index)) }))
-        pairs.sort((a, b) => {
-            for (let i = 0; i < rules.length; i++) {
-                const result = compare_(a.keys[i], b.keys[i]) * rules[i]![1]
-                if (result)
-                    return result
-            }
-            return 0
-        })
-        return toKArray_(pairs.map(pair => pair.item))
-    }
-
-    sortByDesc(retriever: string | ((value: T, index: number) => unknown)): KArray<T> {
-        return this.sortBy(retriever, true)
     }
 
     /**
@@ -842,14 +585,83 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Laravel `implode`: `implode(glue)` joins the items; `implode(field, glue)` joins a field (dotted path) or
-     * callback result of each item. When the first item is an array or object the first argument is the field.
+     * Whether an item equals the value (compared with `==`).
      */
-    implode(fieldOrGlue: string | ((value: T, index: number) => unknown), glue = ''): string {
-        const first = this[0]
-        return first !== null && typeof first === 'object'
-            ? this.map(valueRetriever_(fieldOrGlue)).join(glue)
-            : this.join(fieldOrGlue as string)
+    contains(value: unknown): boolean {
+        return this.some(item => item == value)
+    }
+
+    /**
+     * Whether an item is the value (compared with `===`).
+     */
+    containsStrict(value: unknown): boolean {
+        return this.some(item => item === value)
+    }
+
+    /**
+     * Whether no item equals the value (compared with `==`): the opposite of `contains`.
+     */
+    doesntContain(value: unknown): boolean {
+        return !this.contains(value)
+    }
+
+    /**
+     * The average of the items; `null` / `undefined` items are ignored; `null` if there are none.
+     */
+    avg(): number | null {
+        const values = [...this].filter(value => value != null)
+        return values.length ? values.reduce((total: number, value) => total + Number(value), 0) / values.length : null
+    }
+
+    /**
+     * Alias of `avg`.
+     */
+    average(): number | null {
+        return this.avg()
+    }
+
+    /**
+     * The median of the items; `null` / `undefined` items are ignored; `null` if there are none.
+     */
+    median(): number | null {
+        return medianOf_([...this].filter(value => value != null).map(Number))
+    }
+
+    /**
+     * The item(s) that appear most often (compared with `===`), as a `KArray`; `null` / `undefined` items are ignored;
+     * `null` if there are none.
+     */
+    mode(): KArray<any> | null {
+        const result = modeOf_([...this].filter(value => value != null))
+        return result ? this.like_(result) : null
+    }
+
+    /**
+     * Counts how often each item appears: a `KObject` keyed by the item (`true` / `false` become `'1'` / `'0'`,
+     * `null` / `undefined` become `''`).
+     */
+    countBy(): KObject<number> {
+        const result: Record<string, number> = {}
+        this.forEach(item => {
+            const key = groupKey_(item)
+            result[key] = (result[key] ?? 0) + 1
+        })
+        return new KObject(result)
+    }
+
+    /**
+     * The items that appeared before (every extra occurrence, compared with `===`), as a new array.
+     */
+    duplicates(): KArray<T> {
+        const seen = new Set<unknown>()
+        return this.filter(item => seen.has(item) ? true : !seen.add(item))
+    }
+
+    /**
+     * Joins the items with `glue` (same as `join(glue)`).
+     */
+    implode(glue: string): string {
+        return this.join(glue)
     }
 
     /**
@@ -862,50 +674,10 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Two arrays: the items that pass the test and the items that do not (arguments of `firstOrFail`).
-     */
-    partition(...args: any[]): KArray<KArray<T>> {
-        const test = filterArgs_(args),
-            passed = toKArray_<T>([]),
-            failed = toKArray_<T>([])
-        this.forEach((item, index) => (test(item, index) ? passed : failed).push(item))
-        return toKArray_([passed, failed])
-    }
-
-    /**
-     * Counts how often each value (of a field, a callback result, or the item) appears: a `KObject`.
-     */
-    countBy(retriever?: string | ((value: T, index: number) => unknown)): KObject<number> {
-        const get = retriever == null ? (value: T) => value : valueRetriever_(retriever),
-            result: Record<string, number> = {}
-        this.forEach((item, index) => {
-            const key = groupKey_(get(item, index))
-            result[key] = (result[key] ?? 0) + 1
-        })
-        return new KObject(result)
-    }
-
-    /**
-     * The values that appear more than once (every extra occurrence), compared with `===`
-     * (of a field or a callback result when given).
-     */
-    duplicates(retriever?: string | ((value: T, index: number) => unknown)): KArray<T> {
-        const get = retriever == null ? (value: T) => value : valueRetriever_(retriever),
-            seen = new Set<unknown>()
-        return this.filter((item, index) => {
-            const id = get(item, index)
-            if (seen.has(id))
-                return true
-            seen.add(id)
-            return false
-        })
-    }
-
-    /**
      * Splits into arrays of `size` items (the last one can be shorter).
      */
     chunk(size: number): KArray<KArray<T>> {
-        const result = toKArray_<KArray<T>>([])
+        const result = this.like_<KArray<T>>([])
         for (let at = 0; size >= 1 && at < this.length; at += size)
             result.push(this.part_(at, at + size))
         return result
@@ -944,7 +716,7 @@ export class KArray<T> extends Array<T> {
             throw Error(localize({ id: `Tidak bisa mengambil ${pick} item dari ${this.length}`, en: `Cannot take ${pick} items from ${this.length}` }))
         const indexes = this.indexes().shuffleInPlace_(),
             chosen = indexes.slice(0, pick).sort((a, b) => a - b).map(index => this[index] as T)
-        return count == null ? chosen[0] as T : toKArray_(chosen)
+        return count == null ? chosen[0] as T : this.like_(chosen)
     }
 
     /**
@@ -973,7 +745,7 @@ export class KArray<T> extends Array<T> {
         const groups: Record<string, KArray<U>> = {}
         this.forEach((item, index) => {
             const [key, value] = callback(item, index)
-            ;(groups[groupKey_(key)] ??= toKArray_<U>([])).push(value)
+            ;(groups[groupKey_(key)] ??= this.like_<U>([])).push(value)
         })
         return new KObject(groups)
     }
@@ -998,7 +770,7 @@ export class KArray<T> extends Array<T> {
      * Removes `count` items from the end (in place) and returns them as a `KArray`, the last one first.
      */
     popMany(count: number): KArray<T> {
-        const removed = toKArray_<T>([])
+        const removed = this.like_<T>([])
         for (let i = 0; i < count && this.length; i++)
             removed.push(super.pop() as T)
         return removed
@@ -1008,7 +780,7 @@ export class KArray<T> extends Array<T> {
      * Removes `count` items from the start (in place) and returns them as a `KArray`.
      */
     shiftMany(count: number): KArray<T> {
-        return toKArray_(this.splice(0, Math.max(count, 0)))
+        return this.like_(this.splice(0, Math.max(count, 0)))
     }
 
     /**
@@ -1027,7 +799,7 @@ export class KArray<T> extends Array<T> {
         if (missing <= 0)
             return this.clone()
         const filler = Array.from({ length: missing }, () => value)
-        return toKArray_(size < 0 ? [...filler, ...this] : [...this, ...filler])
+        return this.like_(size < 0 ? [...filler, ...this] : [...this, ...filler])
     }
 
     /**
@@ -1049,7 +821,7 @@ export class KArray<T> extends Array<T> {
      * A sliding window: arrays of `size` items, each starting `step` items after the previous one.
      */
     sliding(size = 2, step = 1): KArray<KArray<T>> {
-        const result = toKArray_<KArray<T>>([])
+        const result = this.like_<KArray<T>>([])
         for (let at = 0; at + size <= this.length; at += step)
             result.push(this.part_(at, at + size))
         return result
@@ -1059,7 +831,7 @@ export class KArray<T> extends Array<T> {
      * Splits into at most `groups` arrays that are as full as possible, in order (the last one can be shorter).
      */
     split(groups: number): KArray<KArray<T>> {
-        return this.length ? this.chunk(Math.ceil(this.length / groups)) : toKArray_<KArray<T>>([])
+        return this.length ? this.chunk(Math.ceil(this.length / groups)) : this.like_<KArray<T>>([])
     }
 
     /**
@@ -1073,12 +845,12 @@ export class KArray<T> extends Array<T> {
      * Splits into arrays; a new one starts when the callback `(value, index, currentChunk)` returns `false`.
      */
     chunkWhile(callback: (value: T, index: number, chunk: KArray<T>) => boolean): KArray<KArray<T>> {
-        const result = toKArray_<KArray<T>>([])
-        let chunk = toKArray_<T>([])
+        const result = this.like_<KArray<T>>([])
+        let chunk = this.like_<T>([])
         this.forEach((item, index) => {
             if (index && !callback(item, index, chunk)) {
                 result.push(chunk)
-                chunk = toKArray_<T>([])
+                chunk = this.like_<T>([])
             }
             chunk.push(item)
         })
@@ -1111,7 +883,7 @@ export class KArray<T> extends Array<T> {
     skipUntil(valueOrCallback: unknown): KArray<T> {
         const test = testOf_<T>(valueOrCallback),
             at = this.findIndex((item, index) => !!test(item, index))
-        return at < 0 ? toKArray_<T>([]) : this.part_(at)
+        return at < 0 ? this.like_<T>([]) : this.part_(at)
     }
 
     /**
@@ -1120,7 +892,7 @@ export class KArray<T> extends Array<T> {
     skipWhile(valueOrCallback: unknown): KArray<T> {
         const test = testOf_<T>(valueOrCallback),
             at = this.findIndex((item, index) => !test(item, index))
-        return at < 0 ? toKArray_<T>([]) : this.part_(at)
+        return at < 0 ? this.like_<T>([]) : this.part_(at)
     }
 
     /**
@@ -1147,7 +919,7 @@ export class KArray<T> extends Array<T> {
      */
     zip(...others: Iterable<unknown>[]): KArray<KArray<unknown>> {
         const lists = others.map(other => [...other])
-        return this.map((item, index) => toKArray_<unknown>([item, ...lists.map(list => list[index])]))
+        return this.map((item, index) => this.like_<unknown>([item, ...lists.map(list => list[index])]))
     }
 
     /**
@@ -1159,14 +931,14 @@ export class KArray<T> extends Array<T> {
             const list = [...other]
             result = result.flatMap(row => list.map(item => [...row, item]))
         }
-        return toKArray_(result.map(row => toKArray_(row)))
+        return this.like_(result.map(row => this.like_(row)))
     }
 
     /**
      * Merges the items that are arrays into one array (one level); items that are not arrays are dropped.
      */
     collapse(): KArray<any> {
-        const result = toKArray_<any>([])
+        const result = this.like_<any>([])
         this.forEach(item => Array.isArray(item) && item.forEach(inner => result.push(inner)))
         return result
     }
@@ -1175,7 +947,7 @@ export class KArray<T> extends Array<T> {
      * Flattens nested arrays up to `depth` levels (default: all).
      */
     flatten(depth = Infinity): KArray<any> {
-        return toKArray_(this.flat(depth))
+        return this.like_(this.flat(depth))
     }
 
     /**
@@ -1198,7 +970,7 @@ export class KArray<T> extends Array<T> {
      * The items repeated `times` times.
      */
     multiply(times: number): KArray<T> {
-        const result = toKArray_<T>([])
+        const result = this.like_<T>([])
         for (let i = 0; i < times; i++)
             this.forEach(item => result.push(item))
         return result
@@ -1216,20 +988,6 @@ export class KArray<T> extends Array<T> {
      */
     containsManyItems(callback?: (value: T, index: number) => unknown): boolean {
         return (callback ? this.filter(callback as any) : this).length > 1
-    }
-
-    /**
-     * Whether more than one item matches (arguments of `firstOrFail`).
-     */
-    hasMany(...args: any[]): boolean {
-        return this.filter(filterArgs_(args) as any).length > 1
-    }
-
-    /**
-     * Whether exactly one item matches (arguments of `firstOrFail`).
-     */
-    hasSole(...args: any[]): boolean {
-        return this.filter(filterArgs_(args) as any).length === 1
     }
 
     /**
@@ -1259,7 +1017,7 @@ export class KArray<T> extends Array<T> {
      */
     static range(from: number, to: number, step = 1): KArray<number> {
         const size = Math.abs(step),
-            result = toKArray_<number>([])
+            result: number[] = []
         if (!size)
             throw Error(localize({ id: 'step tidak boleh 0', en: 'step must not be 0' }))
         if (from <= to)
@@ -1268,14 +1026,14 @@ export class KArray<T> extends Array<T> {
         else
             for (let value = from; value >= to; value -= size)
                 result.push(value)
-        return result
+        return this.from(result)
     }
 
     /**
      * Calls the callback with `1` ... `count` and collects the results (without callback: the numbers).
      */
     static times<U = number>(count: number, callback?: (number: number) => U): KArray<U> {
-        return toKArray_(Array.from({ length: Math.max(count, 0) }, (_, index) => callback ? callback(index + 1) : (index + 1) as U))
+        return this.from(Array.from({ length: Math.max(count, 0) }, (_, index) => callback ? callback(index + 1) : (index + 1) as U))
     }
 
     /**

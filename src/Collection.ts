@@ -1,6 +1,6 @@
 /**
  * Internal helpers of the Laravel-style Collection methods of `KArray` and `KObject`
- * (see `notes/decisions/0011-method-collection-laravel.md`). The `_` suffix marks them as internal
+ * (see `notes/decisions/0011-method-collection-laravel.md` and `0015-karray-hanya-array.md`). The `_` suffix marks them as internal
  * (in an Apps Script library they are still visible to the consumer).
  */
 import { KObject } from './Object.ts'
@@ -12,89 +12,6 @@ import { KArray } from './Array.ts'
  */
 export function isPlain_(value: any): boolean {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-/**
- * @internal
- * Reads a value with a dotted path (`'user.name'`). A key that has dots itself is tried first.
- * `KObject` is read through its `object`. Returns `fallback` when the path does not exist.
- */
-export function dataGet_(target: any, path: string | number | null | undefined, fallback?: any): any {
-  if (path == null)
-    return target
-  const unwrap = (value: any) => value instanceof KObject ? value.object : value
-  let current = unwrap(target)
-  if (current != null && typeof current === 'object' && Object.hasOwn(current, path))
-    return current[path] === undefined ? fallback : current[path]
-  for (const segment of String(path).split('.')) {
-    if (current == null || typeof current !== 'object')
-      return fallback
-    current = unwrap(current[segment])
-    if (current === undefined)
-      return fallback
-  }
-  return current
-}
-
-/**
- * @internal
- * A function `(value, index) => any` from a field name (dotted path) or a callback.
- */
-export function valueRetriever_(retriever: any): (value: any, index: number) => any {
-  return typeof retriever === 'function' ? retriever : (value: any) => dataGet_(value, retriever)
-}
-
-/**
- * @internal
- * Compares two values with an operator: `=`, `==`, `===`, `!=`, `<>`, `!==`, `<`, `>`, `<=`, `>=`.
- */
-export function compareOperator_(a: any, operator: string, b: any): boolean {
-  switch (operator) {
-    case '=':
-    case '==':
-      return a == b
-    case '!=':
-    case '<>':
-      return a != b
-    case '===':
-      return a === b
-    case '!==':
-      return a !== b
-    case '<':
-      return a < b
-    case '>':
-      return a > b
-    case '<=':
-      return a <= b
-    case '>=':
-      return a >= b
-    default:
-      throw Error(`Invalid operator: ${operator}`)
-  }
-}
-
-/**
- * @internal
- * The test of `where(key)` (truthy), `where(key, value)` (`=`) and `where(key, operator, value)`.
- * The number of arguments decides the form.
- */
-export function operatorFilter_(args: any[]): (item: any) => boolean {
-  const [key, operator, value] = args
-  if (args.length <= 1)
-    return item => !!dataGet_(item, key)
-  if (args.length === 2)
-    return item => compareOperator_(dataGet_(item, key), '=', operator)
-  return item => compareOperator_(dataGet_(item, key), operator, value)
-}
-
-/**
- * @internal
- * A test from `(callback)`, `(key)`, `(key, value)` or `(key, operator, value)`; no argument matches everything.
- */
-export function filterArgs_(args: any[]): (item: any, index: number) => boolean {
-  if (!args.length)
-    return () => true
-  return typeof args[0] === 'function' ? args[0] : operatorFilter_(args)
 }
 
 /**
@@ -201,27 +118,6 @@ export function testOf_<T>(valueOrCallback: unknown, strict = false): (item: T, 
   if (typeof valueOrCallback === 'function')
     return valueOrCallback as (item: T, index: number) => unknown
   return strict ? (item: T) => item === valueOrCallback : (item: T) => item == valueOrCallback
-}
-
-/**
- * @internal
- * A function `(key, value) => any` from a field name (dotted path of the value) or a `(key, value)` callback.
- */
-export function pairRetriever_(retriever: any): (key: string, value: any) => any {
-  return typeof retriever === 'function' ? retriever : (_: string, value: any) => dataGet_(value, retriever)
-}
-
-/**
- * @internal
- * Like `filterArgs_`, for `KObject`: the callback receives `(key, value)`, the other forms test the value.
- */
-export function pairFilterArgs_(args: any[]): (key: string, value: any) => boolean {
-  if (!args.length)
-    return () => true
-  if (typeof args[0] === 'function')
-    return args[0]
-  const test = operatorFilter_(args)
-  return (_: string, value: any) => test(value)
 }
 
 /**

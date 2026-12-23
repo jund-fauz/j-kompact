@@ -30,13 +30,14 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0008](decisions/0008-workflow-push-gas.md) | Workflow `push-gas.yml` | Diterima |
 | [0009](decisions/0009-tipe-di-file-types.md) | Deklarasi tipe di `<nama>.types.ts` | Diterima |
 | [0010](decisions/0010-target-es2025.md) | `tsconfig` target ES2025 | Diterima |
-| [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima |
+| [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima, sebagian digantikan [0015](decisions/0015-karray-hanya-array.md) |
 | [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Diterima |
 | [0013](decisions/0013-kobject-baca-lewat-get.md) | KObject: nilai hanya dibaca lewat `get()` | Diterima |
 | [0014](decisions/0014-kobject-tanpa-cache.md) | KObject: gabung di tempat, tanpa cache `keys`/`values`/`entries` | Diterima |
+| [0015](decisions/0015-karray-hanya-array.md) | KArray hanya array: method berbasis field pindah ke `Collection` fluent-ts | Diterima |
 
 ## Jurnal
 
 - [2026-12-20](journal/2026-12-20.md): folder `notes/` dibuat, keputusan dipindah dari `CLAUDE.md`, rencana method Collection Laravel.
 - [2026-12-21](journal/2026-12-21.md): method Collection Laravel di `KArray` dan `KObject`, `big.js` di build Apps Script.
-- [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable, rilis 0.11.0, `KObject` hanya lewat `get()` (0.12.0).
+- [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable, rilis 0.11.0, `KObject` hanya lewat `get()` (0.12.0), tanpa cache (0.13.0), `KArray` hanya array (0.14.0, belum dirilis).
