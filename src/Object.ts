@@ -40,24 +40,11 @@ function createCallable_<T>(array: KArray<T>): CallableKArray<T> {
   })
 }
 
-/** The fields of a `KObject`, which keys of the object must not replace. */
-const kObjectFields = ['object', 'entriesVersion', 'keysVersion', 'valuesVersion', 'defaultOf']
-
-/**
- * @internal
- * Whether `key` is the name of a member of `KObject` (a field, a method, a getter, or a member of every object).
- */
-function isMember_(key: string): boolean {
-  return kObjectFields.includes(key) || key in KObject.prototype
-}
-
 /**
  * A wrapper around a plain object with array-like helpers (`map`, `filter`, `forEach`, ...)
- * and multi-key access. Keys are also exposed as properties. Create an instance with `initKObject`.
+ * and multi-key access. Values are read with `get()` (keys are not exposed as properties). Create an instance with `initKObject`.
  */
 export class KObject<T> {
-  [key: string]: any
-
   object: Record<string, T> = {}
   entriesVersion: KArray<Array<string | T>> | null = null
   keysVersion: KArray<string> = initKArray()
@@ -686,8 +673,6 @@ export class KObject<T> {
    */
   put(key: string, value: T): this {
     this.object[key] = value
-    if (!isMember_(key))
-      this[key] = value
     return this.reset()
   }
 
@@ -934,7 +919,7 @@ export class KObject<T> {
   keyOf(...values: T[]): KArray<KString | undefined> | KString | undefined {
     const kArrayValues = initKArray(values, { flatting: true }),
       result = kArrayValues.map(value => {
-        let result: KString | string | undefined = this.reverse()[value as string]
+        let result: KString | string | undefined = this.reverse().object[value as string] as string | undefined
         if (typeof result === 'string')
           result = initKString(result)
         return result
@@ -946,7 +931,6 @@ export class KObject<T> {
     initKArray(keys, { flatting: true })
       .iterate((key: string) => {
         delete this.object[key]
-        delete this[key]
       })
     return this.reset()
   }
@@ -968,10 +952,10 @@ export class KObject<T> {
 
   set(keys: string | string[] | Record<string, T> | KArray<string> | KObject<T>, values: T | T[] | KArray<T> | null = null): this {
     if (isObject(keys))
-      initKObject(keys as Record<string, T>).forEach((key, value) => this.object[key] = this[key] = value)
+      initKObject(keys as Record<string, T>).forEach((key, value) => this.object[key] = value)
     else {
       const [keysWrapped, valuesWrapped] = [initKArray(keys), initKArray(values)]
-      keysWrapped.iterate((data, no) => this.object[data as string] = this[data as string] = valuesWrapped[no] as T)
+      keysWrapped.iterate((data, no) => this.object[data as string] = valuesWrapped[no] as T)
     }
     return this.reset()
   }
@@ -991,8 +975,7 @@ export class KObject<T> {
 
   /**
    * Merges another object (plain or `KObject`) into this one: `{ ...this.object, ...otherObject }`
-   * (the other object wins). Every key becomes a property too, with its latest value, unless the key
-   * is the name of a member of `KObject` (`map`, `object`, ...): read those with `object[key]` / `get`.
+   * (the other object wins). Values are read with `get()` only; keys are not copied to properties.
    * Used by the constructor.
    */
   _init(otherObject: Record<string, T> | KObject<T>) {
@@ -1000,16 +983,11 @@ export class KObject<T> {
       otherObject = otherObject.object
     this.object = { ...this.object, ...otherObject }
     this.reset()
-    this.forEach((key, value) => {
-      if (!isMember_(key))
-        this[key] = value
-    })
   }
 
   /**
    * Adds new key-value pairs: `add({ b: 2, c: 3 })`, `add(otherKObject)` or `add('b', 2)`.
    * Throws when a key is already in the object (nothing is added then): use `set` to change a value.
-   * The keys become properties like with `_init`.
    */
   add(keys: string | Record<string, T> | KObject<T>, value?: T): this {
     const added = typeof keys === 'string'

@@ -132,7 +132,7 @@ describe('KObject', () => {
           value2: initKObject({ value2 })
         })]
       ])('should convert based on the given type', ([object, type, expected]) => {
-        expect((object as KObject<any>).convertValueAs(type as typeof kObject || typeof kArray)).toEqual(initKObject(expected as Record<string, string>))
+        expect((object as KObject<any>).convertValueAs(type as typeof kObject || typeof kArray)).toEqual(initKObject(expected as unknown as Record<string, string>))
       })
 
       it('should log and return the same KObject if the given type is invalid', () => {
@@ -242,13 +242,13 @@ describe('KObject (coverage)', () => {
     expect(object.object).toEqual({ a: 1, b: 2 })
     object._init(initKObject({ a: 3 }))
     expect(object.object).toEqual({ a: 3, b: 2 })
-    expect(object.b).toBe(2)
+    expect(object.get('b')).toBe(2)
+    expect('b' in object).toBe(false)
   })
 
-  it('_init should give the properties their latest value, but never replace a member', () => {
+  it('_init should keep the latest value and never touch a member', () => {
     const object = initKObject({ a: 1, map: 'value' })
     object._init({ a: 9, object: 'x' })
-    expect(object.a).toBe(9)
     expect(typeof object.map).toBe('function')
     expect(object.object).toEqual({ a: 9, map: 'value', object: 'x' })
     expect(object.get('a')).toBe(9)
@@ -259,7 +259,7 @@ describe('KObject (coverage)', () => {
     expect(object.add({ b: 2 })).toBe(object)
     object.add(initKObject({ c: 3 })).add('d', 4)
     expect(object.object).toEqual({ a: 1, b: 2, c: 3, d: 4 })
-    expect([object.b, object.c, object.d]).toEqual([2, 3, 4])
+    expect([...object.get('b', 'c', 'd') as any]).toEqual([2, 3, 4])
     expect([...object.keys()]).toEqual(['a', 'b', 'c', 'd'])
   })
 

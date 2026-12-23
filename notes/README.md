@@ -32,9 +32,10 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0010](decisions/0010-target-es2025.md) | `tsconfig` target ES2025 | Diterima |
 | [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima |
 | [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Diterima |
+| [0013](decisions/0013-kobject-baca-lewat-get.md) | KObject: nilai hanya dibaca lewat `get()` | Diterima |
 
 ## Jurnal
 
 - [2026-12-20](journal/2026-12-20.md): folder `notes/` dibuat, keputusan dipindah dari `CLAUDE.md`, rencana method Collection Laravel.
 - [2026-12-21](journal/2026-12-21.md): method Collection Laravel di `KArray` dan `KObject`, `big.js` di build Apps Script.
-- [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable.
+- [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable, rilis 0.11.0, `KObject` hanya lewat `get()` (0.12.0).

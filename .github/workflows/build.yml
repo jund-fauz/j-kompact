@@ -1,0 +1,26 @@
+name: Build check
+
+# Checks a pull request without deploying: types, tests and the Apps Script build (dist/gas is not pushed).
+
+on:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type check
+        run: bunx tsc --noEmit -p .
+
+      - name: Tests
+        run: bunx vitest run
+
+      - name: Apps Script build
+        run: bun run build:gas
