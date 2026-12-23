@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
+### Changed
+
+- **Breaking:** `KObject` no longer copies its keys to properties: `initKObject({ name: 'Jundi' }).name` is `undefined`. Read every value with `get('name')`. `_init`, `add`, `set`, `put` and `delete` only change `object`, and the `[key: string]: any` index signature is removed from the `KObject` type.
+
 ## [0.11.0] - 2026-12-23
 
 ### Added
@@ -320,7 +326,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/jund-fauz/j-kompact/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jund-fauz/j-kompact/compare/v0.10.0...v0.11.0
 [0.7.0]: https://github.com/jund-fauz/j-kompact/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jund-fauz/j-kompact/compare/v0.5.0...v0.6.0

@@ -225,7 +225,7 @@ Every method here changes the array itself and returns it.
 
 ### Collection methods (Laravel)
 
-Since `0.8.0` `KArray` also has the methods of the [Laravel Collection](https://laravel.com/docs/collections) that fit a list. They never replace the native `Array` methods or the j-kompact methods above, except the ones listed in "Changed behaviour" below. A Laravel method whose name is already taken is not added under another name. **Callbacks receive `(value, index)`.** Methods that give a "collection" return a new `KArray` (the array is not changed) unless it says "in place". Arguments called `retriever` are either a **field name** (a dotted path such as `'user.name'`, read from every item) or a **callback** `(value, index) => any`.
+Since `0.11.0` `KArray` also has the methods of the [Laravel Collection](https://laravel.com/docs/collections) that fit a list. They never replace the native `Array` methods or the j-kompact methods above, except the ones listed in "Changed behaviour" below. **Callbacks receive `(value, index)`.** Methods that give a "collection" return a new `KArray` (the array is not changed) unless it says "in place". Arguments called `retriever` are either a **field name** (a dotted path such as `'user.name'`, read from every item) or a **callback** `(value, index) => any`.
 
 #### Changed behaviour
 
@@ -368,14 +368,14 @@ In TypeScript code, prefer `initKArray(array)`, which is fully typed.
 
 ## KObject
 
-`initKObject()` creates a `KObject`. The plain object is in `object`, and every key is also a property:
+`initKObject()` creates a `KObject`. The plain object is in `object`, and values are read with `get()` only (since `0.12.0` keys are not copied to properties):
 
 ```ts
 import { initKObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
 
 const user = initKObject({ name: 'Jundi', city: 'Bandung' })
 
-user.name                       // 'Jundi'
+user.get('name')                // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
 user.keys                       // KArray ['name', 'city']
 user.keyOf('Bandung')           // KString 'city'
@@ -392,15 +392,15 @@ parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
-A key becomes a property (`user.name`) only when the `KObject` has no member with that name: a key such as `keys`, `map`, `get`, `set`, `object` or `filter` is only in `object` (`user.object.keys`). Since the Collection methods below, names such as `count`, `first`, `max`, `only`, `has`, `merge` and `take` are members too.
+Since `0.12.0` a key is **not** a property (`user.name` is `undefined`): read every value with `get()`, so keys named like a member (`keys`, `map`, `count`, ...) work the same as any other key.
 
 | Method | Result |
 |---|---|
 | `get(...keys)` | The value of one key, or a `KArray` of the values of several keys (also given as arrays), in that order. A missing key gives `undefined`. Option `isDeleteNull` (default `false`): with several keys, `true` removes the falsy values from the result. The value is read from the property, so for a key with the name of a member (see above) read `object[key]` |
 | `keyOf(...values)` | The key that has the value, as a `KString`, or `undefined` when no key has it. Several values (also given as arrays) give a `KArray` of keys. The values are compared as property names (strings), and when several keys have the same value, the **last** one is returned |
-| `set(keys, values = null)` | Sets values in `object` and as properties, then returns the `KObject`. `keys` can be an object or a `KObject` (`set({ b: 2 })`: every entry is set), one key with its value (`set('a', 1)`), or a list of keys with a list of values in the same order (`set(['a', 'b'], [1, 2])`). Keys and values go through [`initKArray()`](#karray), so a string of keys is split by `', '` (`set('a, b', [1, 2])` sets two keys) and an array value for one key only gives its **first** item (`set('tags', ['x', 'y'])` sets `'x'`; write `set({ tags: ['x', 'y'] })`). The property is written even over a member such as `map` |
-| `delete(...keys)` | Removes the keys (also given as arrays) from `object` and as properties, then returns the `KObject` |
-| `_init(otherObject)` | Merges another object (plain or `KObject`) into this one: `object` becomes `{ ...object, ...otherObject }` (the other object wins, existing keys are overwritten). Every key also becomes a property with its latest value (`user.age`), except keys named like a member of `KObject` (`map`, `object`, `keys`, ...), which stay readable with `user.object[key]`. Returns nothing. The constructor uses it |
+| `set(keys, values = null)` | Sets values in `object`, then returns the `KObject`. `keys` can be an object or a `KObject` (`set({ b: 2 })`: every entry is set), one key with its value (`set('a', 1)`), or a list of keys with a list of values in the same order (`set(['a', 'b'], [1, 2])`). Keys and values go through [`initKArray()`](#karray), so a string of keys is split by `', '` (`set('a, b', [1, 2])` sets two keys) and an array value for one key only gives its **first** item (`set('tags', ['x', 'y'])` sets `'x'`; write `set({ tags: ['x', 'y'] })`). |
+| `delete(...keys)` | Removes the keys (also given as arrays) from `object`, then returns the `KObject` |
+| `_init(otherObject)` | Merges another object (plain or `KObject`) into this one: `object` becomes `{ ...object, ...otherObject }` (the other object wins, existing keys are overwritten). Returns nothing. The constructor uses it |
 | `add(otherObject)` / `add(key, value)` | Adds **new** keys: an object, a `KObject`, or one key and its value. Throws an error (and adds nothing) when one of the keys is already in the object: use `set` to change a value. The keys become properties like with `_init`. Returns the `KObject`, so it can be chained |
 | `keys` / `values` / `entries` | `Object.keys()` / `Object.values()` / `Object.entries()` of `object` as a `KArray`, read as a property (`user.keys`) or called (`user.keys()`). They are cached: after changing `object` directly (not with `set` / `delete` / `_init` / `add`), call `reset()`. The property form is a callable wrapper: `instanceof KArray` is `true`, but compare `user.keys()` (a real array) in deep-equality checks |
 | `forEach((key, value) => …)` | Calls the callback for every entry, in the order of `Object.entries()` |
@@ -416,9 +416,7 @@ A key becomes a property (`user.name`) only when the `KObject` has no member wit
 
 ### Collection methods (Laravel)
 
-New in the release after `0.7.0`: `KObject` has the [Laravel Collection](https://laravel.com/docs/collections) methods that fit associative data. **Callbacks receive `(key, value)`.** Methods that work on "the items" work on the **values**; the ones that give an object return a **new `KObject`** (the object is not changed) unless it says "in place". `retriever` is a **field name** (a dotted path such as `'user.name'`, read from every value) or a **callback** `(key, value) => any`. A Laravel method whose name is already taken here (`get`, `map`, `filter`, `reverse`, `keys`, `values`, `add`, `delete`) is not added again under another name (`get` with a default is `default()` below). `KObject` has no `where` ([0011](notes/decisions/0011-method-collection-laravel.md)).
-
-> A key becomes a property (`user.count`) only when `KObject` has no member with that name. All the methods below are members, so keys such as `count`, `first`, `max`, `only`, `has`, `merge`, `take` are only in `object`. `get('count')` still returns the value of the key.
+Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/collections) methods that fit associative data. **Callbacks receive `(key, value)`.** Methods that work on "the items" work on the **values**; the ones that give an object return a **new `KObject`** (the object is not changed) unless it says "in place". `retriever` is a **field name** (a dotted path such as `'user.name'`, read from every value) or a **callback** `(key, value) => any`. `KObject` has no `where` ([0011](notes/decisions/0011-method-collection-laravel.md)).
 
 | Method | Result |
 |---|---|

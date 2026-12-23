@@ -499,7 +499,6 @@ describe('KObject Laravel methods', () => {
     const data = initKObject<any>({ a: 1, b: 2, c: 3 })
     expect(data.put('d', 4)).toBe(data)
     expect(data.get('d')).toBe(4)
-    expect(data.d).toBe(4)
     data.forget('a', ['b'])
     expect(Object.keys(data.object)).toEqual(['c', 'd'])
     expect(data.pull('c')).toBe(3)

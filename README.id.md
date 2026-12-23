@@ -225,7 +225,7 @@ Semua method di sini mengubah array itu sendiri dan mengembalikannya.
 
 ### Method Collection (Laravel)
 
-Baru di rilis setelah `0.7.0`: `KArray` juga punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk list. Method itu tidak menggantikan method `Array` bawaan maupun method j-kompact di atas, kecuali yang tercantum di "Perilaku yang berubah". Method Laravel yang namanya sudah terpakai tidak ditambahkan dengan nama lain. **Callback menerima `(value, index)`.** Method yang menghasilkan "collection" mengembalikan `KArray` baru (array tidak berubah) kecuali tertulis "in place". Argumen bernama `retriever` berupa **nama field** (path bertitik seperti `'user.name'`, dibaca dari setiap item) atau **callback** `(value, index) => any`.
+Sejak `0.11.0` `KArray` juga punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk list. Method itu tidak menggantikan method `Array` bawaan maupun method j-kompact di atas, kecuali yang tercantum di "Perilaku yang berubah". **Callback menerima `(value, index)`.** Method yang menghasilkan "collection" mengembalikan `KArray` baru (array tidak berubah) kecuali tertulis "in place". Argumen bernama `retriever` berupa **nama field** (path bertitik seperti `'user.name'`, dibaca dari setiap item) atau **callback** `(value, index) => any`.
 
 #### Perilaku yang berubah
 
@@ -368,14 +368,14 @@ Di kode TypeScript, lebih baik pakai `initKArray(array)` yang tipenya lengkap.
 
 ## KObject
 
-`initKObject()` membuat `KObject`. Object biasanya ada di `object`, dan setiap key juga jadi properti:
+`initKObject()` membuat `KObject`. Object biasanya ada di `object`, dan nilainya hanya dibaca lewat `get()` (sejak `0.12.0` key tidak disalin jadi properti):
 
 ```ts
 import { initKObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
 
 const user = initKObject({ name: 'Jundi', city: 'Bandung' })
 
-user.name                       // 'Jundi'
+user.get('name')                // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
 user.keys                       // KArray ['name', 'city']
 user.keyOf('Bandung')           // KString 'city'
@@ -392,15 +392,15 @@ parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
-Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan nama itu: key seperti `keys`, `map`, `get`, `set`, `object`, atau `filter` hanya ada di `object` (`user.object.keys`). Sejak method Collection di bawah, nama seperti `count`, `first`, `max`, `only`, `has`, `merge` dan `take` juga member.
+Sejak `0.12.0` key **tidak** jadi properti (`user.name` hasilnya `undefined`): baca semua nilai lewat `get()`, jadi key yang namanya sama dengan member (`keys`, `map`, `count`, ...) bisa dibaca seperti key lain.
 
 | Method | Hasil |
 |---|---|
 | `get(...keys)` | Nilai satu key, atau `KArray` berisi nilai beberapa key (juga boleh dalam array), sesuai urutan. Key yang tidak ada menghasilkan `undefined`. Opsi `isDeleteNull` (default `false`): dengan beberapa key, `true` menghapus nilai falsy dari hasilnya. Nilai dibaca dari propertinya, jadi untuk key yang namanya sama dengan member (lihat di atas) baca `object[key]` |
 | `keyOf(...values)` | Key yang punya nilai itu, sebagai `KString`, atau `undefined` kalau tidak ada. Beberapa nilai (juga boleh dalam array) menghasilkan `KArray` berisi key. Nilai dibandingkan sebagai nama properti (string), dan kalau beberapa key punya nilai yang sama, yang **terakhir** yang dikembalikan |
-| `set(keys, values = null)` | Mengisi nilai di `object` dan sebagai properti, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initKArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). Properti tetap ditulis meskipun menimpa member seperti `map` |
-| `delete(...keys)` | Menghapus key (juga boleh dalam array) dari `object` dan propertinya, lalu mengembalikan `KObject` |
-| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke object ini: `object` jadi `{ ...object, ...otherObject }` (object lain menang, key yang sudah ada ditimpa). Setiap key juga jadi properti dengan nilai terbarunya (`user.age`), kecuali key yang namanya sama dengan member `KObject` (`map`, `object`, `keys`, ...); key seperti itu tetap bisa dibaca lewat `user.object[key]`. Tidak mengembalikan apa pun. Dipakai oleh constructor |
+| `set(keys, values = null)` | Mengisi nilai di `object`, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initKArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). |
+| `delete(...keys)` | Menghapus key (juga boleh dalam array) dari `object`, lalu mengembalikan `KObject` |
+| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke object ini: `object` jadi `{ ...object, ...otherObject }` (object lain menang, key yang sudah ada ditimpa). Tidak mengembalikan apa pun. Dipakai oleh constructor |
 | `add(otherObject)` / `add(key, value)` | Menambah key **baru**: dari object, `KObject`, atau satu key beserta nilainya. Error (dan tidak menambah apa pun) kalau salah satu key sudah ada di object: pakai `set` untuk mengubah nilai. Key-nya jadi properti seperti `_init`. Mengembalikan `KObject`-nya, jadi bisa di-chain |
 | `keys` / `values` / `entries` | `Object.keys()` / `Object.values()` / `Object.entries()` dari `object` sebagai `KArray`, dibaca sebagai properti (`user.keys`) atau dipanggil (`user.keys()`). Hasilnya di-cache: setelah mengubah `object` langsung (bukan lewat `set` / `delete` / `_init` / `add`), panggil `reset()`. Bentuk properti adalah pembungkus yang bisa dipanggil: `instanceof KArray` tetap `true`, tapi bandingkan `user.keys()` (array asli) di pengecekan kesamaan mendalam |
 | `forEach((key, value) => …)` | Memanggil callback untuk setiap entry, sesuai urutan `Object.entries()` |
@@ -416,9 +416,7 @@ Key hanya jadi properti (`user.name`) kalau `KObject` belum punya member dengan 
 
 ### Method Collection (Laravel)
 
-Baru di rilis setelah `0.7.0`: `KObject` punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk data asosiatif. **Callback menerima `(key, value)`.** Method yang bekerja pada "item" bekerja pada **value**; yang menghasilkan objek mengembalikan **`KObject` baru** (objek tidak berubah) kecuali tertulis "in place". `retriever` adalah **nama field** (path bertitik seperti `'user.name'`, dibaca dari setiap value) atau **callback** `(key, value) => any`. Method Laravel yang namanya sudah terpakai di sini (`get`, `map`, `filter`, `reverse`, `keys`, `values`, `add`, `delete`) tidak ditambahkan lagi dengan nama lain (`get` dengan default adalah `default()` di bawah). `KObject` tidak punya `where` ([0011](notes/decisions/0011-method-collection-laravel.md)).
-
-> Sebuah key menjadi properti (`user.count`) hanya kalau `KObject` tidak punya member dengan nama itu. Semua method di bawah adalah member, jadi key seperti `count`, `first`, `max`, `only`, `has`, `merge`, `take` hanya ada di `object`. `get('count')` tetap mengembalikan nilai key itu.
+Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/docs/collections) yang cocok untuk data asosiatif. **Callback menerima `(key, value)`.** Method yang bekerja pada "item" bekerja pada **value**; yang menghasilkan objek mengembalikan **`KObject` baru** (objek tidak berubah) kecuali tertulis "in place". `retriever` adalah **nama field** (path bertitik seperti `'user.name'`, dibaca dari setiap value) atau **callback** `(key, value) => any`. `KObject` tidak punya `where` ([0011](notes/decisions/0011-method-collection-laravel.md)).
 
 | Method | Hasil |
 |---|---|
