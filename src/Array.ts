@@ -310,19 +310,17 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Removes duplicates (and falsy values) in-place.
+     * Without an argument: removes duplicates (and falsy values) in-place and returns the same array.
+     * With a field name or callback: a new `KArray` with the first item of every distinct value; the original is not changed.
      */
     unique(retriever?: string | ((value: T, index: number) => unknown)): KArray<T> {
         if (retriever != null) {
             const get = valueRetriever_(retriever),
-                seen = new Set<unknown>(),
-                kept = (this as T[]).filter((item, index) => {
-                    const id = get(item, index)
-                    return seen.has(id) ? false : !!seen.add(id)
-                })
-            this.length = 0
-            kept.forEach((item, index) => this[index] = item)
-            return this
+                seen = new Set<unknown>()
+            return this.filter((item, index) => {
+                const id = get(item, index)
+                return seen.has(id) ? false : !!seen.add(id)
+            })
         }
         this.lazyFlat().deleteNull()
         const uniqueCollection = KArray.init([...new Set(this)])

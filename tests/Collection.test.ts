@@ -56,6 +56,9 @@ describe('KArray overrides', () => {
   it('unique / sum / max / min accept a field or callback', () => {
     const list = arr(users)
     expect([...arr(users).unique('team').map((u: any) => u.name)]).toEqual(['Ann', 'Bob'])
+    const original = arr(users), byTeam = original.unique('team')
+    expect(byTeam).not.toBe(original)
+    expect(original.length).toBe(users.length)
     expect([...arr(users).unique((u: any) => u.tags.primary).map((u: any) => u.name)]).toEqual(['Ann', 'Bob', 'Dan'])
     expect(list.sum('age')).toBe(92)
     expect(list.sum((u: any) => (u.age ?? 0) * 2)).toBe(184)
