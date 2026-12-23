@@ -423,7 +423,7 @@ New in the release after `0.7.0`: `KObject` has the [Laravel Collection](https:/
 
 | Method | Result |
 |---|---|
-| `default(valueOrCallback)` | A **clone** (the original is not changed) in which `get()` returns the default for a key whose value is `null`, `undefined` or missing (checked with `??`, per key when several keys are asked, before `isDeleteNull` removes empty values). A function is **called** for every empty key with `(key, value)` and its result is used (to use a function itself as the default, give `() => fn`). A second `default()` replaces the first one. The default is **not** carried to the results of `map`, `filter`, `only`, ... and never becomes a key: `initObject({ a: 1 }).default(0).get('b')` → `0` |
+| `default(valueOrCallback)` | A **clone** (the original is not changed) in which `get()` returns the default for a key whose value is `null`, `undefined` or missing (checked with `??`, per key when several keys are asked, before `isDeleteNull` removes empty values). A function is **called** for every empty key with `(key, value)` and its result is used (to use a function itself as the default, give `() => fn`). A second `default()` replaces the first one. The default is **not** carried to the results of `map`, `filter`, `only`, ... and never becomes a key: `initKObject({ a: 1 }).default(0).get('b')` → `0` |
 | `all()` | A plain copy of `object` |
 | `count()` / `isEmpty()` / `isNotEmpty()` | The number of keys / whether there are none / whether there is at least one |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | The first / last value, or of the entries for which `callback(key, value)` is truthy. `defaultValue` is returned when there is none (called first if it is a function) |

@@ -423,7 +423,7 @@ Baru di rilis setelah `0.7.0`: `KObject` punya method [Laravel Collection](https
 
 | Method | Hasil |
 |---|---|
-| `default(valueOrCallback)` | **Clone** (aslinya tidak berubah) yang `get()`-nya mengembalikan default untuk key yang nilainya `null`, `undefined`, atau tidak ada (dicek dengan `??`, per key kalau beberapa key diminta, sebelum `isDeleteNull` membuang nilai kosong). Fungsi **dipanggil** untuk setiap key kosong dengan `(key, value)` dan hasilnya dipakai (untuk memakai fungsi itu sendiri sebagai default, berikan `() => fn`). `default()` kedua menimpa yang pertama. Default **tidak** ikut ke hasil `map`, `filter`, `only`, ... dan tidak pernah menjadi key: `initObject({ a: 1 }).default(0).get('b')` → `0` |
+| `default(valueOrCallback)` | **Clone** (aslinya tidak berubah) yang `get()`-nya mengembalikan default untuk key yang nilainya `null`, `undefined`, atau tidak ada (dicek dengan `??`, per key kalau beberapa key diminta, sebelum `isDeleteNull` membuang nilai kosong). Fungsi **dipanggil** untuk setiap key kosong dengan `(key, value)` dan hasilnya dipakai (untuk memakai fungsi itu sendiri sebagai default, berikan `() => fn`). `default()` kedua menimpa yang pertama. Default **tidak** ikut ke hasil `map`, `filter`, `only`, ... dan tidak pernah menjadi key: `initKObject({ a: 1 }).default(0).get('b')` → `0` |
 | `all()` | Salinan biasa dari `object` |
 | `count()` / `isEmpty()` / `isNotEmpty()` | Jumlah key / apakah tidak ada / apakah ada minimal satu |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | Value pertama / terakhir, atau dari entri yang `callback(key, value)`-nya truthy. `defaultValue` dikembalikan kalau tidak ada (dipanggil dulu kalau berupa fungsi) |

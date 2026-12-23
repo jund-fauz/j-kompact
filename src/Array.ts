@@ -177,7 +177,7 @@ export class KArray<T> extends Array<T> {
     /**
      * Like `Array.filter`, but without a callback the falsy values are dropped (Laravel `filter()`).
      */
-    override filter(predicate?: CallbackFunction<T, boolean>): KArray<T> {
+    override filter(predicate?: CallbackFunction<T, unknown>): KArray<T> {
         return super.filter((predicate ?? ((value: T) => !!value)) as (value: T, index: number, array: T[]) => boolean) as KArray<T>
     }
 
