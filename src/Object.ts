@@ -46,9 +46,6 @@ function createCallable_<T>(array: KArray<T>): CallableKArray<T> {
  */
 export class KObject<T> {
   object: Record<string, T> = {}
-  entriesVersion: KArray<Array<string | T>> | null = null
-  keysVersion: KArray<string> = initKArray()
-  valuesVersion: KArray<T> = initKArray()
   /** @internal The default of `default()`: `{ value }`, or `null` when there is none. */
   defaultOf: { value: unknown } | null = null
 
@@ -70,27 +67,21 @@ export class KObject<T> {
    * The `[key, value]` pairs: `object.entries` or `object.entries()`.
    */
   get entries(): CallableKArray<(string | T)[]> {
-    if (!this.entriesVersion)
-      this.entriesVersion = initKArray(Object.entries(this.object)) as KArray<(string | T)[]>
-    return callable_(this.entriesVersion)
+    return callable_(initKArray(Object.entries(this.object)) as KArray<(string | T)[]>)
   }
 
   /**
    * The keys: `object.keys` or `object.keys()`.
    */
   get keys(): CallableKArray<string> {
-    if (!this.keysVersion.length)
-      this.keysVersion = initKArray(Object.keys(this.object))
-    return callable_(this.keysVersion)
+    return callable_(initKArray(Object.keys(this.object)))
   }
 
   /**
    * The values: `object.values` or `object.values()`.
    */
   get values(): CallableKArray<T> {
-    if (!this.valuesVersion.length)
-      this.valuesVersion = initKArray(Object.values(this.object))
-    return callable_(this.valuesVersion)
+    return callable_(initKArray(Object.values(this.object)))
   }
 
   /**
@@ -943,10 +934,11 @@ export class KObject<T> {
     return { ...this.object }
   }
 
+  /**
+   * Does nothing and returns the `KObject`. `keys` / `values` / `entries` are no longer cached,
+   * so there is nothing to clear; kept so existing `reset()` calls keep working.
+   */
   reset(): this {
-    this.entriesVersion = null
-    this.keysVersion = initKArray()
-    this.valuesVersion = initKArray()
     return this
   }
 
@@ -974,15 +966,22 @@ export class KObject<T> {
   }
 
   /**
-   * Merges another object (plain or `KObject`) into this one: `{ ...this.object, ...otherObject }`
-   * (the other object wins). Values are read with `get()` only; keys are not copied to properties.
-   * Used by the constructor.
+   * Merges another object (plain or `KObject`) into this one, in place (the other object wins;
+   * a `__proto__` key stays a plain key). `object` stays the same object, so references to it see the change.
+   * Values are read with `get()` only; keys are not copied to properties. Used by the constructor,
+   * which starts from an empty object, so the object passed to it is copied, not shared.
    */
   _init(otherObject: Record<string, T> | KObject<T>) {
     if (otherObject instanceof KObject)
       otherObject = otherObject.object
-    this.object = { ...this.object, ...otherObject }
-    this.reset()
+    for (const key of Object.keys(otherObject)) {
+      const value = (otherObject as Record<string, T>)[key] as T
+      // a '__proto__' key stays a plain key (as with spread) instead of changing the prototype
+      if (key === '__proto__')
+        Object.defineProperty(this.object, key, { value, writable: true, enumerable: true, configurable: true })
+      else
+        this.object[key] = value
+    }
   }
 
   /**
