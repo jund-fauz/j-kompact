@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Laravel Collection methods for `KArray` (list) and `KObject` (associative data), see "Collection methods" in the README. `KArray` callbacks receive `(value, index)`, `KObject` callbacks `(key, value)`. New names: `indexes()`, `popMany(count)`, `shiftMany(count)`, `joinWith(glue, finalGlue)`, `everyWhere(...)`, `take(count)` / `take(offset, length)`, plus the Laravel names that were free (`first`, `last`, `firstWhere`, `groupBy`, `pluck`, `sortBy`, `chunk`, `zip`, `avg`, `median`, `when`, ...). `KObject` also gets `has`, `put`, `forget`, `pull`, `getOrPut`, `only`, `except`, `merge`, `dot`, `undot`, and more.
+- `groupBy(retriever, { preserveKeys: true })` on `KArray` and `KObject`: each group is a `KObject` that keeps the original keys (indexes for `KArray`).
 - `KObject.default(valueOrCallback)`: a clone whose `get()` falls back to the default for `null` / `undefined` / missing keys (a function is called with `(key, value)`).
 - `KArray.sum(retriever?, { needPrecision })`: sums a field or callback result; `needPrecision: true` sums exactly with big.js and returns a decimal string. `KArray.unique`, `max` and `min` accept a field name or callback too (`unique(retriever)` returns a new `KArray`; `unique()` without an argument still changes the array in place).
 - `build:gas` copies the browser build of big.js to `dist/gas/0_Big.js` (new `copyFiles` option of `buildGas`).

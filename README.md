@@ -281,7 +281,7 @@ Since `0.8.0` `KArray` also has the methods of the [Laravel Collection](https://
 | `median(retriever?)` | The median (the mean of the two middle values when the count is even); `null` when there are none |
 | `mode(retriever?)` | A `KArray` of the value(s) that appear most often; `null` when there are none |
 | `percentage(callback, precision = 2)` | The percentage (0-100) of the items for which `callback(value, index)` is truthy, rounded to `precision` decimals; `null` for an empty array |
-| `groupBy(retriever)` | A `KObject` of `KArray`s: the items grouped by the field / callback result. A boolean key becomes `'1'` / `'0'`, `null` becomes `''` |
+| `groupBy(retriever, options?)` | A `KObject` of `KArray`s: the items grouped by the field / callback result. A boolean key becomes `'1'` / `'0'`, `null` becomes `''`. `options.preserveKeys` (default `false`): when `true`, each group is a `KObject` keyed by the original index of the item (`'0'`, `'2'`, ...) instead of a `KArray` |
 | `keyBy(retriever)` | A `KObject` of the items keyed by the field / callback result (the last item wins) |
 | `pluck(field, keyField?)` | A `KArray` of the `field` (a dotted path) of every item; with `keyField`, a `KObject` of those values keyed by `keyField` |
 | `countBy(retriever?)` | A `KObject` with how many times every value appears (the items, or the field / callback results) |
@@ -331,7 +331,6 @@ Since `0.8.0` `KArray` also has the methods of the [Laravel Collection](https://
 | `KArray.times(count, callback?)` | `callback(1)` ... `callback(count)` as a `KArray` (the numbers when there is no callback); a `count` below 1 gives an empty array |
 | `KArray.unwrap(value)` | A plain copy when `value` is an array, otherwise `value` as it is |
 
-Not added because the name is taken by a native or j-kompact method (use the native one, or `toSorted()`, `take()`, ... above): `values`, `reverse`, `slice`, `concat`, `push`, `get`, `add`, `search`, `except`, `wrap`, `flatMap`, `reduce`, `map`, `find`, `sort`.
 
 ### Iterating and logging
 
@@ -437,7 +436,7 @@ New in the release after `0.7.0`: `KObject` has the [Laravel Collection](https:/
 | `avg(retriever?)` / `average(retriever?)` / `median(retriever?)` / `mode(retriever?)` | Average / average / median / the most frequent value(s) as a `KArray`, of the values or the field / callback results; `null` and `undefined` are ignored; `null` when there are none |
 | `max(retriever?)` / `min(retriever?)` | The largest / smallest value or result, ignoring `null` and `undefined`; `null` when there is none |
 | `percentage(callback, precision = 2)` | The percentage (0-100) of the entries for which `callback(key, value)` is truthy, rounded to `precision` decimals; `null` when empty |
-| `groupBy(retriever)` | A `KObject` of `KArray`s of the values per field / callback result (the original keys are not kept) |
+| `groupBy(retriever, options?)` | A `KObject` of `KArray`s of the values per field / callback result: the original keys are not kept. `options.preserveKeys` (default `false`): when `true`, each group is a `KObject` that keeps the original keys |
 | `keyBy(retriever)` | A `KObject` of the values keyed by the field / callback result (the last wins) |
 | `pluck(field, keyField?)` | A `KArray` of the `field` (dotted path) of every value; with `keyField` a `KObject` keyed by `keyField` |
 | `countBy(retriever?)` | A `KObject` with how many times each value (or field / callback result) appears |

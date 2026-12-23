@@ -281,7 +281,7 @@ Baru di rilis setelah `0.7.0`: `KArray` juga punya method [Laravel Collection](h
 | `median(retriever?)` | Median (rata-rata dua nilai tengah kalau jumlahnya genap); `null` kalau tidak ada nilai |
 | `mode(retriever?)` | `KArray` nilai yang paling sering muncul; `null` kalau tidak ada nilai |
 | `percentage(callback, precision = 2)` | Persentase (0-100) item yang `callback(value, index)`-nya truthy, dibulatkan ke `precision` desimal; `null` untuk array kosong |
-| `groupBy(retriever)` | `KObject` berisi `KArray`: item dikelompokkan menurut field / hasil callback. Key boolean menjadi `'1'` / `'0'`, `null` menjadi `''` |
+| `groupBy(retriever, options?)` | `KObject` berisi `KArray`: item dikelompokkan menurut field / hasil callback. Key boolean menjadi `'1'` / `'0'`, `null` menjadi `''`. `options.preserveKeys` (default `false`): kalau `true`, setiap kelompok berupa `KObject` dengan key index asli item (`'0'`, `'2'`, ...), bukan `KArray` |
 | `keyBy(retriever)` | `KObject` item dengan key field / hasil callback (item terakhir menang) |
 | `pluck(field, keyField?)` | `KArray` berisi `field` (path bertitik) setiap item; dengan `keyField`, `KObject` nilai-nilai itu dengan key `keyField` |
 | `countBy(retriever?)` | `KObject` jumlah kemunculan setiap nilai (item-nya, atau hasil field / callback) |
@@ -331,7 +331,6 @@ Baru di rilis setelah `0.7.0`: `KArray` juga punya method [Laravel Collection](h
 | `KArray.times(count, callback?)` | `callback(1)` ... `callback(count)` sebagai `KArray` (angkanya kalau tanpa callback); `count` di bawah 1 menghasilkan array kosong |
 | `KArray.unwrap(value)` | Salinan biasa kalau `value` array, kalau bukan `value` apa adanya |
 
-Tidak ditambahkan karena namanya sudah dipakai method bawaan atau method j-kompact (pakai yang bawaan, atau `toSorted()`, `take()`, ... di atas): `values`, `reverse`, `slice`, `concat`, `push`, `get`, `add`, `search`, `except`, `wrap`, `flatMap`, `reduce`, `map`, `find`, `sort`.
 
 ### Perulangan dan log
 
@@ -437,7 +436,7 @@ Baru di rilis setelah `0.7.0`: `KObject` punya method [Laravel Collection](https
 | `avg(retriever?)` / `average(retriever?)` / `median(retriever?)` / `mode(retriever?)` | Rata-rata / rata-rata / median / value yang paling sering muncul sebagai `KArray`, dari value atau hasil field / callback; `null` dan `undefined` diabaikan; `null` kalau tidak ada |
 | `max(retriever?)` / `min(retriever?)` | Value atau hasil terbesar / terkecil, mengabaikan `null` dan `undefined`; `null` kalau tidak ada |
 | `percentage(callback, precision = 2)` | Persentase (0-100) entri yang `callback(key, value)`-nya truthy, dibulatkan ke `precision` desimal; `null` kalau kosong |
-| `groupBy(retriever)` | `KObject` berisi `KArray` value per field / hasil callback (key aslinya tidak dipertahankan) |
+| `groupBy(retriever, options?)` | `KObject` berisi `KArray` value per field / hasil callback: key aslinya tidak dipertahankan. `options.preserveKeys` (default `false`): kalau `true`, setiap kelompok berupa `KObject` yang tetap memakai key aslinya |
 | `keyBy(retriever)` | `KObject` value dengan key field / hasil callback (yang terakhir menang) |
 | `pluck(field, keyField?)` | `KArray` berisi `field` (path bertitik) setiap value; dengan `keyField`, `KObject` dengan key `keyField` |
 | `countBy(retriever?)` | `KObject` jumlah kemunculan setiap value (atau hasil field / callback) |

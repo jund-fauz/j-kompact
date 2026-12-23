@@ -660,15 +660,28 @@ export class KArray<T> extends Array<T> {
 
     /**
      * Groups the items by a field (dotted path) or a callback result: a `KObject` of `KArray`s.
+     * With `{ preserveKeys: true }` each group is a `KObject` keyed by the item's original index.
      */
-    groupBy(retriever: string | ((value: T, index: number) => unknown)): KObject<KArray<T>> {
+    groupBy(retriever: string | ((value: T, index: number) => unknown)): KObject<KArray<T>>
+
+    groupBy(retriever: string | ((value: T, index: number) => unknown), options: { preserveKeys: true }): KObject<KObject<T>>
+
+    groupBy(retriever: string | ((value: T, index: number) => unknown), options?: { preserveKeys?: boolean }): KObject<KArray<T>> | KObject<KObject<T>>
+
+    groupBy(retriever: string | ((value: T, index: number) => unknown), options: { preserveKeys?: boolean } = {}): KObject<KArray<T>> | KObject<KObject<T>> {
         const get = valueRetriever_(retriever),
-            groups: Record<string, KArray<T>> = {}
+            groups: Record<string, KArray<T>> = {},
+            keyed: Record<string, Record<string, T>> = {}
         this.forEach((item, index) => {
             const key = groupKey_(get(item, index))
-            ;(groups[key] ??= toKArray_<T>([])).push(item)
+            if (options.preserveKeys)
+                (keyed[key] ??= {})[index] = item
+            else
+                (groups[key] ??= toKArray_<T>([])).push(item)
         })
-        return new KObject(groups)
+        return options.preserveKeys
+            ? new KObject(Object.fromEntries(Object.entries(keyed).map(([key, group]) => [key, new KObject(group)])))
+            : new KObject(groups)
     }
 
     /**

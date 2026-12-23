@@ -335,13 +335,28 @@ export class KObject<T> {
 
   /**
    * Groups the values by a field (dotted path of the value) or a `(key, value)` callback result: a `KObject` of `KArray`s.
+   * With `{ preserveKeys: true }` each group is a `KObject` that keeps the original keys.
    */
-  groupBy(retriever: string | ((key: string, value: T) => unknown)): KObject<KArray<T>> {
+  groupBy(retriever: string | ((key: string, value: T) => unknown)): KObject<KArray<T>>
+
+  groupBy(retriever: string | ((key: string, value: T) => unknown), options: { preserveKeys: true }): KObject<KObject<T>>
+
+  groupBy(retriever: string | ((key: string, value: T) => unknown), options?: { preserveKeys?: boolean }): KObject<KArray<T>> | KObject<KObject<T>>
+
+  groupBy(retriever: string | ((key: string, value: T) => unknown), options: { preserveKeys?: boolean } = {}): KObject<KArray<T>> | KObject<KObject<T>> {
     const get = pairRetriever_(retriever),
-      groups: Record<string, KArray<T>> = {}
-    for (const [key, value] of Object.entries(this.object))
-      (groups[groupKey_(get(key, value))] ??= toKArray_<T>([])).push(value)
-    return new KObject(groups)
+      groups: Record<string, KArray<T>> = {},
+      keyed: Record<string, Record<string, T>> = {}
+    for (const [key, value] of Object.entries(this.object)) {
+      const group = groupKey_(get(key, value))
+      if (options.preserveKeys)
+        (keyed[group] ??= {})[key] = value
+      else
+        (groups[group] ??= toKArray_<T>([])).push(value)
+    }
+    return options.preserveKeys
+      ? new KObject(Object.fromEntries(Object.entries(keyed).map(([group, values]) => [group, new KObject(values)])))
+      : new KObject(groups)
   }
 
   /**

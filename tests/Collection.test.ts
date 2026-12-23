@@ -143,6 +143,7 @@ describe('KArray Laravel methods', () => {
   })
 
   it('grouping', () => {
+    expect(plain(arr([1, 2, 3]).groupBy((v: any) => v % 2, { preserveKeys: true }))).toEqual({ 1: { 0: 1, 2: 3 }, 0: { 1: 2 } })
     const grouped = arr(users).groupBy('team')
     expect(grouped).toBeInstanceOf(KObject)
     expect(grouped.get('a')).toBeInstanceOf(KArray)
@@ -423,6 +424,7 @@ describe('KObject Laravel methods', () => {
   it('grouping and sorting', () => {
     const rows = initKObject({ x: { n: 2, t: 'a' }, y: { n: 1, t: 'b' }, z: { n: 3, t: 'a' } })
     expect(plain(rows.groupBy('t'))).toEqual({ a: [{ n: 2, t: 'a' }, { n: 3, t: 'a' }], b: [{ n: 1, t: 'b' }] })
+    expect(plain(rows.groupBy('t', { preserveKeys: true }))).toEqual({ a: { x: { n: 2, t: 'a' }, z: { n: 3, t: 'a' } }, b: { y: { n: 1, t: 'b' } } })
     expect(plain(rows.groupBy((key: any, value: any) => key === 'x' ? 'first' : 'rest'))).toHaveProperty('first')
     expect(Object.keys((rows.keyBy('n') as KObject<any>).object)).toEqual(['1', '2', '3'])
     expect([...rows.pluck('n')]).toEqual([2, 1, 3])
