@@ -35,3 +35,5 @@ Di 0.11.0 method Collection Laravel ditambahkan ke `KArray`/`KObject` supaya flu
 ## Dampak ke API publik / SemVer
 
 Breaking: method publik dihapus dan enam signature dikembalikan. Selama `0.x`: naik minor ke `0.14.0`, semua method yang dihapus dan signature yang dikembalikan ditulis sebagai **Breaking** di CHANGELOG.
+
+- Pengguna 2026-12-23: `KObject.max()`, `min()` dan `unique()` (baru di 0.11.0) dihapus total, termasuk bentuk tanpa argumen; tidak disetarakan dengan `KArray`.
