@@ -12,22 +12,18 @@ const users = [
 ]
 
 describe('KArray overrides', () => {
-  it('where returns all matching items, with an operator', () => {
+  it('where returns the first item whose key is === the value (v0.10.0)', () => {
     const list = arr(users)
-    expect([...list.where('team', 'a').map((u: any) => u.name)]).toEqual(['Ann', 'Cid'])
-    expect([...list.where('age', '>', 18).map((u: any) => u.name)]).toEqual(['Ann', 'Cid'])
-    expect(list.where('age', '!=', 30)).toHaveLength(3)
-    expect(list.where('age', '>=', 17)).toBeInstanceOf(KArray)
-    expect([...list.where('age').map((u: any) => u.name)]).toEqual(['Ann', 'Bob', 'Cid'])
-    expect(list.firstWhere('team', 'b')?.name).toBe('Bob')
-    expect(() => list.where('age', '??', 1)).toThrow()
+    expect(list.where('team', 'b')).toBe(users[1])
+    expect(list.where('age', '30' as any)).toBeUndefined()
+    expect(list.where('tags.primary', 'x' as any)).toBeUndefined()
+    expect(list.where('name', 'Zed')).toBeUndefined()
   })
 
-  it('filter without callback drops falsy values, with callback works as JS', () => {
-    const list = arr([0, 1, '', 'a', null, undefined, false, 2])
-    expect([...list.filter()]).toEqual([1, 'a', 2])
-    expect(list.filter()).toBeInstanceOf(KArray)
-    expect([...arr([1, 2, 3]).filter((v: any) => v > 1)]).toEqual([2, 3])
+  it('filter needs a callback and returns a KArray', () => {
+    const filtered = arr([1, 2, 3]).filter((v: any) => v > 1)
+    expect([...filtered]).toEqual([2, 3])
+    expect(filtered).toBeInstanceOf(KArray)
   })
 
   it('toSorted / toReversed / with / toSpliced return a KArray', () => {
@@ -46,35 +42,33 @@ describe('KArray overrides', () => {
     expect([...arr(['b', 'a']).toSorted()]).toEqual(['a', 'b'])
   })
 
-  it('unique / sum / max / min keep the old behaviour without arguments', () => {
-    expect([...arr([1, 1, 2, null, 2, 3]).unique()]).toEqual([1, 2, 3])
+  it('unique / sum / max / min take no argument (v0.10.0)', () => {
+    const list = arr([1, 1, [2, null], 2, 3, 0])
+    expect(list.unique()).toBe(list)
+    expect([...list]).toEqual([1, 2, 3])
     expect(arr(['0.1', '0.2']).sum()).toBe(0.3)
+    expect(arr([1, '2', 3]).sum()).toBe(6)
+    expect(arr([]).sum()).toBe(0)
     expect(arr([1, 5, 3]).max()).toBe(5)
     expect(arr([4, 5, 3]).min()).toBe(3)
-  })
-
-  it('unique / sum / max / min accept a field or callback', () => {
-    const list = arr(users)
-    expect([...arr(users).unique('team').map((u: any) => u.name)]).toEqual(['Ann', 'Bob'])
-    const original = arr(users), byTeam = original.unique('team')
-    expect(byTeam).not.toBe(original)
-    expect(original.length).toBe(users.length)
-    expect([...arr(users).unique((u: any) => u.tags.primary).map((u: any) => u.name)]).toEqual(['Ann', 'Bob', 'Dan'])
-    expect(list.sum('age')).toBe(92)
-    expect(list.sum((u: any) => (u.age ?? 0) * 2)).toBe(184)
-    expect(list.max('age')).toBe(45)
-    expect(list.min('age')).toBe(17)
-    expect(list.max((u: any) => u.tags.primary)).toBe('z')
-    expect(arr([]).max((v: any) => v)).toBeNull()
+    expect(arr([]).max()).toBe(-Infinity)
+    expect(arr([4, 5, 3]).minMax()).toEqual([3, 5])
   })
 
   it('sum with needPrecision returns an exact decimal string', () => {
-    expect(arr([0.1, 0.2]).sum(undefined, { needPrecision: true })).toBe('0.3')
     expect(arr([0.1, 0.2]).sum({ needPrecision: true })).toBe('0.3')
-    expect(arr([{ p: '1.10' }, { p: 2.2 }]).sum('p', { needPrecision: true })).toBe('3.3')
-    expect(arr([]).sum(undefined, { needPrecision: true })).toBe('0')
-    expect(arr([1e21, 1]).sum(undefined, { needPrecision: true })).toBe('1000000000000000000001')
-    expect(typeof arr([1, 2]).sum(undefined, { needPrecision: false })).toBe('number')
+    expect(arr(['1.10', 2.2, null]).sum({ needPrecision: true })).toBe('3.3')
+    expect(arr([]).sum({ needPrecision: true })).toBe('0')
+    expect(arr([1e21, 1]).sum({ needPrecision: true })).toBe('1000000000000000000001')
+    expect(typeof arr([1, 2]).sum({ needPrecision: false })).toBe('number')
+  })
+
+  it('the field / callback forms are gone from KArray', () => {
+    const list = arr(users) as any
+    for (const name of ['whereStrict', 'whereIn', 'whereInStrict', 'whereNotIn', 'whereNotInStrict', 'whereBetween',
+      'whereNotBetween', 'whereNull', 'whereNotNull', 'pluck', 'firstWhere', 'groupBy', 'keyBy', 'sortBy', 'sortByDesc',
+      'partition', 'firstOrFail', 'sole', 'hasMany', 'hasSole', 'everyWhere'])
+      expect(list[name]).toBeUndefined()
   })
 })
 
@@ -96,25 +90,16 @@ describe('KArray Laravel methods', () => {
     expect(arr([]).first(undefined, 'x')).toBe('x')
   })
 
-  it('firstOrFail / sole', () => {
-    const list = arr(users)
-    expect(list.firstOrFail('team', 'b').name).toBe('Bob')
-    expect(() => list.firstOrFail('team', 'z')).toThrow()
-    expect(list.sole('name', 'Cid').age).toBe(45)
-    expect(() => list.sole('team', 'a')).toThrow()
-    expect(() => list.sole('team', 'q')).toThrow()
-    expect(arr([5]).sole()).toBe(5)
-  })
-
-  it('contains family', () => {
+  it('contains family compares values only', () => {
     const list = arr([1, '2', 3])
     expect(list.contains(2)).toBe(true)
     expect(list.containsStrict(2)).toBe(false)
-    expect(list.contains((v: any) => v === 3)).toBe(true)
-    expect(arr(users).contains('name', 'Ann')).toBe(true)
-    expect(arr(users).contains('age', '>', 40)).toBe(true)
-    expect(arr(users).containsStrict('age', '30')).toBe(false)
+    expect(list.containsStrict('2')).toBe(true)
     expect(list.doesntContain(9)).toBe(true)
+    expect(list.doesntContain('3')).toBe(false)
+    const fn = () => true
+    expect(arr([1]).contains(fn)).toBe(false)
+    expect(arr([fn]).contains(fn)).toBe(true)
   })
 
   it('each / reject / mapWithKeys', () => {
@@ -131,8 +116,9 @@ describe('KArray Laravel methods', () => {
 
   it('statistics', () => {
     expect(arr([1, 2, 3, null]).avg()).toBe(2)
-    expect(arr(users).average('age')).toBeCloseTo(30.667, 2)
+    expect(arr([30, 17, 45, null]).average()).toBeCloseTo(30.667, 2)
     expect(arr([]).avg()).toBeNull()
+    expect(arr([2, null, 1]).median()).toBe(1.5)
     expect(arr([3, 1, 2]).median()).toBe(2)
     expect(arr([4, 1, 2, 3]).median()).toBe(2.5)
     expect([...arr([1, 2, 2, 3, 3])!.mode()!]).toEqual([2, 3])
@@ -143,49 +129,20 @@ describe('KArray Laravel methods', () => {
   })
 
   it('grouping', () => {
-    expect(plain(arr([1, 2, 3]).groupBy((v: any) => v % 2, { preserveKeys: true }))).toEqual({ 1: { 0: 1, 2: 3 }, 0: { 1: 2 } })
-    const grouped = arr(users).groupBy('team')
-    expect(grouped).toBeInstanceOf(KObject)
-    expect(grouped.get('a')).toBeInstanceOf(KArray)
-    expect([...(grouped.get('a') as KArray<any>).map((u: any) => u.name)]).toEqual(['Ann', 'Cid'])
-    expect(plain(arr([1, 2, 3, 4]).groupBy((v: any) => v % 2 === 0)).hasOwnProperty('1')).toBe(true)
-    expect((arr(users).keyBy('name').get('Cid') as any).age).toBe(45)
-    expect([...arr(users).pluck('name')]).toEqual(['Ann', 'Bob', 'Cid', 'Dan'])
-    expect([...arr(users).pluck('tags.primary')]).toEqual(['x', 'y', 'x', 'z'])
-    expect(plain(arr(users).pluck('age', 'name'))).toEqual({ Ann: 30, Bob: 17, Cid: 45, Dan: null })
     expect(plain(arr(['a', 'b', 'a']).countBy())).toEqual({ a: 2, b: 1 })
-    expect(plain(arr(users).countBy('team'))).toEqual({ a: 2, b: 2 })
+    expect(plain(arr([true, false, true, null]).countBy())).toEqual({ 1: 2, 0: 1, '': 1 })
+    expect(arr(['a']).countBy()).toBeInstanceOf(KObject)
     expect(plain(arr([1, 2, 3]).mapToGroups((v: any) => [v % 2 ? 'odd' : 'even', v]))).toEqual({ odd: [1, 3], even: [2] })
     expect(plain(arr([1, 2, 3]).mapToDictionary((v: any) => [v % 2 ? 'odd' : 'even', v]))).toEqual({ odd: [1, 3], even: [2] })
   })
 
-  it('where* family', () => {
-    const list = arr(users)
-    expect(list.whereStrict('age', 30)).toHaveLength(1)
-    expect([...list.whereIn('team', ['a']).map((u: any) => u.name)]).toEqual(['Ann', 'Cid'])
-    expect(list.whereIn('age', ['30'])).toHaveLength(1)
-    expect(list.whereInStrict('age', ['30'])).toHaveLength(0)
-    expect([...list.whereNotIn('team', ['a']).map((u: any) => u.name)]).toEqual(['Bob', 'Dan'])
-    expect(list.whereNotInStrict('team', ['a'])).toHaveLength(2)
-    expect([...list.whereBetween('age', [18, 40]).map((u: any) => u.name)]).toEqual(['Ann'])
-    expect(list.whereNotBetween('age', [18, 40])).toHaveLength(3)
-    expect([...list.whereNull('age').map((u: any) => u.name)]).toEqual(['Dan'])
-    expect(list.whereNotNull('age')).toHaveLength(3)
-    expect(arr([1, null, 2]).whereNotNull()).toHaveLength(2)
+  it('whereInstanceOf', () => {
     expect(arr([new Date(), 1, new Map()]).whereInstanceOf(Date)).toHaveLength(1)
     expect(arr([new Date(), 1, new Map()]).whereInstanceOf([Date, Map])).toHaveLength(2)
-    expect(list.everyWhere('age', '>=', 20)).toBe(false)
-    expect(list.everyWhere('team')).toBe(true)
-    expect(list.everyWhere((u: any) => !!u.name)).toBe(true)
   })
 
   it('sorting', () => {
-    expect([...arr(users).sortBy('age').map((u: any) => u.name)]).toEqual(['Dan', 'Bob', 'Ann', 'Cid'])
-    expect([...arr(users).sortByDesc('age').map((u: any) => u.name)]).toEqual(['Cid', 'Ann', 'Bob', 'Dan'])
-    expect([...arr(users).sortBy((u: any) => u.name, true).map((u: any) => u.name)]).toEqual(['Dan', 'Cid', 'Bob', 'Ann'])
-    expect([...arr(users).sortBy([['team', 'desc'], ['age', 'asc']]).map((u: any) => u.name)]).toEqual(['Dan', 'Bob', 'Ann', 'Cid'])
     expect([...arr([2, 10, 1]).sortDesc()]).toEqual([10, 2, 1])
-    expect(arr(users).sortBy('age')).toBeInstanceOf(KArray)
   })
 
   it('flow helpers', () => {
@@ -205,19 +162,15 @@ describe('KArray Laravel methods', () => {
     expect(list.whenNotEmpty(() => 'full')).toBe('full')
   })
 
-  it('implode / joinWith / partition / duplicates', () => {
+  it('implode / joinWith / duplicates', () => {
     expect(arr(['a', 'b']).implode('-')).toBe('a-b')
-    expect(arr(users).implode('name', ', ')).toBe('Ann, Bob, Cid, Dan')
-    expect(arr(users).implode((u: any) => u.age, '|')).toBe('30|17|45|')
+    expect(arr([1, null, 2]).implode(',')).toBe('1,,2')
     expect(arr(['a', 'b', 'c']).joinWith(', ', ' and ')).toBe('a, b and c')
     expect(arr(['a', 'b']).joinWith(', ', ' and ')).toBe('a and b')
     expect(arr(['a']).joinWith(', ', ' and ')).toBe('a')
     expect(arr(['a', 'b']).joinWith('-')).toBe('a-b')
-    const [young, old] = arr(users).partition('team', 'a') as unknown as [KArray<any>, KArray<any>]
-    expect(young).toHaveLength(2)
-    expect(old).toHaveLength(2)
     expect([...arr([1, 2, 1, 3, 2, 1]).duplicates()]).toEqual([1, 2, 1])
-    expect([...arr(users).duplicates('team').map((u: any) => u.name)]).toEqual(['Cid', 'Dan'])
+    expect(arr([1, 1]).duplicates()).toBeInstanceOf(KArray)
   })
 
   it('slicing', () => {
@@ -295,8 +248,6 @@ describe('KArray Laravel methods', () => {
     expect(arr([1]).containsOneItem()).toBe(true)
     expect(arr([1, 2]).containsOneItem((v: any) => v > 1)).toBe(true)
     expect(arr([1, 2]).containsManyItems()).toBe(true)
-    expect(arr(users).hasMany('team', 'a')).toBe(true)
-    expect(arr(users).hasSole('name', 'Ann')).toBe(true)
     expect(plain(arr(['a', 'b']).combine([1, 2]))).toEqual({ a: 1, b: 2 })
   })
 
@@ -386,53 +337,37 @@ describe('KObject Laravel methods', () => {
     expect(plain(stock().reject((key: any, value: any) => value == null))).toEqual({ a: 1, b: 2, c: 3 })
     expect(plain(stock().reject(2))).toEqual({ a: 1, c: 3, d: null })
     expect(plain(stock().mapWithKeys((key: any, value: any) => [key.toUpperCase(), value]))).toEqual({ A: 1, B: 2, C: 3, D: null })
-    expect(stock().sum((key: any, value: any) => (value ?? 0) * 2)).toBe(12)
-    expect(stock().max((key: any, value: any) => value)).toBe(3)
   })
 
   it('aggregates', () => {
     expect(stock().sum()).toBe(6)
     expect(initKObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })).toBe('0.3')
-    expect(initKObject({ a: { p: 1.5 }, b: { p: 2 } }).sum('p')).toBe(3.5)
+    expect(typeof stock().sum({ needPrecision: false })).toBe('number')
     expect(stock().avg()).toBe(2)
     expect(stock().average()).toBe(2)
     expect(initKObject({ a: 1, b: 3 }).median()).toBe(2)
     expect([...initKObject({ a: 1, b: 1, c: 2 }).mode()!]).toEqual([1])
-    expect(stock().min()).toBe(1)
-    expect(initKObject({}).max()).toBeNull()
     expect(stock().percentage((key: any, value: any) => value > 1)).toBe(50)
   })
 
-  it('contains / firstOrFail / sole', () => {
-    const rows = initKObject({ x: { n: 1 }, y: { n: 2 } })
+  it('contains family compares values only', () => {
     expect(stock().contains(2)).toBe(true)
+    expect(stock().contains('2')).toBe(true)
     expect(stock().containsStrict('2')).toBe(false)
-    expect(stock().contains((key: any, value: any) => key === 'c' && value === 3)).toBe(true)
-    expect(rows.contains('n', 2)).toBe(true)
+    expect(stock().containsStrict(2)).toBe(true)
     expect(stock().doesntContain(9)).toBe(true)
-    expect(rows.firstOrFail('n', 2)).toEqual({ n: 2 })
-    expect(() => rows.firstOrFail('n', 9)).toThrow()
-    expect(rows.sole('n', 1)).toEqual({ n: 1 })
-    expect(() => rows.sole('n', '>', 0)).toThrow()
-    expect(rows.firstWhere('n', '>', 1)).toEqual({ n: 2 })
-    expect(rows.everyWhere('n', '>', 0)).toBe(true)
-    expect(plain(rows.whereIn('n', [2]))).toEqual({ y: { n: 2 } })
-    expect(plain(rows.whereBetween('n', [1, 1]))).toEqual({ x: { n: 1 } })
-    expect(plain(rows.whereNotNull('n'))).toEqual({ x: { n: 1 }, y: { n: 2 } })
+    expect(plain(initKObject<any>({ a: new Date(0), b: 1 }).whereInstanceOf(Date))).toEqual({ a: new Date(0).toJSON() })
   })
 
-  it('grouping and sorting', () => {
-    const rows = initKObject({ x: { n: 2, t: 'a' }, y: { n: 1, t: 'b' }, z: { n: 3, t: 'a' } })
-    expect(plain(rows.groupBy('t'))).toEqual({ a: [{ n: 2, t: 'a' }, { n: 3, t: 'a' }], b: [{ n: 1, t: 'b' }] })
-    expect(plain(rows.groupBy('t', { preserveKeys: true }))).toEqual({ a: { x: { n: 2, t: 'a' }, z: { n: 3, t: 'a' } }, b: { y: { n: 1, t: 'b' } } })
-    expect(plain(rows.groupBy((key: any, value: any) => key === 'x' ? 'first' : 'rest'))).toHaveProperty('first')
-    expect(Object.keys((rows.keyBy('n') as KObject<any>).object)).toEqual(['1', '2', '3'])
-    expect([...rows.pluck('n')]).toEqual([2, 1, 3])
-    expect(plain(rows.pluck('n', 't'))).toEqual({ a: 3, b: 1 })
-    expect(Object.keys(rows.sortBy('n').object)).toEqual(['y', 'x', 'z'])
-    expect(Object.keys(rows.sortByDesc('n').object)).toEqual(['z', 'x', 'y'])
-    expect(Object.keys(rows.sortBy((key: any, value: any) => key).object)).toEqual(['x', 'y', 'z'])
-    expect(plain(initKObject({ a: 1, b: 1, c: 2 }).unique())).toEqual({ a: 1, c: 2 })
+  it('the field / callback forms are gone from KObject', () => {
+    const data = initKObject({ a: 1 }) as any
+    for (const name of ['whereStrict', 'whereIn', 'whereInStrict', 'whereNotIn', 'whereNotInStrict', 'whereBetween',
+      'whereNotBetween', 'whereNull', 'whereNotNull', 'pluck', 'firstWhere', 'max', 'min', 'groupBy', 'keyBy', 'sortBy',
+      'sortByDesc', 'unique', 'partition', 'firstOrFail', 'sole', 'everyWhere'])
+      expect(data[name]).toBeUndefined()
+  })
+
+  it('grouping', () => {
     expect(plain(initKObject({ a: 1, b: 1, c: 2 }).duplicates())).toEqual({ b: 1 })
     expect(plain(initKObject({ a: 'x', b: 'y', c: 'x' }).countBy())).toEqual({ x: 2, y: 1 })
     expect(plain(initKObject({ a: 1, b: 2 }).mapToGroups((key: any, value: any) => [value > 1 ? 'big' : 'small', key]))).toEqual({ small: ['a'], big: ['b'] })
@@ -447,9 +382,6 @@ describe('KObject Laravel methods', () => {
     expect(Object.keys(data.take(1, -1).object)).toEqual(['b', 'c'])
     expect(Object.keys(data.skip(3).object)).toEqual(['d'])
     expect([...data.chunk(3).map(c => Object.keys(c.object))]).toEqual([['a', 'b', 'c'], ['d']])
-    const [odd, even] = data.partition((key: any, value: any) => value % 2) as any
-    expect(plain(odd)).toEqual({ a: 1, c: 3 })
-    expect(plain(even)).toEqual({ b: 2, d: 4 })
   })
 
   it('random / shuffle / implode / flatMap', () => {
@@ -459,7 +391,6 @@ describe('KObject Laravel methods', () => {
     expect(() => data.random(4)).toThrow()
     expect(Object.keys(data.shuffle().object).sort()).toEqual(['a', 'b', 'c'])
     expect(data.implode('-')).toBe('1-2-3')
-    expect(initKObject({ a: { n: 1 }, b: { n: 2 } }).implode('n', ',')).toBe('1,2')
     expect(plain(data.flatMap((key: any, value: any) => ({ [key + value]: value })))).toEqual({ a1: 1, b2: 2, c3: 3 })
   })
 
@@ -527,5 +458,38 @@ describe('KObject Laravel methods', () => {
     expect(plain(initKObject<any>({ x: { a: 1 }, y: initKObject({ b: 2 }), z: 3 }).collapseWithKeys())).toEqual({ a: 1, b: 2 })
     expect(initKObject({ a: 1, b: 2 }).reduce((carry: number, key, value) => carry + value, 10)).toBe(13)
     expect(initKObject({ a: 1, b: 2 }).reduceWithKeys((carry: string, key) => carry + key, '')).toBe('ab')
+  })
+})
+
+describe('KArray subclasses keep their class', () => {
+  class Sub<T> extends KArray<T> {}
+  const sub = () => Sub.from([3, 1, 2]) as KArray<number>
+
+  it('methods that build a new array use the class of this', () => {
+    const list = sub()
+    const results: unknown[] = [
+      list.clone(), list.add(4), list.toSorted(), list.toReversed(), list.with(0, 9), list.toSpliced(0, 1),
+      list.indexes(), list.chunk(2), list.chunk(2)[0], list.zip([1]), list.zip([1])[0], list.crossJoin([1]),
+      list.crossJoin([1])[0], list.take(2), list.skip(1), list.pad(5, 0), list.pad(1, 0), list.sliding(2), list.split(2),
+      list.chunkWhile(() => true), list.collapse(), list.flatten(), list.multiply(2), list.random(2), list.shuffle(),
+      list.mode(), list.duplicates(), list.wrap(), list.skipUntil(9), list.takeUntil(9),
+      Sub.from([[1, 2], [3, 4]]).toParam(), sub().popMany(1), sub().shiftMany(1)
+    ]
+    results.forEach(result => expect(result).toBeInstanceOf(Sub))
+    expect(list.mapToGroups(v => ['all', v]).get('all')).toBeInstanceOf(Sub)
+    expect(Sub.range(1, 3)).toBeInstanceOf(Sub)
+    expect(Sub.times(2)).toBeInstanceOf(Sub)
+    expect([...list.add(4)]).toEqual([3, 1, 2, 4])
+  })
+
+  it('KArray itself still gives a KArray, and a species that is not a KArray falls back to KArray', () => {
+    expect(arr([1, 2]).chunk(1)).toBeInstanceOf(KArray)
+    expect(arr([1, 2]).chunk(1)).not.toBeInstanceOf(Sub)
+    class Plain<T> extends KArray<T> {
+      static override get [Symbol.species]() { return Array }
+    }
+    const result = (Plain.from([1, 2]) as KArray<number>).clone()
+    expect(result).toBeInstanceOf(KArray)
+    expect(result).not.toBeInstanceOf(Plain)
   })
 })

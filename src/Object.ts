@@ -3,10 +3,7 @@ import { getOptions, initKArray, isAllArray, isArray, type KArray } from './Arra
 import { initKString, KString } from './String.ts'
 import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
-import {
-  compare_, dataGet_, groupKey_, isPlain_, mergeDeep_, operatorFilter_, pairFilterArgs_, pairRetriever_, plainOf_,
-  resolveDefault_, sliceRange_, toKArray_, toPlain_
-} from './Collection.ts'
+import { compare_, groupKey_, isPlain_, mergeDeep_, plainOf_, resolveDefault_, sliceRange_, toKArray_, toPlain_ } from './Collection.ts'
 
 import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue } from './Object.types.ts'
 
@@ -107,7 +104,7 @@ export class KObject<T> {
     return KObject.fromEntries(this.entries.filter(([key, value]: Array<string|T>) => func(key as string, value as T)) as KArray<[string, T]>)
   }
 
-  // ---- Laravel Collection methods (notes/decisions/0011-method-collection-laravel.md) ----
+  // ---- Laravel Collection methods (notes/decisions/0011, 0015: only the array / value forms; field-based ones are in fluent-ts Collection) ----
   // Callbacks receive `(key, value)`. Methods that give "a collection of items" work on the values.
 
   /**
@@ -162,64 +159,6 @@ export class KObject<T> {
   }
 
   /**
-   * The first value that matches (callback `(key, value)`, `(field)`, `(field, value)` or `(field, operator, value)`
-   * of the value); throws if there is none.
-   */
-  firstOrFail(...args: any[]): T {
-    const test = pairFilterArgs_(args),
-      found = Object.entries(this.object).find(([key, value]) => test(key, value))
-    if (!found)
-      throw Error(localize({ id: 'Item tidak ditemukan', en: 'Item not found' }))
-    return found[1]
-  }
-
-  /**
-   * The only value that matches (same arguments as `firstOrFail`); throws if there is none or more than one.
-   */
-  sole(...args: any[]): T {
-    const test = pairFilterArgs_(args),
-      found = Object.entries(this.object).filter(([key, value]) => test(key, value))
-    if (!found.length)
-      throw Error(localize({ id: 'Item tidak ditemukan', en: 'Item not found' }))
-    if (found.length > 1)
-      throw Error(localize({ id: `Ditemukan ${found.length} item`, en: `${found.length} items found` }))
-    return found[0]![1]
-  }
-
-  /**
-   * The first value that matches `(field)`, `(field, value)` or `(field, operator, value)` of the value.
-   */
-  firstWhere(...args: any[]): T | undefined {
-    const test = operatorFilter_(args)
-    return Object.values(this.object).find(value => test(value))
-  }
-
-  /**
-   * Whether a value matches: a value (compared with `==`), a callback `(key, value)`, or `(field, value)` / `(field, operator, value)`.
-   */
-  contains(...args: any[]): boolean {
-    if (args.length === 1 && typeof args[0] !== 'function')
-      return Object.values(this.object).some(value => value == args[0])
-    const test = pairFilterArgs_(args)
-    return Object.entries(this.object).some(([key, value]) => test(key, value))
-  }
-
-  /**
-   * Like `contains`, but a value is compared with `===`.
-   */
-  containsStrict(...args: any[]): boolean {
-    if (args.length === 1 && typeof args[0] !== 'function')
-      return Object.values(this.object).some(value => value === args[0])
-    if (args.length === 2)
-      return Object.values(this.object).some(value => dataGet_(value, args[0]) === args[1])
-    return this.contains(...args)
-  }
-
-  doesntContain(...args: any[]): boolean {
-    return !this.contains(...args)
-  }
-
-  /**
    * Calls the callback for every `(key, value)`; returning `false` stops. Returns the object itself.
    */
   each(callback: (key: string, value: T) => unknown): this {
@@ -256,156 +195,10 @@ export class KObject<T> {
 
   /**
    * @internal
-   * The values as a `KArray`, or the results of a field (dotted path of the value) / `(key, value)` callback.
-   */
-  mapped_(retriever?: any): KArray<any> {
-    const get = retriever == null ? (_: string, value: T) => value : pairRetriever_(retriever)
-    return toKArray_(Object.entries(this.object).map(([key, value]) => get(key, value)))
-  }
-
-  /**
-   * Sums the values (or the results of a field / callback). With `{ needPrecision: true }` the sum is exact (big.js)
-   * and returned as a decimal string.
-   */
-  sum(retriever?: string | ((key: string, value: T) => unknown) | null): number
-
-  sum(retriever: string | ((key: string, value: T) => unknown) | null | undefined, options: { needPrecision: true }): string
-
-  sum(options: { needPrecision: true }): string
-
-  sum(retriever?: any, options?: { needPrecision?: boolean }): number | string {
-    if (isObject(retriever) && typeof retriever !== 'function') {
-      options = retriever
-      retriever = undefined
-    }
-    return (this.mapped_(retriever) as any).sum(undefined, options)
-  }
-
-  avg(retriever?: string | ((key: string, value: T) => unknown)): number | null {
-    return this.mapped_(retriever).avg()
-  }
-
-  average(retriever?: string | ((key: string, value: T) => unknown)): number | null {
-    return this.avg(retriever)
-  }
-
-  median(retriever?: string | ((key: string, value: T) => unknown)): number | null {
-    return this.mapped_(retriever).median()
-  }
-
-  mode(retriever?: string | ((key: string, value: T) => unknown)): KArray<any> | null {
-    return this.mapped_(retriever).mode()
-  }
-
-  /**
-   * The largest value (or result), ignoring `null` / `undefined`; `null` if there is none.
-   */
-  max(retriever?: string | ((key: string, value: T) => unknown)): any {
-    return this.mapped_(retriever).max((value: any) => value)
-  }
-
-  /**
-   * The smallest value (or result), ignoring `null` / `undefined`; `null` if there is none.
-   */
-  min(retriever?: string | ((key: string, value: T) => unknown)): any {
-    return this.mapped_(retriever).min((value: any) => value)
-  }
-
-  /**
-   * Groups the values by a field (dotted path of the value) or a `(key, value)` callback result: a `KObject` of `KArray`s.
-   * With `{ preserveKeys: true }` each group is a `KObject` that keeps the original keys.
-   */
-  groupBy(retriever: string | ((key: string, value: T) => unknown)): KObject<KArray<T>>
-
-  groupBy(retriever: string | ((key: string, value: T) => unknown), options: { preserveKeys: true }): KObject<KObject<T>>
-
-  groupBy(retriever: string | ((key: string, value: T) => unknown), options?: { preserveKeys?: boolean }): KObject<KArray<T>> | KObject<KObject<T>>
-
-  groupBy(retriever: string | ((key: string, value: T) => unknown), options: { preserveKeys?: boolean } = {}): KObject<KArray<T>> | KObject<KObject<T>> {
-    const get = pairRetriever_(retriever),
-      groups: Record<string, KArray<T>> = {},
-      keyed: Record<string, Record<string, T>> = {}
-    for (const [key, value] of Object.entries(this.object)) {
-      const group = groupKey_(get(key, value))
-      if (options.preserveKeys)
-        (keyed[group] ??= {})[key] = value
-      else
-        (groups[group] ??= toKArray_<T>([])).push(value)
-    }
-    return options.preserveKeys
-      ? new KObject(Object.fromEntries(Object.entries(keyed).map(([group, values]) => [group, new KObject(values)])))
-      : new KObject(groups)
-  }
-
-  /**
-   * A `KObject` of the values, keyed by a field (dotted path of the value) or a `(key, value)` callback result.
-   */
-  keyBy(retriever: string | ((key: string, value: T) => unknown)): KObject<T> {
-    const get = pairRetriever_(retriever),
-      result: Record<string, T> = {}
-    for (const [key, value] of Object.entries(this.object))
-      result[groupKey_(get(key, value))] = value
-    return new KObject(result)
-  }
-
-  /**
-   * The values of a field (dotted path) of each value. With `keyField` a `KObject` keyed by that field.
-   */
-  pluck(field: string): KArray<any>
-
-  pluck(field: string, keyField: string): KObject<any>
-
-  pluck(field: string, keyField?: string): KArray<any> | KObject<any> {
-    const values = Object.values(this.object)
-    if (keyField == null)
-      return toKArray_(values.map(value => dataGet_(value, field)))
-    return new KObject(Object.fromEntries(values.map(value => [groupKey_(dataGet_(value, keyField)), dataGet_(value, field)])))
-  }
-
-  /**
-   * @internal
    * The entries whose value passes the test, as a `KObject`.
    */
   filterValues_(test: (value: T) => unknown): KObject<T> {
     return KObject.fromEntries(Object.entries(this.object).filter(([, value]) => test(value))) as KObject<T>
-  }
-
-  whereStrict(field: string, value: unknown): KObject<T> {
-    return this.filterValues_(item => dataGet_(item, field) === value)
-  }
-
-  whereIn(field: string, values: Iterable<unknown>, strict = false): KObject<T> {
-    const list = [...values]
-    return this.filterValues_(item => list.some(value => strict ? dataGet_(item, field) === value : dataGet_(item, field) == value))
-  }
-
-  whereInStrict(field: string, values: Iterable<unknown>): KObject<T> {
-    return this.whereIn(field, values, true)
-  }
-
-  whereNotIn(field: string, values: Iterable<unknown>, strict = false): KObject<T> {
-    const list = [...values]
-    return this.filterValues_(item => !list.some(value => strict ? dataGet_(item, field) === value : dataGet_(item, field) == value))
-  }
-
-  whereNotInStrict(field: string, values: Iterable<unknown>): KObject<T> {
-    return this.whereNotIn(field, values, true)
-  }
-
-  whereBetween(field: string, range: [unknown, unknown]): KObject<T> {
-    return this.filterValues_(item => dataGet_(item, field) >= (range[0] as any) && dataGet_(item, field) <= (range[1] as any))
-  }
-
-  whereNotBetween(field: string, range: [unknown, unknown]): KObject<T> {
-    return this.filterValues_(item => dataGet_(item, field) < (range[0] as any) || dataGet_(item, field) > (range[1] as any))
-  }
-
-  whereNull(field?: string): KObject<T> {
-    return this.filterValues_(item => dataGet_(item, field) == null)
-  }
-
-  whereNotNull(field?: string): KObject<T> {
-    return this.filterValues_(item => dataGet_(item, field) != null)
   }
 
   whereInstanceOf(types: Function | Function[]): KObject<T> {
@@ -414,40 +207,95 @@ export class KObject<T> {
   }
 
   /**
-   * Whether every value matches: `(field, value)`, `(field, operator, value)`, `(field)` (truthy) or a `(key, value)` callback.
+   * @internal
+   * The values as a `KArray`.
    */
-  everyWhere(...args: any[]): boolean {
-    const test = pairFilterArgs_(args)
-    return Object.entries(this.object).every(([key, value]) => test(key, value))
+  valueList_(): KArray<T> {
+    return initKArray(Object.values(this.object)) as KArray<T>
   }
 
   /**
-   * A new `KObject` sorted by a field (dotted path of the value) or a `(key, value)` callback result.
-   * Values are compared with `<` / `>`; `null` goes first. Keys that look like integers are always
-   * listed first, in numeric order (JavaScript objects).
+   * Sums the values (like `KArray.sum`). With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
    */
-  sortBy(retriever: string | ((key: string, value: T) => unknown), descending = false): KObject<T> {
-    const get = pairRetriever_(retriever),
-      direction = descending ? -1 : 1,
-      pairs = Object.entries(this.object).map(entry => ({ entry, sortKey: get(entry[0], entry[1]) }))
-    pairs.sort((a, b) => compare_(a.sortKey, b.sortKey) * direction)
-    return KObject.fromEntries(pairs.map(pair => pair.entry)) as KObject<T>
-  }
+  sum(): number
 
-  sortByDesc(retriever: string | ((key: string, value: T) => unknown)): KObject<T> {
-    return this.sortBy(retriever, true)
+  sum(options: { needPrecision?: false }): number
+
+  sum(options: { needPrecision: true }): string
+
+  sum(options: { needPrecision?: boolean } = {}): number | string {
+    return this.valueList_().sum(options as { needPrecision: true })
   }
 
   /**
-   * The first entry of every distinct value (or field / `(key, value)` callback result), as a new `KObject`.
+   * The average of the values; `null` / `undefined` values are ignored; `null` if there are none.
    */
-  unique(retriever?: string | ((key: string, value: T) => unknown)): KObject<T> {
-    const get = retriever == null ? (_: string, value: T) => value : pairRetriever_(retriever),
-      seen = new Set<unknown>()
-    return KObject.fromEntries(Object.entries(this.object).filter(([key, value]) => {
-      const id = get(key, value)
-      return seen.has(id) ? false : !!seen.add(id)
-    })) as KObject<T>
+  avg(): number | null {
+    return this.valueList_().avg()
+  }
+
+  /**
+   * Alias of `avg`.
+   */
+  average(): number | null {
+    return this.avg()
+  }
+
+  /**
+   * The median of the values; `null` / `undefined` values are ignored; `null` if there are none.
+   */
+  median(): number | null {
+    return this.valueList_().median()
+  }
+
+  /**
+   * The value(s) that appear most often, as a `KArray`; `null` if there are none.
+   */
+  mode(): KArray<any> | null {
+    return this.valueList_().mode()
+  }
+
+  /**
+   * Counts how often each value appears: a `KObject` keyed by the value.
+   */
+  countBy(): KObject<number> {
+    return this.valueList_().countBy()
+  }
+
+  /**
+   * The entries whose value appeared before (compared with `===`), as a new `KObject`.
+   */
+  duplicates(): KObject<T> {
+    const seen = new Set<unknown>()
+    return KObject.fromEntries(Object.entries(this.object).filter(([, value]) => seen.has(value) ? true : !seen.add(value))) as KObject<T>
+  }
+
+  /**
+   * Whether a value equals the given value (compared with `==`).
+   */
+  contains(value: unknown): boolean {
+    return Object.values(this.object).some(item => item == value)
+  }
+
+  /**
+   * Whether a value is the given value (compared with `===`).
+   */
+  containsStrict(value: unknown): boolean {
+    return Object.values(this.object).some(item => item === value)
+  }
+
+  /**
+   * Whether no value equals the given value (compared with `==`): the opposite of `contains`.
+   */
+  doesntContain(value: unknown): boolean {
+    return !this.contains(value)
+  }
+
+  /**
+   * Joins the values with `glue`.
+   */
+  implode(glue: string): string {
+    return Object.values(this.object).join(glue)
   }
 
   /**
@@ -503,51 +351,6 @@ export class KObject<T> {
 
   whenNotEmpty(callback: (object: this) => unknown, fallback?: (object: this) => unknown): any {
     return this.when(this.isNotEmpty(), callback, fallback)
-  }
-
-  /**
-   * Joins the values: `implode(glue)`; `implode(field, glue)` joins a field (dotted path) or `(key, value)`
-   * callback result when the first value is an array or object.
-   */
-  implode(fieldOrGlue: string | ((key: string, value: T) => unknown), glue = ''): string {
-    const first = Object.values(this.object)[0]
-    return first !== null && typeof first === 'object'
-      ? this.mapped_(fieldOrGlue).join(glue)
-      : Object.values(this.object).join(fieldOrGlue as string)
-  }
-
-  /**
-   * Two `KObject`s: the entries that pass the test and the entries that do not (arguments of `firstOrFail`).
-   */
-  partition(...args: any[]): KArray<KObject<T>> {
-    const test = pairFilterArgs_(args),
-      entries = Object.entries(this.object)
-    return toKArray_([
-      KObject.fromEntries(entries.filter(([key, value]) => test(key, value))) as KObject<T>,
-      KObject.fromEntries(entries.filter(([key, value]) => !test(key, value))) as KObject<T>
-    ])
-  }
-
-  /**
-   * Counts how often each value (of a field, a callback result, or the value) appears: a `KObject`.
-   */
-  countBy(retriever?: string | ((key: string, value: T) => unknown)): KObject<number> {
-    return this.mapped_(retriever).countBy()
-  }
-
-  /**
-   * The entries whose value (or field / callback result) appeared before (compared with `===`).
-   */
-  duplicates(retriever?: string | ((key: string, value: T) => unknown)): KObject<T> {
-    const get = retriever == null ? (_: string, value: T) => value : pairRetriever_(retriever),
-      seen = new Set<unknown>()
-    return KObject.fromEntries(Object.entries(this.object).filter(([key, value]) => {
-      const id = get(key, value)
-      if (seen.has(id))
-        return true
-      seen.add(id)
-      return false
-    })) as KObject<T>
   }
 
   /**
