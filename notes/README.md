@@ -33,6 +33,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima |
 | [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Diterima |
 | [0013](decisions/0013-kobject-baca-lewat-get.md) | KObject: nilai hanya dibaca lewat `get()` | Diterima |
+| [0014](decisions/0014-kobject-tanpa-cache.md) | KObject: gabung di tempat, tanpa cache `keys`/`values`/`entries` | Diterima |
 
 ## Jurnal
 

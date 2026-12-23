@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-23
+
+### Changed
+
+- **Breaking:** `KObject.keys` / `values` / `entries` are no longer cached: each read builds a new `KArray` from `object`, so it follows direct changes to `object`, and changing the returned `KArray` no longer changes later reads. The public fields `entriesVersion`, `keysVersion` and `valuesVersion` are removed. `reset()` stays but does nothing (returns the `KObject`).
+- `_init` and `add` merge into `object` in place instead of replacing it with a spread copy, so references to `object` see the change and large merges no longer copy the whole object. The constructor still copies the object it is given. A `__proto__` key stays a plain key.
+
 ## [0.12.0] - 2026-12-23
 
 ### Changed

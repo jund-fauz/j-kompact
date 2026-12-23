@@ -208,10 +208,37 @@ describe('toJSObject', () => {
 })
 
 describe('KObject (coverage)', () => {
-  it('keys and values should reuse the cached KArray', () => {
-    const object = initKObject({ a: 1 })
-    expect(object.keys).toBe(object.keys)
-    expect(object.values).toBe(object.values)
+  it('keys, values and entries should not be cached: they follow direct changes to object', () => {
+    const object = initKObject<number>({ a: 1 })
+    expect(object.keys).not.toBe(object.keys)
+    object.object.b = 2
+    expect([...object.keys()]).toEqual(['a', 'b'])
+    expect([...object.values()]).toEqual([1, 2])
+    expect([...object.entries()]).toEqual([['a', 1], ['b', 2]])
+    expect(object.reset()).toBe(object)
+  })
+
+  it('_init and add should merge in place, keeping the same object', () => {
+    const object = initKObject<number>({ a: 1 })
+    const inner = object.object
+    object.add({ b: 2 })
+    object._init({ c: 3 })
+    expect(object.object).toBe(inner)
+    expect(inner).toEqual({ a: 1, b: 2, c: 3 })
+  })
+
+  it('the constructor should copy the given object, not share it', () => {
+    const plain: Record<string, number> = { a: 1 }
+    const object = initKObject(plain)
+    object.add('b', 2)
+    expect(plain).toEqual({ a: 1 })
+  })
+
+  it('_init should keep a __proto__ key as a plain key', () => {
+    const object = initKObject<unknown>({})
+    object._init(JSON.parse('{"__proto__": {"polluted": true}}'))
+    expect(Object.getPrototypeOf(object.object)).toBe(Object.prototype)
+    expect(Object.keys(object.object)).toEqual(['__proto__'])
   })
 
   it('keys, values and entries should also work as methods, like master-library', () => {
@@ -233,7 +260,7 @@ describe('KObject (coverage)', () => {
     expect(object.keys.constructor).toBe(KArray)
     expect(JSON.stringify(object.keys)).toBe('["a","b"]')
     object.keys[2] = 'c'
-    expect(object.keys()[2]).toBe('c')
+    expect(object.keys()).toHaveLength(2)
   })
 
   it('_init should merge another object, like master-library', () => {
