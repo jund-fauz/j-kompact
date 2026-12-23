@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
 ### Added
 
 - Laravel Collection methods for `KArray` (list) and `KObject` (associative data), see "Collection methods" in the README. `KArray` callbacks receive `(value, index)`, `KObject` callbacks `(key, value)`. New names: `indexes()`, `popMany(count)`, `shiftMany(count)`, `joinWith(glue, finalGlue)`, `everyWhere(...)`, `take(count)` / `take(offset, length)`, plus the Laravel names that were free (`first`, `last`, `firstWhere`, `groupBy`, `pluck`, `sortBy`, `chunk`, `zip`, `avg`, `median`, `when`, ...). `KObject` also gets `has`, `put`, `forget`, `pull`, `getOrPut`, `only`, `except`, `merge`, `dot`, `undot`, and more.
@@ -318,7 +320,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jund-fauz/j-kompact/compare/v0.10.0...v0.11.0
 [0.7.0]: https://github.com/jund-fauz/j-kompact/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jund-fauz/j-kompact/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jund-fauz/j-kompact/compare/v0.4.1...v0.5.0
