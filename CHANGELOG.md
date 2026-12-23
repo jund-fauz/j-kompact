@@ -11,6 +11,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-23
+
+`KArray` and `KObject` keep only the methods that work on the items / values themselves. The field-based Laravel methods move to the `Collection` class of fluent-ts, which extends `KArray` ([0015](notes/decisions/0015-karray-hanya-array.md)).
+
+### Changed
+
+- **Breaking:** `KArray.where(key, val)` is back to its `0.10.0` form: the **first** item whose `item[key] === val` (a plain key, strict comparison), or `undefined`. `where(key)` and `where(key, operator, value)` are removed.
+- **Breaking:** `KArray.filter(predicate)` needs the callback again (`0.10.0`); `filter()` without a callback no longer drops the falsy items.
+- **Breaking:** `KArray.unique()`, `max()` and `min()` take no argument again (`0.10.0`); `unique(retriever)`, `max(retriever)` and `min(retriever)` are removed.
+- **Breaking:** `KArray.sum()` is back to `sum(): number` (`0.10.0`); `sum(retriever)` and `sum(retriever, options)` are removed. **Deliberate exception:** `sum({ needPrecision: true })` (exact big.js sum of the items, a decimal string) stays, and so do the `big.js` dependency and `dist/gas/0_Big.js`. `sum({ needPrecision: false })` is the same as `sum()`.
+- **Breaking:** `avg`/`average`, `median`, `mode`, `countBy`, `duplicates`, `contains`, `containsStrict`, `doesntContain` and `implode` of `KArray` and `KObject` keep only their value form (deliberate exception): `avg()`, `average()`, `median()`, `mode()`, `countBy()`, `duplicates()`, `contains(value)`, `containsStrict(value)`, `doesntContain(value)`, `implode(glue)`. The field / callback forms are removed (`contains(callback)`, `contains(key, value)`, `contains(key, operator, value)`, `implode(field, glue)`, `avg('field')`, ...); a function given to `contains` is now compared as a value.
+- **Breaking:** `KObject.sum` keeps only `sum()` and `sum({ needPrecision })` of the values; `sum(retriever, ...)` is removed.
+- Methods that build a new array (`clone`, `add`, `toSorted`, `toReversed`, `with`, `toSpliced`, `wrap`, `toParam`, `indexes`, `chunk`, `zip`, `crossJoin`, `sliding`, `split`, `splitIn`, `chunkWhile`, `collapse`, `flatten`, `multiply`, `pad`, `random(count)`, `popMany`, `shiftMany`, `mode`, the groups of `mapToGroups`, ...) create it with the class of the array (`Symbol.species`), so a subclass of `KArray` gets its own class back. `KArray.range` / `KArray.times` use the class they are called on. Nothing changes for `KArray` itself.
+
+### Removed
+
+- **Breaking:** from `KArray`: `whereStrict`, `whereIn`, `whereInStrict`, `whereNotIn`, `whereNotInStrict`, `whereBetween`, `whereNotBetween`, `whereNull`, `whereNotNull`, `pluck`, `firstWhere`, `groupBy`, `keyBy`, `sortBy`, `sortByDesc`, `partition`, `firstOrFail`, `sole`, `hasMany`, `hasSole`, `everyWhere`. Use the fluent-ts `Collection`, or the native `find` / `filter` / `map` / `every`.
+- **Breaking:** from `KObject`: `whereStrict`, `whereIn`, `whereInStrict`, `whereNotIn`, `whereNotInStrict`, `whereBetween`, `whereNotBetween`, `whereNull`, `whereNotNull`, `pluck`, `firstWhere`, `groupBy`, `keyBy`, `sortBy`, `sortByDesc`, `max`, `min`, `unique`, `partition`, `firstOrFail`, `sole`, `everyWhere`.
+- The Apps Script build (`dist/gas/Array.js`, `Object.js`) loses the same methods.
+
 ## [0.13.0] - 2026-12-23
 
 ### Changed
