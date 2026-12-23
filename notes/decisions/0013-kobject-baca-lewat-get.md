@@ -11,6 +11,7 @@ Dulu setiap key data juga disalin jadi properti `KObject` (`user.name`), kecuali
 
 - Key data **tidak** disalin jadi properti. Semua nilai dibaca lewat `get()` (yang membaca `object[key]`).
 - `_init`, `add`, `set`, `put`, `delete` hanya mengubah `object`.
+- Akses langsung ke object biasanya lewat `kObject.object` (keputusan pengguna 2026-12-23). Proxy getter (`kObject.key` diteruskan ke `get()`) ditolak: key yang namanya sama dengan member tetap tidak terbaca, lebih lambat, dan pengecekan tipe hilang.
 - Index signature `[key: string]: any` di class `KObject` dihapus, jadi `user.name` jadi error tipe di TypeScript.
 
 ## Alternatif yang ditolak

@@ -392,7 +392,7 @@ parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
-Since `0.12.0` a key is **not** a property (`user.name` is `undefined`): read every value with `get()`, so keys named like a member (`keys`, `map`, `count`, ...) work the same as any other key.
+Since `0.12.0` a key is **not** a property (`user.name` is `undefined`): read every value with `get()`, so keys named like a member (`keys`, `map`, `count`, ...) work the same as any other key. To work with the plain object directly, use `user.object` (`user.object.name`, `Object.keys(user.object)`).
 
 | Method | Result |
 |---|---|

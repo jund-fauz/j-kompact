@@ -392,7 +392,7 @@ parse('{"a":1}')                // { a: 1 }
 isObject({}), isEmpty({})       // true, true
 ```
 
-Sejak `0.12.0` key **tidak** jadi properti (`user.name` hasilnya `undefined`): baca semua nilai lewat `get()`, jadi key yang namanya sama dengan member (`keys`, `map`, `count`, ...) bisa dibaca seperti key lain.
+Sejak `0.12.0` key **tidak** jadi properti (`user.name` hasilnya `undefined`): baca semua nilai lewat `get()`, jadi key yang namanya sama dengan member (`keys`, `map`, `count`, ...) bisa dibaca seperti key lain. Untuk memakai object biasanya langsung, pakai `user.object` (`user.object.name`, `Object.keys(user.object)`).
 
 | Method | Hasil |
 |---|---|
