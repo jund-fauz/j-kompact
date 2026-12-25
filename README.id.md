@@ -41,10 +41,10 @@ months[new Date(date.getFullYear(), date.getMonth() + 1, 1).getMonth()] // 'AGUS
 Sesudahnya, dengan j-kompact:
 
 ```js
-import { initKArray, initKDate } from '@jund-fauz/j-kompact'
+import { initArray, initDate } from '@jund-fauz/j-kompact'
 
-initKArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
-initKDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (bulan mulai dari 1)
+initArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
+initDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (bulan mulai dari 1)
 ```
 
 Indeks mulai dari 1 seperti spreadsheet (`get(1)` adalah item pertama, `extract(1)` kolom pertama), dan `log`, `wait`, serta `format` memakai `Logger`, `Utilities.sleep`, dan `Utilities.formatDate` di Apps Script, serta `console`, `Atomics.wait`, dan `dayjs` di luar itu.
@@ -89,12 +89,12 @@ Fungsi bertanda `@experimental` (saat ini [`match()`](#logika)) tidak termasuk j
 
 ## KArray
 
-`initKArray()` membuat `KArray`, turunan `Array` bawaan, jadi semua method bawaan tetap bisa dipakai:
+`initArray()` membuat `KArray`, turunan `Array` bawaan, jadi semua method bawaan tetap bisa dipakai:
 
 ```ts
-import { initKArray, KArray, Descending } from '@jund-fauz/j-kompact'
+import { initArray, KArray, Descending } from '@jund-fauz/j-kompact'
 
-const list = initKArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
+const list = initArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
 
 list.get(1)              // 3            (indeks mulai dari 1)
 list.get(-1)             // 4
@@ -106,46 +106,46 @@ list.sort(Descending)    // KArray [4, 3, 2, 1]
 list.sum()               // 10
 list.minMax()            // [1, 4]
 
-initKArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
-initKArray(['a', 'b', 'c']).readableJoin({ and: 'atau' }) // 'a, b, atau c'
-initKArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
-initKArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
-initKArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
-initKArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
-initKArray([1]).add(2, 3)                                 // KArray baru: [1, 2, 3]
-initKArray(['0.1', '0.2']).sum()                          // 0.3
+initArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
+initArray(['a', 'b', 'c']).readableJoin({ and: 'atau' }) // 'a, b, atau c'
+initArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
+initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
+initArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
+initArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
+initArray([1]).add(2, 3)                                 // KArray baru: [1, 2, 3]
+initArray(['0.1', '0.2']).sum()                          // 0.3
 
-const numbers = initKArray([1, 2, 3, 4, 5])
+const numbers = initArray([1, 2, 3, 4, 5])
 numbers.cutAfter(2)        // KArray [3, 4, 5]
 numbers.cutBefore(4)       // KArray [1, 2, 3]
 numbers.cutBetween(1, 5)   // KArray [2, 3, 4]
 
 // Array 2D, misalnya isi sebuah sheet
-const rows = initKArray([[1, 'a'], [2, 'b']])
+const rows = initArray([[1, 'a'], [2, 'b']])
 rows.extract(1)    // KArray [1, 2]   (kolom pertama)
 rows.toParam()     // [[1, 2], ['a', 'b']] (transpose)
 rows.toObject()    // KObject { 1: 'a', 2: 'b' }
 
-initKArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (rentang, indeks mulai dari 0)
+initArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (rentang, indeks mulai dari 0)
 ```
 
 Method atau fungsi yang punya opsi membacanya dari object yang dikirim sebagai argumen **terakhir** (`get(1, 2, { defaultIndex: true })`). Object biasa di posisi terakhir selalu dianggap opsi.
 
-### Membuat: `initKArray(array = [], options = {})`
+### Membuat: `initArray(array = [], options = {})`
 
 | Input | Hasil |
 |---|---|
 | Array, `Set`, `Map`, atau iterable lain | `KArray` berisi item-itemnya (salinan satu tingkat) |
-| String | Dipecah dengan `', '` (koma **dan** spasi): `initKArray('a, b,c')` → `['a', 'b,c']`. Dengan `notSplitString: true` string jadi satu item |
+| String | Dipecah dengan `', '` (koma **dan** spasi): `initArray('a, b,c')` → `['a', 'b,c']`. Dengan `notSplitString: true` string jadi satu item |
 | `undefined` / tanpa argumen | `KArray` kosong |
-| Nilai lain (`5`, `null`, object) | `KArray` berisi satu item itu: `initKArray(5)` → `[5]`, `initKArray(null)` → `[null]` |
+| Nilai lain (`5`, `null`, object) | `KArray` berisi satu item itu: `initArray(5)` → `[5]`, `initArray(null)` → `[null]` |
 
 | Opsi | Default | Efek |
 |---|---|---|
 | `flatting` | `false` | Meratakan semua tingkat (`lazyFlat()`): `[1, [2, [3]]]` → `[1, 2, 3]` |
 | `deleteNull` | `false` | Menghapus item falsy (`0`, `''`, `false`, `null`, `undefined`, `NaN`) dengan `deleteNull()` |
 | `unique` | `false` | Meratakan, menghapus item falsy, lalu data ganda (`unique()`) |
-| `notSplitString` | `false` | String tetap jadi satu item: `initKArray('a, b', { notSplitString: true })` → `['a, b']` |
+| `notSplitString` | `false` | String tetap jadi satu item: `initArray('a, b', { notSplitString: true })` → `['a, b']` |
 | `withLog` | `false` | Disimpan di array (`array.withLog`): `search()` mencetak input-nya dan `cut()` mencetak pengecekan `start` / `end` |
 
 Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)` adalah fungsi yang sama.
@@ -156,9 +156,9 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 |---|---|
 | `get(...at)` | Item di indeks yang **mulai dari 1**; indeks negatif dihitung dari belakang (`-1` = item terakhir). `0` dan indeks yang melewati panjang array menghasilkan `undefined`. Beberapa indeks, atau array indeks, menghasilkan `KArray` berisi item-item itu sesuai urutan: `get(1, [3], -1)`. Opsi `defaultIndex` (default `false`): `true` membuat indeks positif mulai dari 0 (`get(1, { defaultIndex: true })` = item ke-2), tapi `0` tetap `undefined` |
 | `position(value)` | Indeks (mulai dari 1) item pertama yang `===` nilai itu, `0` kalau tidak ada |
-| `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initKArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
+| `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
 | `where(key, value)` | Item (object) **pertama** yang `item[key]`-nya `===` `value`, atau `undefined` kalau tidak ada. `key` adalah key biasa (titik termasuk bagian key, bukan path); `value` dibandingkan ketat, jadi `where('id', '2')` tidak menemukan `{ id: 2 }`. Array tidak berubah. (Kembali ke bentuk ini di `0.14.0`: `where` Laravel yang mengembalikan semua yang cocok ada di `Collection` fluent-ts) |
-| `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initKArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
+| `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
 
 ### Memotong: `cut()` dan `slice()`
 
@@ -166,10 +166,10 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 
 | Method | Hasil |
 |---|---|
-| `cut(start, end = null)` | `KArray` baru dari item ke-`start` sampai item ke-`end`, **keduanya ikut** dan mulai dari 1: `initKArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. `start` / `end` negatif dihitung dari belakang seperti `slice()`: `cut(-2)` → dua item terakhir, `cut(2, -1)` → dari item ke-2 sampai item sebelum yang terakhir. Tanpa `end` (atau `null`), sampai item terakhir. Error `Start / end tidak boleh 0` (`Start / end must not be 0` dalam bahasa Inggris) kalau `start` atau `end` bernilai `0`. Array tidak berubah |
+| `cut(start, end = null)` | `KArray` baru dari item ke-`start` sampai item ke-`end`, **keduanya ikut** dan mulai dari 1: `initArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. `start` / `end` negatif dihitung dari belakang seperti `slice()`: `cut(-2)` → dua item terakhir, `cut(2, -1)` → dari item ke-2 sampai item sebelum yang terakhir. Tanpa `end` (atau `null`), sampai item terakhir. Error `Start / end tidak boleh 0` (`Start / end must not be 0` dalam bahasa Inggris) kalau `start` atau `end` bernilai `0`. Array tidak berubah |
 | `cutAfter(value)` | `KArray` baru berisi item setelah `value` pertama. Nilai yang tidak ada menghasilkan seluruh array (salinan); item terakhir menghasilkan `KArray` kosong |
 | `cutBefore(value)` | `KArray` baru berisi item sebelum `value` pertama. Nilai yang tidak ada menghasilkan semua item kecuali yang terakhir; item pertama menghasilkan error (jadi `cut(1, 0)`) |
-| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: item di antara dua nilai itu, keduanya tidak ikut: `initKArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
+| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: item di antara dua nilai itu, keduanya tidak ikut: `initArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
 
 ### Menggabungkan dan mengubah bentuk
 
@@ -178,10 +178,10 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | `readableJoin({ and, separator = ', ' })` | Daftar yang enak dibaca. Tanpa item → `''`; satu item → item itu sebagai string; dua item → `'a dan b'` (tanpa separator); lebih → `'a, b, dan c'` (separator juga ada sebelum kata penghubung). Opsi: `and`, kata penghubung (default `'dan'`, `'and'` dengan [`setLanguage('en')`](#bahasa)); `separator`, pemisah antar-item: `readableJoin({ separator: '; ', and: 'atau' })` → `'1; 2; atau 3'` |
 | `castToString()` | `KArray` baru dengan setiap item jadi string: string tetap, item lain diubah dengan `.toString()` (`true` → `'true'`, object → `'[object Object]'`). Item `null` / `undefined` menghasilkan error |
 | `toObject()` | `KObject` baru. Kalau semua item berupa array, item dianggap entry `[key, value]` (`Object.fromEntries`); kalau tidak, setiap item adalah object dan digabung dari yang pertama sampai terakhir (key yang belakangan menang): `[{ a: 1 }, { a: 3 }]` → `{ a: 3 }` |
-| `mapToObject(callback)` | `map(callback)` lalu `toObject()`, jadi callback mengembalikan entry `[key, value]` (atau object untuk digabung): `initKArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
+| `mapToObject(callback)` | `map(callback)` lalu `toObject()`, jadi callback mengembalikan entry `[key, value]` (atau object untuk digabung): `initArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
 | `toParam()` | Baris dan kolom ditukar (transpose), sebagai `KArray` baru berisi `KArray`. Jumlah kolom diambil dari baris pertama; sel yang tidak ada bernilai `undefined` |
-| `wrap(dimension = 1)` | `KArray` baru: seluruh array dibungkus `dimension` kali: `initKArray([1, 2]).wrap()` → `[[1, 2]]` (satu baris untuk `setValues()`) |
-| `wrapInside(dimension = 1)` | `KArray` baru: setiap item dibungkus `dimension` kali: `initKArray([1, 2]).wrapInside()` → `[[1], [2]]` (satu kolom untuk `setValues()`) |
+| `wrap(dimension = 1)` | `KArray` baru: seluruh array dibungkus `dimension` kali: `initArray([1, 2]).wrap()` → `[[1, 2]]` (satu baris untuk `setValues()`) |
+| `wrapInside(dimension = 1)` | `KArray` baru: setiap item dibungkus `dimension` kali: `initArray([1, 2]).wrapInside()` → `[[1], [2]]` (satu kolom untuk `setValues()`) |
 | `extract(...at)` | Kolom dari array 2D (array berisi baris). `at` berisi satu atau beberapa indeks kolom, atau array indeks, **mulai dari 1** secara default; indeks negatif dihitung dari ujung baris. Satu kolom menghasilkan `KArray` berisi selnya (satu per baris); beberapa kolom menghasilkan `KArray` berisi kolom-kolom itu sesuai urutan: `extract(1, 3)` → `[[sel kolom 1], [sel kolom 3]]`. Sel di luar panjang baris bernilai `undefined`; setiap baris harus berupa array. Opsi: `isZeroBasedIndex` (default `false`; `true` menghitung kolom dari `0`, jadi `extract(0, { isZeroBasedIndex: true })` = kolom pertama); `useWrap` (default `0`; berupa angka tingkat, setiap sel dibungkus array sebanyak itu: `extract(1, { useWrap: 1 })` → `[[1], [2]]`, kolom yang siap untuk `setValues()`) |
 
 ### Map, filter, dan menambah item
@@ -191,14 +191,14 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | Method | Hasil |
 |---|---|
 | `map(callback)` | `map()` bawaan, mengembalikan `KArray` baru |
-| `flatMap(callback)` | `flatMap()` bawaan, mengembalikan `KArray` baru: callback `(value, index, array)` mengembalikan satu item atau array berisi item, dan array yang dikembalikan diratakan **satu level** ke hasilnya (array di dalamnya tetap array): `initKArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. Array asal tidak berubah |
+| `flatMap(callback)` | `flatMap()` bawaan, mengembalikan `KArray` baru: callback `(value, index, array)` mengembalikan satu item atau array berisi item, dan array yang dikembalikan diratakan **satu level** ke hasilnya (array di dalamnya tetap array): `initArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. Array asal tidak berubah |
 | `mapCast(callback)` | `map()`, tapi item yang berupa array biasa dikirim ke callback sebagai `KArray`, jadi callback bisa memakai method `KArray` padanya |
 | `filter(predicate)` | `filter()` bawaan: `KArray` **baru** (class-nya sama dengan array itu) berisi item yang `predicate(value, index, array)`-nya mengembalikan nilai truthy; array tidak berubah. `predicate` wajib, seperti method bawaan |
 | `change(predicate)` | `filter()` versi **in place**: item yang tidak membuat callback `(value, index, array)` mengembalikan nilai truthy dihapus dari array ini, lalu array itu sendiri dikembalikan (bisa di-chain) |
 | `push(...values)` | `push()` bawaan, in place: setiap argumen jadi satu item apa adanya (array tetap jadi satu item bersarang), dan mengembalikan **panjang baru** |
-| `flatPush(...values)` | Juga in place, tapi beda dengan `push()` dalam tiga hal: (1) argumen **diratakan** sampai semua tingkat dulu, jadi `flatPush([2, [3, [4]]], 5)` menambah `2, 3, 4, 5`; (2) item ditambahkan per batch sebanyak `batchSize` (`50000`), jadi list yang sangat besar tidak kena batas jumlah argumen `push(...list)`; (3) mengembalikan **array itu sendiri**, jadi bisa di-chain. Opsi `many` (default `false`): dengan `true`, setiap argumen adalah list yang ditambahkan **satu tingkat saja** (array bersarang di dalamnya tetap array): `initKArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; argumen yang bukan iterable ditambahkan sebagai satu item, string sebagai satu item, dan argumen falsy (`0`, `''`, `null`) dilewati |
+| `flatPush(...values)` | Juga in place, tapi beda dengan `push()` dalam tiga hal: (1) argumen **diratakan** sampai semua tingkat dulu, jadi `flatPush([2, [3, [4]]], 5)` menambah `2, 3, 4, 5`; (2) item ditambahkan per batch sebanyak `batchSize` (`50000`), jadi list yang sangat besar tidak kena batas jumlah argumen `push(...list)`; (3) mengembalikan **array itu sendiri**, jadi bisa di-chain. Opsi `many` (default `false`): dengan `true`, setiap argumen adalah list yang ditambahkan **satu tingkat saja** (array bersarang di dalamnya tetap array): `initArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; argumen yang bukan iterable ditambahkan sebagai satu item, string sebagai satu item, dan argumen falsy (`0`, `''`, `null`) dilewati |
 | `add(...values)` | `push()` pada **salinan**: mengembalikan `KArray` baru dengan nilai yang ditambahkan (tidak diratakan); array ini tidak berubah |
-| `addAfter(at, ...values)` | Menyisipkan nilai secara in place di indeks `at` (mulai dari 0), yaitu setelah item ke-`at`: `initKArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` menyisipkan di awal. Nilai diratakan sampai semua tingkat dan disisipkan per batch. Mengembalikan array itu sendiri |
+| `addAfter(at, ...values)` | Menyisipkan nilai secara in place di indeks `at` (mulai dari 0), yaitu setelah item ke-`at`: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` menyisipkan di awal. Nilai diratakan sampai semua tingkat dan disisipkan per batch. Mengembalikan array itu sendiri |
 | `clone()` | Salinan dangkal sebagai `KArray` baru (item-nya sendiri tidak disalin, dan `withLog` tidak ikut). Turunan `KArray` mendapat salinan dengan class-nya sendiri (lihat "Turunan" di bawah) |
 
 ### Menghapus item (in place)
@@ -219,7 +219,7 @@ Semua method di sini mengubah array itu sendiri dan mengembalikannya.
 |---|---|
 | `sort(orderBy = Ascending)` | Sort bawaan yang in place, mengembalikan array itu. `orderBy`: `Ascending`, `Descending`, atau fungsi pembanding `(a, b) => number`. Tanpa fungsi pembanding, dua angka dibandingkan nilainya, selain itu dibandingkan sebagai string dengan `localeCompare()` (`['10', '9']` tetap dengan urutan itu). `Descending` membalik urutan, juga untuk fungsi pembanding |
 | `sum()` | Totalnya. Kalau **semua** item berupa string (string angka), dijumlahkan sebagai bilangan bulat supaya tidak ada error floating point (`['0.1', '0.2']` → `0.3`); kalau tidak, setiap item diubah dengan `Number()` (`[1, '0.1', '0.2']` → `1.3`). Item yang bukan angka menghasilkan `NaN`, array kosong `0`. Tanpa argumen, mengembalikan `number` |
-| `sum({ needPrecision })` | `needPrecision` (default `false`): `true` menjumlah item dengan tepat memakai [big.js](https://github.com/MikeMcl/big.js) dan mengembalikan **string** desimal (`initKArray([0.1, 0.2]).sum({ needPrecision: true })` → `'0.3'`, `['1.10', 2.2, null]` → `'3.3'`: `null` / `undefined` dihitung `0`, angka atau string angka dipakai apa adanya, nilai lain lewat `Number()`; array kosong menghasilkan `'0'`); TypeScript mengetik hasil itu `string`. `false` sama dengan `sum()` (`number`). Opsi ini sengaja tetap ada di `0.14.0` sebagai pengecualian dari "`sum` kembali ke bentuk `0.10.0`"; menjumlah field atau hasil callback ada di `Collection` fluent-ts |
+| `sum({ needPrecision })` | `needPrecision` (default `false`): `true` menjumlah item dengan tepat memakai [big.js](https://github.com/MikeMcl/big.js) dan mengembalikan **string** desimal (`initArray([0.1, 0.2]).sum({ needPrecision: true })` → `'0.3'`, `['1.10', 2.2, null]` → `'3.3'`: `null` / `undefined` dihitung `0`, angka atau string angka dipakai apa adanya, nilai lain lewat `Number()`; array kosong menghasilkan `'0'`); TypeScript mengetik hasil itu `string`. `false` sama dengan `sum()` (`number`). Opsi ini sengaja tetap ada di `0.14.0` sebagai pengecualian dari "`sum` kembali ke bentuk `0.10.0`"; menjumlah field atau hasil callback ada di `Collection` fluent-ts |
 | `subtract({ positive = true })` | Meratakan array **in place**, lalu mengembalikan item pertama dikurangi semua item lain (string diubah dengan `Number()`). Opsi `positive` (default `true`): hasilnya lewat `Math.abs()`; `false` mempertahankan tanda minus. Array kosong menghasilkan `0` |
 | `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` dari item-nya / `[min, max]`. String angka diubah jadi angka; array kosong menghasilkan `-Infinity` / `Infinity`. Tanpa argumen |
 | `isTypeOf(type, { logic = And })` | Apakah semua item (`And`) atau minimal satu item (`Or`) punya `typeof` `type`. Untuk `'string'`, object `String` dan `KString` juga dihitung. Array kosong menghasilkan `true` dengan `And` |
@@ -324,17 +324,17 @@ Sejak `0.14.0` `KArray` hanya punya method yang bekerja pada item-nya sendiri ([
 | `batch(length, callback, from = 0)` | Memanggil `callback(item, index, array)` untuk `index = from, from + batchSize, …` sampai **dan termasuk** `length` (`batchSize` = `50000`). Dipakai oleh `flatPush()` dan `addAfter()` |
 | `log(what = null)` | Mencetak array dengan [`log()`](#helper-lainnya), atau hanya item di indeks `what` (**mulai dari 0**) |
 | `KArray.repeat(valueOrFunction, count = 1)` | `KArray` berisi `count` item: nilai itu, atau hasil `(undefined, index) => …` untuk setiap indeks |
-| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` yang menghasilkan `KArray` / sama dengan `initKArray()` |
+| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` yang menghasilkan `KArray` / sama dengan `initArray()` |
 
 Meng-import package ini juga menambah tiga method ke **semua** array (`Array.prototype`):
 
 | Method | Hasil |
 |---|---|
-| `asKArray()` | `initKArray(array)`: salinan berupa `KArray` |
+| `asKArray()` | `initArray(array)`: salinan berupa `KArray` |
 | `lazyFlat()` | Array **baru** yang diratakan sampai semua tingkat, atau array yang sama kalau tidak ada yang bersarang. Beda dengan `KArray.lazyFlat()`, array-nya tidak berubah |
 | `delete(...values)` | Array **baru** tanpa nilai-nilai itu (diratakan); item yang berupa array tetap ada. Beda dengan `KArray.delete()`, array-nya tidak berubah |
 
-Di kode TypeScript, lebih baik pakai `initKArray(array)` yang tipenya lengkap.
+Di kode TypeScript, lebih baik pakai `initArray(array)` yang tipenya lengkap.
 
 ### Helper array
 
@@ -352,12 +352,12 @@ Di kode TypeScript, lebih baik pakai `initKArray(array)` yang tipenya lengkap.
 
 ## KObject
 
-`initKObject()` membuat `KObject`. Object biasanya ada di `object`, dan nilainya hanya dibaca lewat `get()` (sejak `0.12.0` key tidak disalin jadi properti):
+`initObject()` membuat `KObject`. Object biasanya ada di `object`, dan nilainya hanya dibaca lewat `get()` (sejak `0.12.0` key tidak disalin jadi properti):
 
 ```ts
-import { initKObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
+import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
 
-const user = initKObject({ name: 'Jundi', city: 'Bandung' })
+const user = initObject({ name: 'Jundi', city: 'Bandung' })
 
 user.get('name')                // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
@@ -382,9 +382,9 @@ Sejak `0.12.0` key **tidak** jadi properti (`user.name` hasilnya `undefined`): b
 |---|---|
 | `get(...keys)` | Nilai satu key, atau `KArray` berisi nilai beberapa key (juga boleh dalam array), sesuai urutan. Key yang tidak ada menghasilkan `undefined`. Opsi `isDeleteNull` (default `false`): dengan beberapa key, `true` menghapus nilai falsy dari hasilnya. Nilai dibaca dari propertinya, jadi untuk key yang namanya sama dengan member (lihat di atas) baca `object[key]` |
 | `keyOf(...values)` | Key yang punya nilai itu, sebagai `KString`, atau `undefined` kalau tidak ada. Beberapa nilai (juga boleh dalam array) menghasilkan `KArray` berisi key. Nilai dibandingkan sebagai nama properti (string), dan kalau beberapa key punya nilai yang sama, yang **terakhir** yang dikembalikan |
-| `set(keys, values = null)` | Mengisi nilai di `object`, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initKArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). |
+| `set(keys, values = null)` | Mengisi nilai di `object`, lalu mengembalikan `KObject`. `keys` bisa berupa object atau `KObject` (`set({ b: 2 })`: setiap entry diisi), satu key dengan nilainya (`set('a', 1)`), atau list key dengan list nilai dengan urutan yang sama (`set(['a', 'b'], [1, 2])`). Key dan nilai lewat [`initArray()`](#karray), jadi string key dipecah dengan `', '` (`set('a, b', [1, 2])` mengisi dua key) dan nilai array untuk satu key hanya diambil item **pertamanya** (`set('tags', ['x', 'y'])` mengisi `'x'`; tulis `set({ tags: ['x', 'y'] })`). |
 | `delete(...keys)` | Menghapus key (juga boleh dalam array) dari `object`, lalu mengembalikan `KObject` |
-| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke object ini: key-nya ditulis langsung ke `object` (object lain menang, key yang sudah ada ditimpa), jadi `object` tetap object yang sama dan semua referensi ke sana ikut melihat perubahannya. Key `__proto__` tetap jadi key biasa. Tidak mengembalikan apa pun. Dipakai oleh constructor, yang mulai dari object kosong, jadi object yang diberikan ke `initKObject` disalin, bukan dipakai bersama |
+| `_init(otherObject)` | Menggabungkan object lain (biasa atau `KObject`) ke object ini: key-nya ditulis langsung ke `object` (object lain menang, key yang sudah ada ditimpa), jadi `object` tetap object yang sama dan semua referensi ke sana ikut melihat perubahannya. Key `__proto__` tetap jadi key biasa. Tidak mengembalikan apa pun. Dipakai oleh constructor, yang mulai dari object kosong, jadi object yang diberikan ke `initObject` disalin, bukan dipakai bersama |
 | `add(otherObject)` / `add(key, value)` | Menambah key **baru**: dari object, `KObject`, atau satu key beserta nilainya. Error (dan tidak menambah apa pun) kalau salah satu key sudah ada di object: pakai `set` untuk mengubah nilai. Digabung di tempat seperti `_init`. Mengembalikan `KObject`-nya, jadi bisa di-chain |
 | `keys` / `values` / `entries` | `Object.keys()` / `Object.values()` / `Object.entries()` dari `object` sebagai `KArray`, dibaca sebagai properti (`user.keys`) atau dipanggil (`user.keys()`). Setiap kali dibaca, `KArray` baru dibuat dari `object`, jadi isinya selalu terbaru, termasuk setelah `object` diubah langsung; mengubah `KArray` hasilnya tidak mengubah `KObject`. Bentuk properti adalah pembungkus yang bisa dipanggil: `instanceof KArray` tetap `true`, tapi bandingkan `user.keys()` (array asli) di pengecekan kesamaan mendalam |
 | `forEach((key, value) => …)` | Memanggil callback untuk setiap entry, sesuai urutan `Object.entries()` |
@@ -392,7 +392,7 @@ Sejak `0.12.0` key **tidak** jadi properti (`user.name` hasilnya `undefined`): b
 | `mapToArray((key, value) => …)` | `KArray` berisi apa pun yang dikembalikan callback, satu item per entry |
 | `filter((key, value) => …)` | `KObject` baru berisi entry yang membuat callback mengembalikan nilai truthy |
 | `reverse()` | `KObject` baru dengan key dan nilai ditukar: `{ a: 1 }` → `{ 1: 'a' }`. Nilai jadi key berupa string; kalau dua key punya nilai yang sama, yang terakhir menang |
-| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initKArray(value)` (string dipecah dengan `', '`), `kObject` → `initKObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
+| `convertValueAs(type)` | `KObject` baru dengan setiap nilai diubah: `kArray` → `initArray(value)` (string dipecah dengan `', '`), `kObject` → `initObject(value)`. `type` lain mencetak log `Tipe tidak valid: …` (`Invalid type: …`) dan mengembalikan `KObject` ini tanpa perubahan |
 | `reset()` | Tidak melakukan apa-apa dan mengembalikan `KObject`. `keys` / `values` / `entries` tidak di-cache lagi (sejak 0.13.0), jadi tidak ada yang perlu dikosongkan; method ini tetap ada supaya pemanggilan lama tetap jalan |
 | `toJSON()` | **Salinan** `object` (mengubahnya tidak mengubah `KObject`). `JSON.stringify` memanggilnya, jadi `JSON.stringify(user)` menghasilkan `'{"name":"Jundi","city":"Bandung"}'`, tanpa field milik `KObject` sendiri. `KObject` di dalam object atau array lain ditulis dengan cara yang sama |
 | `KObject.fromEntries(entries)` | `KObject` dari entry `[key, value]` |
@@ -404,7 +404,7 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 
 | Method | Hasil |
 |---|---|
-| `default(valueOrCallback)` | **Clone** (aslinya tidak berubah) yang `get()`-nya mengembalikan default untuk key yang nilainya `null`, `undefined`, atau tidak ada (dicek dengan `??`, per key kalau beberapa key diminta, sebelum `isDeleteNull` membuang nilai kosong). Fungsi **dipanggil** untuk setiap key kosong dengan `(key, value)` dan hasilnya dipakai (untuk memakai fungsi itu sendiri sebagai default, berikan `() => fn`). `default()` kedua menimpa yang pertama. Default **tidak** ikut ke hasil `map`, `filter`, `only`, ... dan tidak pernah menjadi key: `initKObject({ a: 1 }).default(0).get('b')` → `0` |
+| `default(valueOrCallback)` | **Clone** (aslinya tidak berubah) yang `get()`-nya mengembalikan default untuk key yang nilainya `null`, `undefined`, atau tidak ada (dicek dengan `??`, per key kalau beberapa key diminta, sebelum `isDeleteNull` membuang nilai kosong). Fungsi **dipanggil** untuk setiap key kosong dengan `(key, value)` dan hasilnya dipakai (untuk memakai fungsi itu sendiri sebagai default, berikan `() => fn`). `default()` kedua menimpa yang pertama. Default **tidak** ikut ke hasil `map`, `filter`, `only`, ... dan tidak pernah menjadi key: `initObject({ a: 1 }).default(0).get('b')` → `0` |
 | `all()` | Salinan biasa dari `object` |
 | `count()` / `isEmpty()` / `isNotEmpty()` | Jumlah key / apakah tidak ada / apakah ada minimal satu |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | Value pertama / terakhir, atau dari entri yang `callback(key, value)`-nya truthy. `defaultValue` dikembalikan kalau tidak ada (dipanggil dulu kalau berupa fungsi) |
@@ -412,7 +412,7 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 | `each(callback)` | Memanggil `callback(key, value)` untuk setiap entri; mengembalikan `false` menghentikan. Mengembalikan `KObject` |
 | `reject(callbackOrValue)` | `KObject` baru tanpa entri yang `callback(key, value)`-nya truthy; value yang bukan fungsi membuang entri yang value-nya `==` value itu |
 | `mapWithKeys(callback)` | `KObject` baru dari hasil `callback(key, value)`: pasangan `[key, value]`, atau objek yang digabungkan |
-| `sum()` / `sum({ needPrecision })` | `KArray.sum` dari value-nya: `sum()` mengembalikan `number` (hanya string yang dijumlah tanpa error floating point). `needPrecision` (default `false`): `true` menjumlah dengan tepat memakai big.js dan mengembalikan **string** desimal (`initKObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })` → `'0.3'`); `false` sama dengan `sum()` |
+| `sum()` / `sum({ needPrecision })` | `KArray.sum` dari value-nya: `sum()` mengembalikan `number` (hanya string yang dijumlah tanpa error floating point). `needPrecision` (default `false`): `true` menjumlah dengan tepat memakai big.js dan mengembalikan **string** desimal (`initObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })` → `'0.3'`); `false` sama dengan `sum()` |
 | `avg()` / `average()` / `median()` / `mode()` | Rata-rata / rata-rata (alias) / median / value yang paling sering muncul sebagai `KArray`, dari value-nya, seperti di `KArray`; `null` dan `undefined` diabaikan; `null` kalau tidak ada |
 | `percentage(callback, precision = 2)` | Persentase (0-100) entri yang `callback(key, value)`-nya truthy, dibulatkan ke `precision` desimal; `null` kalau kosong |
 | `countBy()` | `KObject` jumlah kemunculan setiap value, dengan value sebagai key (seperti `KArray.countBy`) |
@@ -447,7 +447,7 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 
 | Fungsi | Hasil |
 |---|---|
-| `initKObject(object = {})` | `KObject` baru dari object biasa (tidak disalin: `object` adalah object yang sama) |
+| `initObject(object = {})` | `KObject` baru dari object biasa (tidak disalin: `object` adalah object yang sama) |
 | `isObject(...values)` | `true` kalau semua nilai adalah object biasa (dibuat dengan `{}` / `Object`) atau `KObject`. Array, `null`, `Date`, dan instance class lain menghasilkan `false`. Tanpa nilai menghasilkan `true` |
 | `isEmpty(object)` | Apakah object biasa tidak punya key sendiri. `KObject` tidak pernah kosong: pakai `isEmpty(k.object)` |
 | `parse(value)` | Object dari string JSON (`JSON.parse`, error kalau JSON-nya tidak valid), dari array yang semua item-nya array (entry `[key, value]`, `Object.fromEntries`), atau dari array berisi object (digabung dari pertama sampai terakhir). Array kosong menghasilkan `{}` |
@@ -455,17 +455,17 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 
 ## KString
 
-`initKString()` membuat `KString`, turunan `String`, jadi method string bawaan tetap bisa dipakai (hasilnya string biasa). `JSON.stringify()` menulis `KString` sebagai string:
+`initString()` membuat `KString`, turunan `String`, jadi method string bawaan tetap bisa dipakai (hasilnya string biasa). `JSON.stringify()` menulis `KString` sebagai string:
 
 ```ts
-import { initKString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
+import { initString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
 
-initKString('nama lengkap').toCamelCase()              // 'namaLengkap'
-initKString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
-initKString('hELLO').capitalize()                      // 'Hello'
-initKString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
-initKString('never say never').includes('say', 'xyz', { logic: Or })   // true
-initKString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
+initString('nama lengkap').toCamelCase()              // 'namaLengkap'
+initString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
+initString('hELLO').capitalize()                      // 'Hello'
+initString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
+initString('never say never').includes('say', 'xyz', { logic: Or })   // true
+initString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
 formatNumber(7)                                       // '07'
 sentence('nama', ['lengkap', 'user'])                 // 'nama lengkap user'
 toString({ a: 1 })                                    // '{"a":1}'
@@ -478,27 +478,27 @@ toString({ a: 1 })                                    // '{"a":1}'
 | `capitalize()` | `KString` baru dengan karakter pertama huruf besar dan sisanya huruf kecil: `'hELLO'` → `'Hello'`. Teks kosong menghasilkan `''` |
 | `includes(...values)` | Apakah teks mengandung nilai-nilai itu (huruf besar/kecil dibedakan), dikirim satu per satu atau dalam array. Opsi `logic` (default `And`): `And` = mengandung **semua** nilai, `Or` = mengandung **minimal satu**. Beda dengan `includes(text, position)` bawaan, tidak ada `position`: angka dianggap nilai lain yang dicari |
 | `endWith(...values)` | Apakah teks diakhiri nilai-nilai itu, dikirim satu per satu atau dalam array. Opsi: `logic` (default `And`: diakhiri **semua** nilai, yang hanya `true` kalau nilai-nilai itu akhiran satu sama lain, jadi pakai `Or` untuk "diakhiri salah satunya"); `caseInsensitive` (default `false`; `true` membandingkan dalam huruf kecil) |
-| `formatNumber(digitCount = 2)` | Teks diberi `'0'` di kiri sampai `digitCount` karakter (`padStart`); teks yang lebih panjang tidak berubah: `initKString('7').formatNumber(3)` → `'007'`. Tanda minus dihitung sebagai karakter (`'-5'` dengan 3 → `'0-5'`) |
+| `formatNumber(digitCount = 2)` | Teks diberi `'0'` di kiri sampai `digitCount` karakter (`padStart`); teks yang lebih panjang tidak berubah: `initString('7').formatNumber(3)` → `'007'`. Tanda minus dihitung sebagai karakter (`'-5'` dengan 3 → `'0-5'`) |
 | `formatDate(format, timezone = 'Asia/Jakarta')` | Membaca teks dengan `new Date(text)` lalu memformatnya seperti [`KDate.format()`](#kdate). Teks yang tidak terbaca menghasilkan `'Invalid Date'` di luar Apps Script dan error di Apps Script |
 
 | Fungsi | Hasil |
 |---|---|
-| `initKString(value)` | `KString` baru dari `String(value)` |
+| `initString(value)` | `KString` baru dari `String(value)` |
 | `isString(value)` | Apakah nilai berupa string primitif, object `String`, atau `KString` |
 | `toString(value)` | `JSON.stringify(value)`, dengan semua aturannya: string diberi tanda kutip (`'x'` → `'"x"'`); angka dan boolean jadi teksnya; `NaN` dan `Infinity` jadi `null`; `Date` jadi string ISO dalam tanda kutip; `KString` jadi string dan `KArray` jadi array; `undefined`, fungsi, dan symbol menghasilkan **`undefined`** (bukan string), jadi `null` di dalam array, dan dilewati di dalam object; `Map` / `Set` menghasilkan `'{}'`; `KObject` menghasilkan `object`-nya (lewat `toJSON()`); `BigInt` atau object melingkar menghasilkan error |
-| `formatNumber(number, digitCount = 2)` | `initKString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
+| `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
 | `sentence(...words)` | Kata-kata, dan array kata (diratakan sampai semua tingkat), digabung dengan satu spasi: `sentence('a', ['b', ['c']])` → `'a b c'`. String kosong tetap ikut, jadi menghasilkan spasi ganda atau spasi di akhir |
 
 ## KDate
 
-`initKDate()` membuat `KDate`, turunan `Date`. Bulannya **mulai dari 1** dan bisa berupa nama:
+`initDate()` membuat `KDate`, turunan `Date`. Bulannya **mulai dari 1** dan bisa berupa nama:
 
 ```ts
-import { initKDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
+import { initDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
 
-const date = initKDate({ year: 2026, month: 'JULI', date: 1 }) // juga 'JUL' atau 7
-initKDate(2026, 7, 1)      // 1 Juli 2026
-initKDate(2026, 'JUL', 1)  // 1 Juli 2026
+const date = initDate({ year: 2026, month: 'JULI', date: 1 }) // juga 'JUL' atau 7
+initDate(2026, 7, 1)      // 1 Juli 2026
+initDate(2026, 'JUL', 1)  // 1 Juli 2026
 
 date.month       // 7
 date.longMonth   // 'JULI'
@@ -510,19 +510,19 @@ date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // bisa di-chain
 date.format('dd MMMM yyyy HH:mm')                      // zona waktu default 'Asia/Jakarta'
 date.format('yyyy-MM-dd', 'UTC')
 
-initKDate(2026, 10, 1).diffMonthWith(initKDate(2026, 7, 1)) // -3
+initDate(2026, 10, 1).diffMonthWith(initDate(2026, 7, 1)) // -3
 shortMonths.get(1)           // 'JAN'
 longMonths.position('JULI')  // 7
 isDate('1 Jul 2026')         // true
 ```
 
-`initKDate(...value)` menerima:
+`initDate(...value)` menerima:
 
 | Input | Hasil |
 |---|---|
 | Tanpa argumen | Saat ini |
 | `year, month, date?, hours?, …` | Seperti `new Date(...)`, tapi bulannya **mulai dari 1** dan bisa berupa angka, string angka (`'7'`), atau nama bulan (pendek kalau 3 huruf, panjang kalau lebih; huruf besar/kecil bebas; dalam [bahasa apa pun](#bahasa)). Tanggal yang tidak diisi bernilai `1`. Nama yang bukan bulan menghasilkan bulan `0`, yaitu Desember tahun sebelumnya |
-| Satu angka | **Timestamp** dalam milidetik, seperti `new Date(number)`: `initKDate(2026)` berada di tahun 1970, bukan tahun 2026 |
+| Satu angka | **Timestamp** dalam milidetik, seperti `new Date(number)`: `initDate(2026)` berada di tahun 1970, bukan tahun 2026 |
 | String tanggal | `new Date(string)` |
 | `Date` / `KDate` | `KDate` baru dengan waktu yang sama |
 | `{ year, month, date }` | Bagian yang kosong diambil dari hari ini; `month` mulai dari 1 dan bisa berupa nama. Tanggal yang melewati akhir bulan bergeser ke bulan berikutnya (`{ year: 2026, month: 2, date: 31 }` → 3 Maret) |
@@ -538,12 +538,12 @@ isDate('1 Jul 2026')         // true
 | `setHours(hours, min?, sec?, ms?)` | `setHours()` bawaan dengan bagian yang diisi saja, mengembalikan `KDate` |
 | `lastMonth()` / `nextMonth()` | `KDate` **baru** di tanggal 1 bulan sebelumnya / berikutnya, dengan jam yang sama; tanggal ini tidak berubah |
 | `format(format, timezone = 'Asia/Jakarta')` | Tanggal sebagai teks. Di Apps Script dengan `Utilities.formatDate()` dan [pola `SimpleDateFormat`](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html)-nya; di luar itu dengan `dayjs`, setelah setiap `y` diganti `Y` dan setiap `d` diganti `D`. Jadi `dd MMMM yyyy` jalan di keduanya, tapi pola seperti `EEEE` hanya jalan di Apps Script, dan di luar Apps Script nama bulannya berbahasa Inggris |
-| `diffMonthWith(another)` | Jumlah bulan **penuh** dari tanggal ini ke `another` (`Date` atau `KDate`), negatif kalau `another` lebih awal; kurang satu bulan kalau tanggal `another` lebih kecil: `initKDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `diffMonthWith(another)` | Jumlah bulan **penuh** dari tanggal ini ke `another` (`Date` atau `KDate`), negatif kalau `another` lebih awal; kurang satu bulan kalau tanggal `another` lebih kecil: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
 | `createDatesUntil(until, type = Monthly)` | Mengubah tanggal **ini** ke tanggal 1 bulannya, lalu mengembalikan `KArray` berisi `KDate` ini sendiri dan `KDate` baru di tanggal 1 setiap bulan berikutnya, sampai bulan `until` (ikut). `until` sebelum bulan ini menghasilkan `KArray` kosong. `Monthly` satu-satunya `type` |
 
 | Fungsi | Hasil |
 |---|---|
-| `initKDate(...value)` | `KDate` baru (lihat di atas) |
+| `initDate(...value)` | `KDate` baru (lihat di atas) |
 | `isDate(value)` | Untuk `Date`: apakah tanggalnya valid (tahun berapa pun). Untuk string: `false` kalau mirip kode seperti `'INV-12'` (huruf, lalu `-` atau `_`, lalu angka); selain itu, apakah `new Date(value)` valid **dan** tahunnya di antara 1999 dan 2099, **keduanya tidak ikut** (2000 – 2098). Nilai lain menghasilkan `false` |
 | `shortMonths` / `longMonths` | `KArray` berisi nama bulan dalam bahasa yang dipakai (lihat [Bahasa](#bahasa)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` secara default |
 
@@ -552,11 +552,11 @@ isDate('1 Jul 2026')         // true
 Teks j-kompact (nama bulan, kata penghubung `readableJoin`, pesan error dan log) secara default berbahasa Indonesia. Bahasa yang didukung: `'id'` dan `'en'`.
 
 ```ts
-import { setLanguage, getLanguage, localize, shortMonths, initKArray } from '@jund-fauz/j-kompact'
+import { setLanguage, getLanguage, localize, shortMonths, initArray } from '@jund-fauz/j-kompact'
 
 setLanguage('en')
 shortMonths.get(5)                              // 'MAY'
-initKArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
+initArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
 localize({ id: 'Selesai', en: 'Done' })         // 'Done'
 setLanguage('auto')                             // bahasa user, atau 'id'
 ```
@@ -570,7 +570,7 @@ setLanguage('auto')                             // bahasa user, atau 'id'
 | `monthNames` | Nama bulan pendek dan panjang untuk setiap bahasa |
 
 - `shortMonths` / `longMonths` tetap array yang sama: isinya yang berganti, jadi setiap referensi ke sana ikut melihat nama baru.
-- Nama bulan dari semua bahasa tetap terbaca (`initKDate(2026, 'AUG', 1)` juga jalan di bahasa Indonesia). Bahasa yang sedang dipakai dicoba lebih dulu.
+- Nama bulan dari semua bahasa tetap terbaca (`initDate(2026, 'AUG', 1)` juga jalan di bahasa Indonesia). Bahasa yang sedang dipakai dicoba lebih dulu.
 - Di Google Apps Script bahasanya kembali ke `'id'` setiap eksekusi: panggil `setLanguage` di awal.
 - Tetap pakai `'id'` kalau nama bulan dipakai sebagai nama sheet atau file: dengan `'auto'`, user dengan locale lain mendapat nama yang berbeda.
 
@@ -735,13 +735,13 @@ File hasil build disimpan di sebuah project Apps Script: [j-kompact di Apps Scri
 ```js
 function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
-  const names = K.initKArray(values).extract(1)  // kolom pertama
+  const names = K.initArray(values).extract(1)  // kolom pertama
   K.log(names.readableJoin())
-  K.log(K.initKDate().format('dd MMMM yyyy'))    // memakai Utilities.formatDate
+  K.log(K.initDate().format('dd MMMM yyyy'))    // memakai Utilities.formatDate
 }
 ```
 
-Library hanya mengekspos fungsi dan `var` di level teratas, bukan class: pakai fungsi `init*` (`K.initKArray(...)`), bukan `KArray`, `KObject`, `KString`, atau `KDate` (`K.KArray.init(...)` tidak bisa).
+Library hanya mengekspos fungsi dan `var` di level teratas, bukan class: pakai fungsi `init*` (`K.initArray(...)`), bukan `KArray`, `KObject`, `KString`, atau `KDate` (`K.KArray.init(...)` tidak bisa).
 
 ### Menyalin file
 
@@ -754,13 +754,13 @@ bun run build:gas   # menghasilkan dist/gas/*.js (Array.js, Date.js, String.js, 
 
 Build ini tidak memakai bundler: satu file `.js` untuk setiap file source, tanpa baris `import` / `export`, dengan tipe TypeScript ditulis sebagai JSDoc (`@param`, `@return`), class field dikompilasi ke ES2020, dan kode diformat tanpa titik koma, dengan 2 spasi dan kutip tunggal.
 
-Salin `dist/gas/*.js` ke project [clasp](https://github.com/google/clasp) kamu lalu jalankan `clasp push`, atau buat satu file script untuk setiap file hasil build (misalnya `Array.gs`) di editor online lalu tempel isinya. Semua fungsi, konstanta, dan class menjadi global di project itu: `initKArray(values).extract(1)`. Build ulang dan ganti file-file tersebut setiap kali j-kompact diperbarui.
+Salin `dist/gas/*.js` ke project [clasp](https://github.com/google/clasp) kamu lalu jalankan `clasp push`, atau buat satu file script untuk setiap file hasil build (misalnya `Array.gs`) di editor online lalu tempel isinya. Semua fungsi, konstanta, dan class menjadi global di project itu: `initArray(values).extract(1)`. Build ulang dan ganti file-file tersebut setiap kali j-kompact diperbarui.
 
 ### Catatan
 
 - Project harus memakai **runtime V8** (`"runtimeVersion": "V8"` di `appsscript.json`, default untuk project baru).
 - `log`, `wait`, `KDate.format`, dan `KString.formatDate` memakai `Logger.log`, `Utilities.sleep`, dan `Utilities.formatDate`.
-- `Array.js` harus dimuat sebelum `Date.js`, yang membuat daftar bulan dengan `initKArray` saat dimuat. Urutan alfabetis yang dipakai clasp sudah benar.
+- `Array.js` harus dimuat sebelum `Date.js`, yang membuat daftar bulan dengan `initArray` saat dimuat. Urutan alfabetis yang dipakai clasp sudah benar.
 - `0_Big.js` (salinan build browser [big.js](https://github.com/MikeMcl/big.js), yang mendefinisikan global `Big`) dibutuhkan oleh `sum(..., { needPrecision: true })`. Namanya membuatnya dimuat sebelum `Array.js`; script baru memanggil `Big` saat `sum` dijalankan, jadi urutan apa pun aman asal filenya ada di project.
 
 ## Melaporkan issue

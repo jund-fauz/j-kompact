@@ -1,7 +1,7 @@
 # 0002. Prefix `K` menggantikan `ML`
 
 - Tanggal: 2026-12-19
-- Status: Diterima
+- Status: Diterima, bagian factory digantikan [0016](0016-factory-init-tanpa-k.md)
 
 ## Konteks
 

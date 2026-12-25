@@ -2,7 +2,7 @@ import type { KArray } from './Array.ts'
 import type { And, Ascending, Descending, Or } from './Type.ts'
 
 /**
- * Options of `initKArray` / `KArray.init`.
+ * Options of `initArray` / `KArray.init`.
  */
 export type KArrayOptions = { flatting?: boolean, deleteNull?: boolean, unique?: boolean, withLog?: boolean, notSplitString?: boolean }
 /**

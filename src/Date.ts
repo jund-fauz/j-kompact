@@ -1,8 +1,8 @@
 import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_ } from './Language.ts'
 import type { Language } from './Language.types.ts'
 import type { ShortMonth, LongMonth, DateObject } from './Date.types.ts'
-import { initKString, type KString } from './String.ts'
-import { initKArray, type KArray } from './Array.ts'
+import { initString, type KString } from './String.ts'
+import { initArray, type KArray } from './Array.ts'
 import { isObject } from './Object.ts'
 import { between } from './Comparison.ts'
 import { Monthly } from './Type.ts'
@@ -21,10 +21,10 @@ export const monthNames = {
 } as const satisfies Record<Language, { short: readonly ShortMonth[], long: readonly LongMonth[] }>
 
 /** Short month names of the current language (`'JAN'` - `'DES'` by default), see `setLanguage`. */
-export const shortMonths: KArray<ShortMonth> = initKArray([...monthNames.id.short])
+export const shortMonths: KArray<ShortMonth> = initArray([...monthNames.id.short])
 
 /** Long month names of the current language (`'JANUARI'` - `'DESEMBER'` by default), see `setLanguage`. */
-export const longMonths: KArray<LongMonth> = initKArray([...monthNames.id.long])
+export const longMonths: KArray<LongMonth> = initArray([...monthNames.id.long])
 
 /**
  * @internal
@@ -77,7 +77,7 @@ function monthPosition_(month: string, upperCase: boolean = true): number {
 /**
  * A `Date` subclass with easier getters/setters (one-based month, Indonesian month
  * names), chainable methods, and a timezone-aware `format`.
- * Create an instance with `initKDate`.
+ * Create an instance with `initDate`.
  */
 export class KDate extends Date {
   constructor(...values: number[] | [string | Date | KDate | DateObject]) {
@@ -115,11 +115,11 @@ export class KDate extends Date {
   }
 
   get shortMonth(): KString {
-    return initKString(shortMonths.get(this.month))
+    return initString(shortMonths.get(this.month))
   }
 
   get longMonth(): KString {
-    return initKString(longMonths.get(this.month))
+    return initString(longMonths.get(this.month))
   }
 
   get year(): number {
@@ -192,7 +192,7 @@ export class KDate extends Date {
    */
   diffMonthWith(another: KDate | Date): number {
     if (!(another instanceof KDate))
-      another = initKDate(another)
+      another = initDate(another)
     const anotherDate = another as KDate
     let diff = ((anotherDate.year - this.year) * 12) + anotherDate.month - this.month
     if (anotherDate.date < this.date) diff--
@@ -204,7 +204,7 @@ export class KDate extends Date {
    * Note: sets this date to the 1st of its month.
    */
   createDatesUntil(until: KDate, type: typeof Monthly = Monthly): KArray<KDate> {
-    const array: KArray<KDate> = initKArray()
+    const array: KArray<KDate> = initArray()
     let from: KDate = this.setDate(1)
     switch (type) {
       case Monthly:
@@ -224,12 +224,12 @@ export class KDate extends Date {
  *
  * @example
  * ```ts
- * initKDate({ year: 2026, month: 'JULI', date: 1 })
- * initKDate(2026, 7, 1)
- * initKDate(2026, 'JUL', 1)
+ * initDate({ year: 2026, month: 'JULI', date: 1 })
+ * initDate(2026, 7, 1)
+ * initDate(2026, 'JUL', 1)
  * ```
  */
-export function initKDate(...value: number[] | [number, number | string, ...number[]] | [string | Date | KDate | DateObject]): KDate {
+export function initDate(...value: number[] | [number, number | string, ...number[]] | [string | Date | KDate | DateObject]): KDate {
   switch (true) {
     case isObject(value[0]):
       const today = new KDate()

@@ -41,10 +41,10 @@ months[new Date(date.getFullYear(), date.getMonth() + 1, 1).getMonth()] // 'AGUS
 After, with j-kompact:
 
 ```js
-import { initKArray, initKDate } from '@jund-fauz/j-kompact'
+import { initArray, initDate } from '@jund-fauz/j-kompact'
 
-initKArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
-initKDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (the month is one-based)
+initArray(rows).extract(1).unique().readableJoin()  // 'Ana dan Budi'
+initDate(2026, 7, 15).nextMonth().longMonth         // 'AGUSTUS' (the month is one-based)
 ```
 
 Indexes are one-based like a spreadsheet (`get(1)` is the first item, `extract(1)` the first column), and `log`, `wait` and `format` use `Logger`, `Utilities.sleep` and `Utilities.formatDate` in Apps Script and `console`, `Atomics.wait` and `dayjs` elsewhere.
@@ -89,12 +89,12 @@ Functions marked `@experimental` (for now [`match()`](#logic)) are not covered b
 
 ## KArray
 
-`initKArray()` creates a `KArray`, which extends the native `Array`, so every native method still works:
+`initArray()` creates a `KArray`, which extends the native `Array`, so every native method still works:
 
 ```ts
-import { initKArray, KArray, Descending } from '@jund-fauz/j-kompact'
+import { initArray, KArray, Descending } from '@jund-fauz/j-kompact'
 
-const list = initKArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
+const list = initArray([3, 1, [2, [4]]], { flatting: true }) // KArray [3, 1, 2, 4]
 
 list.get(1)              // 3            (one-based)
 list.get(-1)             // 4
@@ -106,46 +106,46 @@ list.sort(Descending)    // KArray [4, 3, 2, 1]
 list.sum()               // 10
 list.minMax()            // [1, 4]
 
-initKArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
-initKArray(['a', 'b', 'c']).readableJoin({ and: 'and' })  // 'a, b, and c'
-initKArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
-initKArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
-initKArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
-initKArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
-initKArray([1]).add(2, 3)                                 // new KArray: [1, 2, 3]
-initKArray(['0.1', '0.2']).sum()                          // 0.3
+initArray(['a', 'b', 'c']).readableJoin()                // 'a, b, dan c'
+initArray(['a', 'b', 'c']).readableJoin({ and: 'and' })  // 'a, b, and c'
+initArray([1, 1, 2, null]).unique()                      // KArray [1, 2]
+initArray([1, 2, 3, 4]).change(n => n % 2 === 0)         // in place: [2, 4]
+initArray([1, 2, 3, 4]).delete(2, [4])                   // in place: [1, 3]
+initArray([1]).flatPush([2, [3]], 4)                     // in place: [1, 2, 3, 4]
+initArray([1]).add(2, 3)                                 // new KArray: [1, 2, 3]
+initArray(['0.1', '0.2']).sum()                          // 0.3
 
-const numbers = initKArray([1, 2, 3, 4, 5])
+const numbers = initArray([1, 2, 3, 4, 5])
 numbers.cutAfter(2)        // KArray [3, 4, 5]
 numbers.cutBefore(4)       // KArray [1, 2, 3]
 numbers.cutBetween(1, 5)   // KArray [2, 3, 4]
 
 // 2D arrays, e.g. the values of a sheet
-const rows = initKArray([[1, 'a'], [2, 'b']])
+const rows = initArray([[1, 'a'], [2, 'b']])
 rows.extract(1)    // KArray [1, 2]   (first column)
 rows.toParam()     // [[1, 2], ['a', 'b']] (transpose)
 rows.toObject()    // KObject { 1: 'a', 2: 'b' }
 
-initKArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (zero-based ranges)
+initArray(['x', 'a', 'a', 'y', 'a']).search('a') // [[1, 2], [4, 4]] (zero-based ranges)
 ```
 
 A method or function that takes options reads them from an object passed as the **last** argument (`get(1, 2, { defaultIndex: true })`). A plain object in the last position is always taken as the options.
 
-### Creating: `initKArray(array = [], options = {})`
+### Creating: `initArray(array = [], options = {})`
 
 | Input | Result |
 |---|---|
 | An array, a `Set`, a `Map` or another iterable | A `KArray` of its items (a one-level copy) |
-| A string | Split by `', '` (comma **and** space): `initKArray('a, b,c')` → `['a', 'b,c']`. With `notSplitString: true` the string is one item |
+| A string | Split by `', '` (comma **and** space): `initArray('a, b,c')` → `['a', 'b,c']`. With `notSplitString: true` the string is one item |
 | `undefined` / no argument | An empty `KArray` |
-| Any other value (`5`, `null`, an object) | A `KArray` with that one item: `initKArray(5)` → `[5]`, `initKArray(null)` → `[null]` |
+| Any other value (`5`, `null`, an object) | A `KArray` with that one item: `initArray(5)` → `[5]`, `initArray(null)` → `[null]` |
 
 | Option | Default | Effect |
 |---|---|---|
 | `flatting` | `false` | Flattens every nesting level (`lazyFlat()`): `[1, [2, [3]]]` → `[1, 2, 3]` |
 | `deleteNull` | `false` | Removes the falsy items (`0`, `''`, `false`, `null`, `undefined`, `NaN`) with `deleteNull()` |
 | `unique` | `false` | Flattens, removes the falsy items, then the duplicates (`unique()`) |
-| `notSplitString` | `false` | Keeps a string as one item: `initKArray('a, b', { notSplitString: true })` → `['a, b']` |
+| `notSplitString` | `false` | Keeps a string as one item: `initArray('a, b', { notSplitString: true })` → `['a, b']` |
 | `withLog` | `false` | Stored on the array (`array.withLog`): `search()` logs its inputs and `cut()` logs the check of `start` / `end` |
 
 The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)` is the same function.
@@ -156,9 +156,9 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 |---|---|
 | `get(...at)` | The item at a **one-based** index; a negative index counts from the end (`-1` is the last item). `0` and an index past the end give `undefined`. Several indexes, or arrays of indexes, give a `KArray` of the items in that order: `get(1, [3], -1)`. Option `defaultIndex` (default `false`): `true` makes the positive indexes zero-based (`get(1, { defaultIndex: true })` is the 2nd item), but `0` still gives `undefined` |
 | `position(value)` | The one-based index of the first item that is `===` the value, `0` if there is none |
-| `findIndexInOrder(valueOrFunction, order = 1)` | The **zero-based** index of the `order`-th item that is `===` the value, or for which the callback `(value, index, array)` returns a truthy value; `undefined` when there are fewer matches: `initKArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
+| `findIndexInOrder(valueOrFunction, order = 1)` | The **zero-based** index of the `order`-th item that is `===` the value, or for which the callback `(value, index, array)` returns a truthy value; `undefined` when there are fewer matches: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
 | `where(key, value)` | The **first** item (an object) whose `item[key]` is `===` `value`, or `undefined` when there is none. `key` is a plain key (a dot is part of the key, not a path); `value` is compared strictly, so `where('id', '2')` does not find `{ id: 2 }`. The array is not changed. (Back to this form in `0.14.0`: Laravel's `where` that returns all the matches is in the fluent-ts `Collection`) |
-| `search(values, { plus = 0 })` | The ranges of **consecutive** matching items as zero-based `[first, last]` pairs: `initKArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` is one value, an array of values (an item matches when it is one of them) or a callback `(item) => boolean`. String items are trimmed before they are compared. Option `plus` (default `0`) is added to every index, e.g. to turn the indexes into row numbers. No match gives `[]`. With `withLog`, the function name, the values, the array and `plus` are logged first |
+| `search(values, { plus = 0 })` | The ranges of **consecutive** matching items as zero-based `[first, last]` pairs: `initArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` is one value, an array of values (an item matches when it is one of them) or a callback `(item) => boolean`. String items are trimmed before they are compared. Option `plus` (default `0`) is added to every index, e.g. to turn the indexes into row numbers. No match gives `[]`. With `withLog`, the function name, the values, the array and `plus` are logged first |
 
 ### Cutting: `cut()` and `slice()`
 
@@ -166,10 +166,10 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 
 | Method | Result |
 |---|---|
-| `cut(start, end = null)` | A new `KArray` from the `start`-th item to the `end`-th item, **both included** and one-based: `initKArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. A negative `start` / `end` counts from the end like `slice()`: `cut(-2)` → the last two items, `cut(2, -1)` → from the 2nd item to the one before the last. Without `end` (or `null`), until the last item. Throws `Start / end tidak boleh 0` (`Start / end must not be 0` in English) when `start` or `end` is `0`. The array is not changed |
+| `cut(start, end = null)` | A new `KArray` from the `start`-th item to the `end`-th item, **both included** and one-based: `initArray([1, 2, 3, 4]).cut(2, 3)` → `[2, 3]`. A negative `start` / `end` counts from the end like `slice()`: `cut(-2)` → the last two items, `cut(2, -1)` → from the 2nd item to the one before the last. Without `end` (or `null`), until the last item. Throws `Start / end tidak boleh 0` (`Start / end must not be 0` in English) when `start` or `end` is `0`. The array is not changed |
 | `cutAfter(value)` | A new `KArray` of the items after the first `value`. A value that is not found gives the whole array (a copy); the last item gives an empty `KArray` |
 | `cutBefore(value)` | A new `KArray` of the items before the first `value`. A value that is not found gives every item except the last one; the first item throws (it becomes `cut(1, 0)`) |
-| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: the items between the two values, both excluded: `initKArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
+| `cutBetween(fromAfter, untilBefore)` | `cutAfter(fromAfter).cutBefore(untilBefore)`: the items between the two values, both excluded: `initArray([1, 2, 3, 4, 5]).cutBetween(1, 5)` → `[2, 3, 4]` |
 
 ### Joining and converting
 
@@ -178,10 +178,10 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 | `readableJoin({ and, separator = ', ' })` | A readable list. No item → `''`; one item → the item as a string; two items → `'a dan b'` (no separator); more → `'a, b, dan c'` (the separator also comes before the conjunction). Options: `and`, the conjunction (`'dan'` by default, `'and'` with [`setLanguage('en')`](#language)); `separator`, put between the items: `readableJoin({ separator: '; ', and: 'or' })` → `'1; 2; or 3'` |
 | `castToString()` | A new `KArray` with every item as a string: strings stay, other items get `.toString()` (`true` → `'true'`, an object → `'[object Object]'`). A `null` / `undefined` item throws |
 | `toObject()` | A new `KObject`. When every item is an array, they are `[key, value]` entries (`Object.fromEntries`); otherwise every item is an object and they are merged from first to last (a later key wins): `[{ a: 1 }, { a: 3 }]` → `{ a: 3 }` |
-| `mapToObject(callback)` | `map(callback)` then `toObject()`, so the callback returns `[key, value]` entries (or objects to merge): `initKArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
+| `mapToObject(callback)` | `map(callback)` then `toObject()`, so the callback returns `[key, value]` entries (or objects to merge): `initArray(['a', 'b']).mapToObject((v, i) => [v, i])` → `{ a: 0, b: 1 }` |
 | `toParam()` | Rows and columns swapped (transpose), as a new `KArray` of `KArray`s. The number of columns comes from the first row; a missing cell is `undefined` |
-| `wrap(dimension = 1)` | A new `KArray` with the whole array wrapped `dimension` times: `initKArray([1, 2]).wrap()` → `[[1, 2]]` (one row for `setValues()`) |
-| `wrapInside(dimension = 1)` | A new `KArray` with every item wrapped `dimension` times: `initKArray([1, 2]).wrapInside()` → `[[1], [2]]` (one column for `setValues()`) |
+| `wrap(dimension = 1)` | A new `KArray` with the whole array wrapped `dimension` times: `initArray([1, 2]).wrap()` → `[[1, 2]]` (one row for `setValues()`) |
+| `wrapInside(dimension = 1)` | A new `KArray` with every item wrapped `dimension` times: `initArray([1, 2]).wrapInside()` → `[[1], [2]]` (one column for `setValues()`) |
 | `extract(...at)` | The column(s) of a 2D array (an array of rows). `at` is one or more column indexes, or arrays of them, **one-based** by default; a negative index counts from the end of the row. One column gives a `KArray` of its cells (one per row); several columns give a `KArray` of those columns in that order: `extract(1, 3)` → `[[cells of column 1], [cells of column 3]]`. A cell past the end of a row is `undefined`; every row must be an array. Options: `isZeroBasedIndex` (default `false`: `true` counts the columns from `0`, so `extract(0, { isZeroBasedIndex: true })` is the first column); `useWrap` (default `0`: a number of levels, every cell is wrapped that many times in arrays: `extract(1, { useWrap: 1 })` → `[[1], [2]]`, a column ready for `setValues()`) |
 
 ### Mapping, filtering and adding
@@ -191,14 +191,14 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 | Method | Result |
 |---|---|
 | `map(callback)` | The native `map()`, returning a new `KArray` |
-| `flatMap(callback)` | The native `flatMap()`, returning a new `KArray`: the callback `(value, index, array)` returns an item or an array of items, and a returned array is flattened **one level** into the result (an array inside it stays an array): `initKArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. The array is not changed |
+| `flatMap(callback)` | The native `flatMap()`, returning a new `KArray`: the callback `(value, index, array)` returns an item or an array of items, and a returned array is flattened **one level** into the result (an array inside it stays an array): `initArray([1, 2]).flatMap(v => [v, [v * 10]])` → `[1, [10], 2, [20]]`. The array is not changed |
 | `mapCast(callback)` | `map()`, but an item that is a plain array is passed to the callback as a `KArray`, so the callback can use the `KArray` methods on it |
 | `filter(predicate)` | The native `filter()`: a **new** `KArray` (of the same class as the array) of the items for which `predicate(value, index, array)` returns a truthy value; the array is not changed. `predicate` is required, as in the native method |
 | `change(predicate)` | The **in-place** `filter()`: the items for which the callback `(value, index, array)` does not return a truthy value are removed from this array, and the array itself is returned (chainable) |
 | `push(...values)` | The native `push()`, in place: every argument becomes one item as it is (an array stays one nested item), and it returns the **new length** |
-| `flatPush(...values)` | Also in place, but different from `push()` in three ways: (1) the arguments are **flattened** to every level first, so `flatPush([2, [3, [4]]], 5)` adds `2, 3, 4, 5`; (2) the items are added in batches of `batchSize` (`50000`), so a very large list does not hit the argument limit of `push(...list)`; (3) it returns the **array itself**, so it can be chained. Option `many` (default `false`): with `true`, every argument is a list added **one level only** (nested arrays inside it stay arrays): `initKArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; an argument that is not iterable is added as one item, a string as one item, and a falsy argument (`0`, `''`, `null`) is skipped |
+| `flatPush(...values)` | Also in place, but different from `push()` in three ways: (1) the arguments are **flattened** to every level first, so `flatPush([2, [3, [4]]], 5)` adds `2, 3, 4, 5`; (2) the items are added in batches of `batchSize` (`50000`), so a very large list does not hit the argument limit of `push(...list)`; (3) it returns the **array itself**, so it can be chained. Option `many` (default `false`): with `true`, every argument is a list added **one level only** (nested arrays inside it stay arrays): `initArray([1]).flatPush([2, [3]], 4, { many: true })` → `[1, 2, [3], 4]`; an argument that is not iterable is added as one item, a string as one item, and a falsy argument (`0`, `''`, `null`) is skipped |
 | `add(...values)` | `push()` on a **copy**: returns a new `KArray` with the values added (not flattened); this array is not changed |
-| `addAfter(at, ...values)` | Inserts the values in place at the zero-based index `at`, that is after the `at`-th item: `initKArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` inserts at the start. The values are flattened to every level and inserted in batches. Returns the array itself |
+| `addAfter(at, ...values)` | Inserts the values in place at the zero-based index `at`, that is after the `at`-th item: `initArray([1, 4]).addAfter(1, 2, 3)` → `[1, 2, 3, 4]`; `addAfter(0, x)` inserts at the start. The values are flattened to every level and inserted in batches. Returns the array itself |
 | `clone()` | A shallow copy as a new `KArray` (the items themselves are not copied, and `withLog` is not kept). A subclass of `KArray` gets a copy of its own class (see "Subclasses" below) |
 
 ### Removing items (in place)
@@ -219,7 +219,7 @@ Every method here changes the array itself and returns it.
 |---|---|
 | `sort(orderBy = Ascending)` | The native in-place sort, returning the array. `orderBy`: `Ascending`, `Descending` or a compare function `(a, b) => number`. Without a compare function, two numbers are compared by value and anything else as strings with `localeCompare()` (`['10', '9']` stays in that order). `Descending` reverses the order, also of a compare function |
 | `sum()` | The total. When **every** item is a string (numeric strings), they are summed as integers so there is no floating point error (`['0.1', '0.2']` → `0.3`); otherwise every item goes through `Number()` (`[1, '0.1', '0.2']` → `1.3`). A non-numeric item gives `NaN`, an empty array `0`. Takes no argument and returns a `number` |
-| `sum({ needPrecision })` | `needPrecision` (default `false`): `true` sums the items exactly with [big.js](https://github.com/MikeMcl/big.js) and returns a decimal **string** (`initKArray([0.1, 0.2]).sum({ needPrecision: true })` → `'0.3'`, `['1.10', 2.2, null]` → `'3.3'`: `null` / `undefined` count as `0`, a number or a numeric string is used as it is, any other value goes through `Number()`; an empty array gives `'0'`); TypeScript types that result as `string`. `false` is the same as `sum()` (a `number`). This option stays in `0.14.0` as a deliberate exception to "`sum` is back to its `0.10.0` form"; summing a field or callback result is in the fluent-ts `Collection` |
+| `sum({ needPrecision })` | `needPrecision` (default `false`): `true` sums the items exactly with [big.js](https://github.com/MikeMcl/big.js) and returns a decimal **string** (`initArray([0.1, 0.2]).sum({ needPrecision: true })` → `'0.3'`, `['1.10', 2.2, null]` → `'3.3'`: `null` / `undefined` count as `0`, a number or a numeric string is used as it is, any other value goes through `Number()`; an empty array gives `'0'`); TypeScript types that result as `string`. `false` is the same as `sum()` (a `number`). This option stays in `0.14.0` as a deliberate exception to "`sum` is back to its `0.10.0` form"; summing a field or callback result is in the fluent-ts `Collection` |
 | `subtract({ positive = true })` | Flattens the array **in place**, then returns the first item minus all the others (strings go through `Number()`). Option `positive` (default `true`): the result goes through `Math.abs()`; `false` keeps the sign. An empty array gives `0` |
 | `max()` / `min()` / `minMax()` | `Math.max()` / `Math.min()` of the items / `[min, max]`. Numeric strings are converted; an empty array gives `-Infinity` / `Infinity`. They take no argument |
 | `isTypeOf(type, { logic = And })` | Whether every item (`And`) or at least one item (`Or`) has the `typeof` `type`. For `'string'`, `String` objects and `KString`s count too. An empty array gives `true` with `And` |
@@ -324,17 +324,17 @@ Since `0.14.0` `KArray` only has the methods that work on the items themselves (
 | `batch(length, callback, from = 0)` | Calls `callback(item, index, array)` for `index = from, from + batchSize, …` up to and **including** `length` (`batchSize` is `50000`). Used by `flatPush()` and `addAfter()` |
 | `log(what = null)` | Logs the array with [`log()`](#other-helpers), or only the item at the **zero-based** index `what` |
 | `KArray.repeat(valueOrFunction, count = 1)` | A `KArray` of `count` items: the value, or the result of `(undefined, index) => …` for every index |
-| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` returning a `KArray` / the same as `initKArray()` |
+| `KArray.from(...)` / `KArray.init(array, options)` | `Array.from()` returning a `KArray` / the same as `initArray()` |
 
 Importing the package also adds three methods to **every** array (`Array.prototype`):
 
 | Method | Result |
 |---|---|
-| `asKArray()` | `initKArray(array)`: a `KArray` copy |
+| `asKArray()` | `initArray(array)`: a `KArray` copy |
 | `lazyFlat()` | A **new** array flattened to every level, or the same array when nothing is nested. Unlike `KArray.lazyFlat()`, the array is not changed |
 | `delete(...values)` | A **new** array without the values (flattened); items that are arrays are kept. Unlike `KArray.delete()`, the array is not changed |
 
-In TypeScript code, prefer `initKArray(array)`, which is fully typed.
+In TypeScript code, prefer `initArray(array)`, which is fully typed.
 
 ### Array helpers
 
@@ -352,12 +352,12 @@ In TypeScript code, prefer `initKArray(array)`, which is fully typed.
 
 ## KObject
 
-`initKObject()` creates a `KObject`. The plain object is in `object`, and values are read with `get()` only (since `0.12.0` keys are not copied to properties):
+`initObject()` creates a `KObject`. The plain object is in `object`, and values are read with `get()` only (since `0.12.0` keys are not copied to properties):
 
 ```ts
-import { initKObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
+import { initObject, toJSObject, parse, isObject, isEmpty } from '@jund-fauz/j-kompact'
 
-const user = initKObject({ name: 'Jundi', city: 'Bandung' })
+const user = initObject({ name: 'Jundi', city: 'Bandung' })
 
 user.get('name')                // 'Jundi'
 user.get('name', 'city')        // KArray ['Jundi', 'Bandung']
@@ -382,9 +382,9 @@ Since `0.12.0` a key is **not** a property (`user.name` is `undefined`): read ev
 |---|---|
 | `get(...keys)` | The value of one key, or a `KArray` of the values of several keys (also given as arrays), in that order. A missing key gives `undefined`. Option `isDeleteNull` (default `false`): with several keys, `true` removes the falsy values from the result. The value is read from the property, so for a key with the name of a member (see above) read `object[key]` |
 | `keyOf(...values)` | The key that has the value, as a `KString`, or `undefined` when no key has it. Several values (also given as arrays) give a `KArray` of keys. The values are compared as property names (strings), and when several keys have the same value, the **last** one is returned |
-| `set(keys, values = null)` | Sets values in `object`, then returns the `KObject`. `keys` can be an object or a `KObject` (`set({ b: 2 })`: every entry is set), one key with its value (`set('a', 1)`), or a list of keys with a list of values in the same order (`set(['a', 'b'], [1, 2])`). Keys and values go through [`initKArray()`](#karray), so a string of keys is split by `', '` (`set('a, b', [1, 2])` sets two keys) and an array value for one key only gives its **first** item (`set('tags', ['x', 'y'])` sets `'x'`; write `set({ tags: ['x', 'y'] })`). |
+| `set(keys, values = null)` | Sets values in `object`, then returns the `KObject`. `keys` can be an object or a `KObject` (`set({ b: 2 })`: every entry is set), one key with its value (`set('a', 1)`), or a list of keys with a list of values in the same order (`set(['a', 'b'], [1, 2])`). Keys and values go through [`initArray()`](#karray), so a string of keys is split by `', '` (`set('a, b', [1, 2])` sets two keys) and an array value for one key only gives its **first** item (`set('tags', ['x', 'y'])` sets `'x'`; write `set({ tags: ['x', 'y'] })`). |
 | `delete(...keys)` | Removes the keys (also given as arrays) from `object`, then returns the `KObject` |
-| `_init(otherObject)` | Merges another object (plain or `KObject`) into this one: the keys are written into `object` itself (the other object wins, existing keys are overwritten), so `object` stays the same object and every reference to it sees the change. A `__proto__` key stays a plain key. Returns nothing. The constructor uses it, starting from an empty object, so the object given to `initKObject` is copied, not shared |
+| `_init(otherObject)` | Merges another object (plain or `KObject`) into this one: the keys are written into `object` itself (the other object wins, existing keys are overwritten), so `object` stays the same object and every reference to it sees the change. A `__proto__` key stays a plain key. Returns nothing. The constructor uses it, starting from an empty object, so the object given to `initObject` is copied, not shared |
 | `add(otherObject)` / `add(key, value)` | Adds **new** keys: an object, a `KObject`, or one key and its value. Throws an error (and adds nothing) when one of the keys is already in the object: use `set` to change a value. Merges in place like `_init`. Returns the `KObject`, so it can be chained |
 | `keys` / `values` / `entries` | `Object.keys()` / `Object.values()` / `Object.entries()` of `object` as a `KArray`, read as a property (`user.keys`) or called (`user.keys()`). Each read builds a new `KArray` from `object`, so it always shows the current keys, also after changing `object` directly; changing the returned `KArray` does not change the `KObject`. The property form is a callable wrapper: `instanceof KArray` is `true`, but compare `user.keys()` (a real array) in deep-equality checks |
 | `forEach((key, value) => …)` | Calls the callback for every entry, in the order of `Object.entries()` |
@@ -392,7 +392,7 @@ Since `0.12.0` a key is **not** a property (`user.name` is `undefined`): read ev
 | `mapToArray((key, value) => …)` | A `KArray` of whatever the callback returns, one item per entry |
 | `filter((key, value) => …)` | A new `KObject` of the entries for which the callback returns a truthy value |
 | `reverse()` | A new `KObject` with keys and values swapped: `{ a: 1 }` → `{ 1: 'a' }`. The values become string keys; when two keys have the same value, the last one wins |
-| `convertValueAs(type)` | A new `KObject` with every value converted: `kArray` → `initKArray(value)` (a string is split by `', '`), `kObject` → `initKObject(value)`. Another `type` logs `Tipe tidak valid: …` (`Invalid type: …`) and returns this `KObject` unchanged |
+| `convertValueAs(type)` | A new `KObject` with every value converted: `kArray` → `initArray(value)` (a string is split by `', '`), `kObject` → `initObject(value)`. Another `type` logs `Tipe tidak valid: …` (`Invalid type: …`) and returns this `KObject` unchanged |
 | `reset()` | Does nothing and returns the `KObject`. `keys` / `values` / `entries` are no longer cached (since 0.13.0), so there is nothing to clear; it stays so existing calls keep working |
 | `toJSON()` | A **copy** of `object` (changing it does not change the `KObject`). `JSON.stringify` calls it, so `JSON.stringify(user)` gives `'{"name":"Jundi","city":"Bandung"}'`, without the `KObject`'s own fields. A `KObject` inside another object or array is written the same way |
 | `KObject.fromEntries(entries)` | A `KObject` of `[key, value]` entries |
@@ -404,7 +404,7 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 
 | Method | Result |
 |---|---|
-| `default(valueOrCallback)` | A **clone** (the original is not changed) in which `get()` returns the default for a key whose value is `null`, `undefined` or missing (checked with `??`, per key when several keys are asked, before `isDeleteNull` removes empty values). A function is **called** for every empty key with `(key, value)` and its result is used (to use a function itself as the default, give `() => fn`). A second `default()` replaces the first one. The default is **not** carried to the results of `map`, `filter`, `only`, ... and never becomes a key: `initKObject({ a: 1 }).default(0).get('b')` → `0` |
+| `default(valueOrCallback)` | A **clone** (the original is not changed) in which `get()` returns the default for a key whose value is `null`, `undefined` or missing (checked with `??`, per key when several keys are asked, before `isDeleteNull` removes empty values). A function is **called** for every empty key with `(key, value)` and its result is used (to use a function itself as the default, give `() => fn`). A second `default()` replaces the first one. The default is **not** carried to the results of `map`, `filter`, `only`, ... and never becomes a key: `initObject({ a: 1 }).default(0).get('b')` → `0` |
 | `all()` | A plain copy of `object` |
 | `count()` / `isEmpty()` / `isNotEmpty()` | The number of keys / whether there are none / whether there is at least one |
 | `first(callback?, defaultValue?)` / `last(callback?, defaultValue?)` | The first / last value, or of the entries for which `callback(key, value)` is truthy. `defaultValue` is returned when there is none (called first if it is a function) |
@@ -412,7 +412,7 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 | `each(callback)` | Calls `callback(key, value)` for every entry; returning `false` stops. Returns the `KObject` |
 | `reject(callbackOrValue)` | A new `KObject` without the entries for which `callback(key, value)` is truthy; a value that is not a function removes the entries whose value is `==` to it |
 | `mapWithKeys(callback)` | A new `KObject` from what `callback(key, value)` returns: a `[key, value]` pair, or an object that is merged in |
-| `sum()` / `sum({ needPrecision })` | `KArray.sum` of the values: `sum()` returns a `number` (only strings are summed without floating point errors). `needPrecision` (default `false`): `true` sums exactly with big.js and returns a decimal **string** (`initKObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })` → `'0.3'`); `false` is the same as `sum()` |
+| `sum()` / `sum({ needPrecision })` | `KArray.sum` of the values: `sum()` returns a `number` (only strings are summed without floating point errors). `needPrecision` (default `false`): `true` sums exactly with big.js and returns a decimal **string** (`initObject({ a: 0.1, b: 0.2 }).sum({ needPrecision: true })` → `'0.3'`); `false` is the same as `sum()` |
 | `avg()` / `average()` / `median()` / `mode()` | Average / average (alias) / median / the most frequent value(s) as a `KArray`, of the values, as in `KArray`; `null` and `undefined` are ignored; `null` when there are none |
 | `percentage(callback, precision = 2)` | The percentage (0-100) of the entries for which `callback(key, value)` is truthy, rounded to `precision` decimals; `null` when empty |
 | `countBy()` | A `KObject` with how many times each value appears, keyed by the value (as in `KArray.countBy`) |
@@ -447,7 +447,7 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 
 | Function | Result |
 |---|---|
-| `initKObject(object = {})` | A new `KObject` of a plain object (not copied: `object` is that same object) |
+| `initObject(object = {})` | A new `KObject` of a plain object (not copied: `object` is that same object) |
 | `isObject(...values)` | `true` when every value is a plain object (made with `{}` / `Object`) or a `KObject`. Arrays, `null`, `Date`s and instances of other classes give `false`. No value gives `true` |
 | `isEmpty(object)` | Whether a plain object has no own key. A `KObject` is never empty: use `isEmpty(k.object)` |
 | `parse(value)` | An object from a JSON string (`JSON.parse`, throws for invalid JSON), from an array whose items are all arrays (`[key, value]` entries, `Object.fromEntries`), or from an array of objects (merged from first to last). An empty array gives `{}` |
@@ -455,17 +455,17 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 
 ## KString
 
-`initKString()` creates a `KString`, which extends `String`, so the native string methods still work (they return plain strings). `JSON.stringify()` writes a `KString` as a string:
+`initString()` creates a `KString`, which extends `String`, so the native string methods still work (they return plain strings). `JSON.stringify()` writes a `KString` as a string:
 
 ```ts
-import { initKString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
+import { initString, formatNumber, sentence, toString, Or } from '@jund-fauz/j-kompact'
 
-initKString('nama lengkap').toCamelCase()              // 'namaLengkap'
-initKString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
-initKString('hELLO').capitalize()                      // 'Hello'
-initKString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
-initKString('never say never').includes('say', 'xyz', { logic: Or })   // true
-initKString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
+initString('nama lengkap').toCamelCase()              // 'namaLengkap'
+initString('namaLengkap').normalizeFromCamelCase()    // 'Nama lengkap'
+initString('hELLO').capitalize()                      // 'Hello'
+initString('report.XLSX').endWith('.xlsx', '.csv', { logic: Or, caseInsensitive: true }) // true
+initString('never say never').includes('say', 'xyz', { logic: Or })   // true
+initString('2026-07-01').formatDate('dd MMMM yyyy')   // '01 July 2026'
 formatNumber(7)                                       // '07'
 sentence('nama', ['lengkap', 'user'])                 // 'nama lengkap user'
 toString({ a: 1 })                                    // '{"a":1}'
@@ -478,27 +478,27 @@ toString({ a: 1 })                                    // '{"a":1}'
 | `capitalize()` | A new `KString` with the first character upper case and the rest lower case: `'hELLO'` → `'Hello'`. An empty text gives `''` |
 | `includes(...values)` | Whether the text contains the values (case-sensitive), given one by one or in arrays. Option `logic` (default `And`): `And` = contains **every** value, `Or` = contains **at least one**. Unlike the native `includes(text, position)` there is no `position`: a number is another value to look for |
 | `endWith(...values)` | Whether the text ends with the values, given one by one or in arrays. Options: `logic` (default `And`: ends with **every** value, which is only `true` when the values are suffixes of each other, so use `Or` for "ends with one of them"); `caseInsensitive` (default `false`; `true` compares in lower case) |
-| `formatNumber(digitCount = 2)` | The text padded on the left with `'0'` up to `digitCount` characters (`padStart`); a longer text is unchanged: `initKString('7').formatNumber(3)` → `'007'`. A minus sign counts as a character (`'-5'` with 3 → `'0-5'`) |
+| `formatNumber(digitCount = 2)` | The text padded on the left with `'0'` up to `digitCount` characters (`padStart`); a longer text is unchanged: `initString('7').formatNumber(3)` → `'007'`. A minus sign counts as a character (`'-5'` with 3 → `'0-5'`) |
 | `formatDate(format, timezone = 'Asia/Jakarta')` | Reads the text with `new Date(text)` and formats it like [`KDate.format()`](#kdate). An unreadable text gives `'Invalid Date'` outside Apps Script and throws in Apps Script |
 
 | Function | Result |
 |---|---|
-| `initKString(value)` | A new `KString` of `String(value)` |
+| `initString(value)` | A new `KString` of `String(value)` |
 | `isString(value)` | Whether the value is a primitive string, a `String` object or a `KString` |
 | `toString(value)` | `JSON.stringify(value)`, with all of its rules: a string gets quotes (`'x'` → `'"x"'`); a number or a boolean becomes its text; `NaN` and `Infinity` become `null`; a `Date` becomes its ISO string in quotes; a `KString` becomes a string and a `KArray` an array; `undefined`, a function and a symbol give **`undefined`** (not a string), become `null` inside an array and are skipped inside an object; a `Map` / `Set` gives `'{}'`; a `KObject` gives its plain `object` (through `toJSON()`); a `BigInt` or a circular object throws |
-| `formatNumber(number, digitCount = 2)` | `initKString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
+| `formatNumber(number, digitCount = 2)` | `initString(number).formatNumber(digitCount)`: `formatNumber(7)` → `'07'` |
 | `sentence(...words)` | The words, and arrays of words (flattened to every level), joined with one space: `sentence('a', ['b', ['c']])` → `'a b c'`. Empty strings are kept, so they give double or trailing spaces |
 
 ## KDate
 
-`initKDate()` creates a `KDate`, which extends `Date`. The month is **one-based** and can be a name:
+`initDate()` creates a `KDate`, which extends `Date`. The month is **one-based** and can be a name:
 
 ```ts
-import { initKDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
+import { initDate, isDate, shortMonths, longMonths } from '@jund-fauz/j-kompact'
 
-const date = initKDate({ year: 2026, month: 'JULI', date: 1 }) // also 'JUL' or 7
-initKDate(2026, 7, 1)      // 1 July 2026
-initKDate(2026, 'JUL', 1)  // 1 July 2026
+const date = initDate({ year: 2026, month: 'JULI', date: 1 }) // also 'JUL' or 7
+initDate(2026, 7, 1)      // 1 July 2026
+initDate(2026, 'JUL', 1)  // 1 July 2026
 
 date.month       // 7
 date.longMonth   // 'JULI'
@@ -510,19 +510,19 @@ date.setDate(20).setMonth('SEPTEMBER').setHours(8, 30) // chainable
 date.format('dd MMMM yyyy HH:mm')                      // timezone defaults to 'Asia/Jakarta'
 date.format('yyyy-MM-dd', 'UTC')
 
-initKDate(2026, 10, 1).diffMonthWith(initKDate(2026, 7, 1)) // -3
+initDate(2026, 10, 1).diffMonthWith(initDate(2026, 7, 1)) // -3
 shortMonths.get(1)           // 'JAN'
 longMonths.position('JULI')  // 7
 isDate('1 Jul 2026')         // true
 ```
 
-`initKDate(...value)` takes:
+`initDate(...value)` takes:
 
 | Input | Result |
 |---|---|
 | No argument | Now |
 | `year, month, date?, hours?, …` | Like `new Date(...)`, but the month is **one-based** and can be a number, a numeric string (`'7'`) or a month name (short when it has 3 letters, long otherwise; any letter case; in [any language](#language)). A missing day is `1`. A name that is not a month gives month `0`, which is December of the year before |
-| One number | A **timestamp** in milliseconds, like `new Date(number)`: `initKDate(2026)` is in 1970, not the year 2026 |
+| One number | A **timestamp** in milliseconds, like `new Date(number)`: `initDate(2026)` is in 1970, not the year 2026 |
 | A date string | `new Date(string)` |
 | A `Date` / `KDate` | A new `KDate` of the same time |
 | `{ year, month, date }` | Missing parts are taken from today; `month` is one-based and can be a name. A day past the end of the month rolls over (`{ year: 2026, month: 2, date: 31 }` → 3 March) |
@@ -538,12 +538,12 @@ isDate('1 Jul 2026')         // true
 | `setHours(hours, min?, sec?, ms?)` | The native `setHours()` with the parts given, returning the `KDate` |
 | `lastMonth()` / `nextMonth()` | A **new** `KDate` on the 1st of the previous / next month, at the same time of day; this date is not changed |
 | `format(format, timezone = 'Asia/Jakarta')` | The date as text. In Apps Script with `Utilities.formatDate()` and its [`SimpleDateFormat` patterns](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html); elsewhere with `dayjs`, after every `y` is replaced with `Y` and every `d` with `D`. So `dd MMMM yyyy` works in both, but patterns such as `EEEE` only work in Apps Script, and outside it month names are in English |
-| `diffMonthWith(another)` | The number of **full** months from this date to `another` (a `Date` or a `KDate`), negative when `another` is earlier; one month less when the day of `another` is lower: `initKDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `diffMonthWith(another)` | The number of **full** months from this date to `another` (a `Date` or a `KDate`), negative when `another` is earlier; one month less when the day of `another` is lower: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
 | `createDatesUntil(until, type = Monthly)` | Sets **this** date to the 1st of its month, then returns a `KArray` of this same `KDate` and a new `KDate` on the 1st of every following month, until the month of `until`, included. An `until` before this month gives an empty `KArray`. `Monthly` is the only `type` |
 
 | Function | Result |
 |---|---|
-| `initKDate(...value)` | A new `KDate` (see above) |
+| `initDate(...value)` | A new `KDate` (see above) |
 | `isDate(value)` | For a `Date`: whether it is a valid date (any year). For a string: `false` when it looks like a code such as `'INV-12'` (letters, then `-` or `_`, then digits), otherwise whether `new Date(value)` is valid **and** its year is between 1999 and 2099, **both excluded** (2000 – 2098). Any other value gives `false` |
 | `shortMonths` / `longMonths` | `KArray` of the month names of the current language (see [Language](#language)): `'JAN'` … `'DES'` / `'JANUARI'` … `'DESEMBER'` by default |
 
@@ -552,11 +552,11 @@ isDate('1 Jul 2026')         // true
 The texts of j-kompact (month names, the conjunction of `readableJoin`, error messages and logs) are in Indonesian by default. Supported languages: `'id'` and `'en'`.
 
 ```ts
-import { setLanguage, getLanguage, localize, shortMonths, initKArray } from '@jund-fauz/j-kompact'
+import { setLanguage, getLanguage, localize, shortMonths, initArray } from '@jund-fauz/j-kompact'
 
 setLanguage('en')
 shortMonths.get(5)                              // 'MAY'
-initKArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
+initArray(['a', 'b', 'c']).readableJoin()       // 'a, b, and c'
 localize({ id: 'Selesai', en: 'Done' })         // 'Done'
 setLanguage('auto')                             // the language of the user, or 'id'
 ```
@@ -570,7 +570,7 @@ setLanguage('auto')                             // the language of the user, or 
 | `monthNames` | The short and long month names of every language |
 
 - `shortMonths` / `longMonths` keep the same arrays: their content changes, so every reference to them sees the new names.
-- Month names of every language are read (`initKDate(2026, 'AUG', 1)` works in Indonesian too). The current language is tried first.
+- Month names of every language are read (`initDate(2026, 'AUG', 1)` works in Indonesian too). The current language is tried first.
 - In Google Apps Script the language goes back to `'id'` at every execution: call `setLanguage` at the start of it.
 - Keep `'id'` when month names are used as names of sheets or files: with `'auto'` a user with another locale gets other names.
 
@@ -735,13 +735,13 @@ The built files are kept in an Apps Script project: [j-kompact on Apps Script](h
 ```js
 function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
-  const names = K.initKArray(values).extract(1)  // first column
+  const names = K.initArray(values).extract(1)  // first column
   K.log(names.readableJoin())
-  K.log(K.initKDate().format('dd MMMM yyyy'))    // uses Utilities.formatDate
+  K.log(K.initDate().format('dd MMMM yyyy'))    // uses Utilities.formatDate
 }
 ```
 
-A library only exposes its top-level functions and `var`s, not its classes: use the `init*` functions (`K.initKArray(...)`), not `KArray`, `KObject`, `KString` or `KDate` (`K.KArray.init(...)` does not work).
+A library only exposes its top-level functions and `var`s, not its classes: use the `init*` functions (`K.initArray(...)`), not `KArray`, `KObject`, `KString` or `KDate` (`K.KArray.init(...)` does not work).
 
 ### Copying the files
 
@@ -754,13 +754,13 @@ bun run build:gas   # creates dist/gas/*.js (Array.js, Date.js, String.js, ..., 
 
 The build uses no bundler: one `.js` file per source file, without the `import` / `export` lines, with the TypeScript types written as JSDoc (`@param`, `@return`), class fields compiled to ES2020, and the code formatted without semicolons, with 2 spaces and single quotes.
 
-Copy `dist/gas/*.js` into your [clasp](https://github.com/google/clasp) project and run `clasp push`, or create one script file per built file (e.g. `Array.gs`) in the online editor and paste its content. Every function, constant and class becomes a global of the project: `initKArray(values).extract(1)`. Rebuild and replace the files whenever you update j-kompact.
+Copy `dist/gas/*.js` into your [clasp](https://github.com/google/clasp) project and run `clasp push`, or create one script file per built file (e.g. `Array.gs`) in the online editor and paste its content. Every function, constant and class becomes a global of the project: `initArray(values).extract(1)`. Rebuild and replace the files whenever you update j-kompact.
 
 ### Notes
 
 - The project must use the **V8 runtime** (`"runtimeVersion": "V8"` in `appsscript.json`, the default for new projects).
 - `log`, `wait`, `KDate.format` and `KString.formatDate` use `Logger.log`, `Utilities.sleep` and `Utilities.formatDate`.
-- `Array.js` must be loaded before `Date.js`, which builds its month lists with `initKArray` while it loads. The alphabetical order that clasp uses works.
+- `Array.js` must be loaded before `Date.js`, which builds its month lists with `initArray` while it loads. The alphabetical order that clasp uses works.
 - `0_Big.js` (a copy of the browser build of [big.js](https://github.com/MikeMcl/big.js), which defines the global `Big`) is needed by `sum(..., { needPrecision: true })`. Its name makes it load before `Array.js`; the script only calls `Big` when `sum` runs, so any order works as long as the file is in the project.
 
 ## Reporting issues

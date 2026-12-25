@@ -21,7 +21,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | No | Judul | Status |
 | --- | --- | --- |
 | [0001](decisions/0001-ikuti-master-library.md) | Ikuti master-library | Diterima |
-| [0002](decisions/0002-prefix-k.md) | Prefix `K` menggantikan `ML` | Diterima |
+| [0002](decisions/0002-prefix-k.md) | Prefix `K` menggantikan `ML` | Diterima, bagian factory digantikan [0016](decisions/0016-factory-init-tanpa-k.md) |
 | [0003](decisions/0003-rename-method-usulan-pengguna.md) | Rename method dari USER-FEATURE-REQUEST.md | Diterima, `where` KArray digantikan [0011](decisions/0011-method-collection-laravel.md) |
 | [0004](decisions/0004-kobject-init-dan-add.md) | `KObject._init` dan `KObject.add` | Diterima |
 | [0005](decisions/0005-bahasa.md) | Bahasa (`setLanguage`) | Diterima |
@@ -35,9 +35,11 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0013](decisions/0013-kobject-baca-lewat-get.md) | KObject: nilai hanya dibaca lewat `get()` | Diterima |
 | [0014](decisions/0014-kobject-tanpa-cache.md) | KObject: gabung di tempat, tanpa cache `keys`/`values`/`entries` | Diterima |
 | [0015](decisions/0015-karray-hanya-array.md) | KArray hanya array: method berbasis field pindah ke `Collection` fluent-ts | Diterima |
+| [0016](decisions/0016-factory-init-tanpa-k.md) | Factory kembali ke `init*` tanpa `K` | Diterima |
 
 ## Jurnal
 
 - [2026-12-20](journal/2026-12-20.md): folder `notes/` dibuat, keputusan dipindah dari `CLAUDE.md`, rencana method Collection Laravel.
 - [2026-12-21](journal/2026-12-21.md): method Collection Laravel di `KArray` dan `KObject`, `big.js` di build Apps Script.
 - [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable, rilis 0.11.0, `KObject` hanya lewat `get()` (0.12.0), tanpa cache (0.13.0), `KArray` hanya array (0.14.0, belum dirilis).
+- [2026-12-25](journal/2026-12-25.md): factory kembali ke `initArray` / `initObject` / `initDate` / `initString` ([0016](decisions/0016-factory-init-tanpa-k.md)).

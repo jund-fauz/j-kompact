@@ -6,13 +6,13 @@ export type kObjectCallbackFunction<T, U> = (key: string, value: T) => U
 export type CustomKClass = typeof kObject | typeof kArray
 
 /**
- * The value `initKArray(value)` gives: a string is split into strings, another iterable gives its items, any other value is wrapped.
+ * The value `initArray(value)` gives: a string is split into strings, another iterable gives its items, any other value is wrapped.
  * @internal
  */
 export type ToKArray<T> = T extends string ? KArray<string> : T extends Iterable<infer U> ? KArray<U> : KArray<T>
 
 /**
- * The value `initKObject(value)` gives.
+ * The value `initObject(value)` gives.
  *
  * The conditional type is outside `KObject<>` and primitives are tested before `object`
  * so that the JSDoc of the Apps Script build is understood by WebStorm too: it does not resolve a conditional type

@@ -1,5 +1,5 @@
 import { And, Or } from './Type.ts'
-import { getOptions, initKArray } from './Array.ts'
+import { getOptions, initArray } from './Array.ts'
 import { formatDate } from './Dynamic.ts'
 import type { NormalizeMode } from './String.types.ts'
 import type { Logic } from './Array.types.ts'
@@ -13,7 +13,7 @@ export const UpperCase = 'uppercase'
 
 
 /**
- * A `String` subclass with helpers such as `toCamelCase`, `capitalize`, and multi-value `includes`. Create an instance with `initKString`.
+ * A `String` subclass with helpers such as `toCamelCase`, `capitalize`, and multi-value `includes`. Create an instance with `initString`.
  */
 export class KString<T extends string = string> extends String {
   readonly _literalType!: T
@@ -23,7 +23,7 @@ export class KString<T extends string = string> extends String {
   }
 
   toCamelCase(): KString {
-    return initKString(
+    return initString(
       this
         .toLowerCase()
         .replace(/[^a-zA-Z0-9]+(.)/g, (_, char) => char.toUpperCase())
@@ -36,16 +36,16 @@ export class KString<T extends string = string> extends String {
     const result = this.replace(/[A-Z]/g, ' $&')
     switch (mode) {
       case Capitalize:
-        return initKString(result).capitalize()
+        return initString(result).capitalize()
       case LowerCase:
-        return initKString(result.toLowerCase())
+        return initString(result.toLowerCase())
       case UpperCase:
-        return initKString(result.toUpperCase())
+        return initString(result.toUpperCase())
     }
   }
 
   capitalize(): KString | '' {
-    return this.length ? initKString(this[0]!.toUpperCase() + this.slice(1).toLowerCase()) : ''
+    return this.length ? initString(this[0]!.toUpperCase() + this.slice(1).toLowerCase()) : ''
   }
 
   /**
@@ -89,7 +89,7 @@ export class KString<T extends string = string> extends String {
 /**
  * Creates an `KString` from a string or any value.
  */
-export function initKString<const T = string>(value: T): KString<T extends string ? T : string> {
+export function initString<const T = string>(value: T): KString<T extends string ? T : string> {
   return new KString(value)
 }
 
@@ -116,7 +116,7 @@ export function isString(value: any): value is string | String {
  * ```
  */
 export function formatNumber(number: number, digitCount: number = 2): string {
-  return initKString(number).formatNumber(digitCount)
+  return initString(number).formatNumber(digitCount)
 }
 
 /**
@@ -128,5 +128,5 @@ export function formatNumber(number: number, digitCount: number = 2): string {
  * ```
  */
 export function sentence(...words: Array<string | string[]>): string {
-  return initKArray(words, { flatting: true }).join(' ')
+  return initArray(words, { flatting: true }).join(' ')
 }

@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-25
+
+### Changed
+
+- **Breaking:** the factories are back to the master-library names: `initKArray()`, `initKObject()`, `initKDate()`
+  and `initKString()` are renamed to `initArray()`, `initObject()`, `initDate()` and `initString()`
+  ([0016](notes/decisions/0016-factory-init-tanpa-k.md)). There is no alias for the `initK*` names.
+
 ## [0.14.0] - 2026-12-23
 
 `KArray` and `KObject` keep only the methods that work on the items / values themselves. The field-based Laravel methods move to the `Collection` class of fluent-ts, which extends `KArray` ([0015](notes/decisions/0015-karray-hanya-array.md)).
