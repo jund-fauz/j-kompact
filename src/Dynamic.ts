@@ -10,14 +10,14 @@ import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 import tz from 'dayjs/plugin/timezone.js'
 
-declare var Logger: any
-declare var Utilities: any
-declare var console: { log(...data: any[]): void }
+declare var Logger: { log(data: string): void }
+declare var Utilities: { sleep(milliseconds: number): void, formatDate(date: Date, timeZone: string, format: string): string }
+declare var console: { log(...data: unknown[]): void }
 
 /**
  * Logs with `Logger.log` in Google Apps Script, or `console.log` elsewhere.
  */
-export function log(...args: any[]) {
+export function log(...args: unknown[]): void {
   if (typeof Logger !== 'undefined' && typeof Logger.log === 'function')
     Logger.log(
       args.map(arg => {

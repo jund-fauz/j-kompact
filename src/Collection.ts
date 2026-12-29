@@ -6,11 +6,13 @@
 import { KObject } from './Object.ts'
 import { KArray } from './Array.ts'
 
+import type { DefaultValue, Plain } from './Collection.types.ts'
+
 /**
  * @internal
  * Whether the value is a plain object (not an array, not null).
  */
-export function isPlain_(value: any): boolean {
+export function isPlain_(value: unknown): value is object {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
@@ -18,7 +20,7 @@ export function isPlain_(value: any): boolean {
  * @internal
  * Compares two values like the PHP spaceship operator: `-1`, `0` or `1`. `null` / `undefined` go first.
  */
-export function compare_(a: any, b: any): number {
+export function compare_<T>(a: T, b: T): number {
   if (a === b)
     return 0
   if (a == null)
@@ -30,17 +32,17 @@ export function compare_(a: any, b: any): number {
 
 /**
  * @internal
- * Returns the default value, or calls it when it is a function.
+ * Returns the default value, or calls it (with `args`) when it is a function.
  */
-export function resolveDefault_(value: any, ...args: any[]): any {
-  return typeof value === 'function' ? value(...args) : value
+export function resolveDefault_<D>(value: D, ...args: unknown[]): DefaultValue<D> {
+  return (typeof value === 'function' ? value(...args) : value) as DefaultValue<D>
 }
 
 /**
  * @internal
  * The key of a group: `true` / `false` become `1` / `0`, `null` becomes an empty string.
  */
-export function groupKey_(value: any): string {
+export function groupKey_(value: unknown): string {
   return typeof value === 'boolean' ? String(+value) : value == null ? '' : String(value)
 }
 
@@ -48,14 +50,14 @@ export function groupKey_(value: any): string {
  * @internal
  * Converts nested `KArray` / `KObject` into plain arrays / objects.
  */
-export function toPlain_(value: any): any {
+export function toPlain_<T>(value: T): Plain<T> {
   if (value instanceof KObject)
-    return toPlain_(value.object)
+    return toPlain_(value.object) as Plain<T>
   if (Array.isArray(value))
-    return Array.from(value, toPlain_)
+    return Array.from(value as unknown[], toPlain_) as Plain<T>
   if (isPlain_(value) && Object.getPrototypeOf(value) === Object.prototype)
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, toPlain_(item)]))
-  return value
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, toPlain_(item)])) as Plain<T>
+  return value as Plain<T>
 }
 
 /**
@@ -70,7 +72,7 @@ export function toKArray_<T>(array: Iterable<T>): KArray<T> {
  * @internal
  * A big.js value from a number, a numeric string, `null` (0) or anything else (converted with `Number`).
  */
-export function toBigInput_(value: any): number | string {
+export function toBigInput_(value: unknown): number | string {
   return value == null ? 0 : typeof value === 'number' || typeof value === 'string' ? value : Number(value)
 }
 
@@ -90,10 +92,10 @@ export function medianOf_(numbers: number[]): number | null {
  * @internal
  * The values that appear most often.
  */
-export function modeOf_(values: any[]): any[] | null {
+export function modeOf_<T>(values: T[]): T[] | null {
   if (!values.length)
     return null
-  const counts = new Map<any, number>()
+  const counts = new Map<T, number>()
   values.forEach(value => counts.set(value, (counts.get(value) ?? 0) + 1))
   const highest = Math.max(...counts.values())
   return [...counts.entries()].filter(([, count]) => count === highest).map(([value]) => value)
@@ -124,7 +126,7 @@ export function testOf_<T>(valueOrCallback: unknown, strict = false): (item: T, 
  * @internal
  * A plain object from a plain object or a `KObject`.
  */
-export function plainOf_(value: any): Record<string, any> {
+export function plainOf_<T>(value: Record<string, T> | KObject<T>): Record<string, T> {
   return value instanceof KObject ? value.object : value
 }
 
@@ -133,16 +135,16 @@ export function plainOf_(value: any): Record<string, any> {
  * Merges two objects, objects with the same key are merged too. Without `combineScalars` the second value wins;
  * with it (PHP `array_merge_recursive`) two other values with the same key become one array.
  */
-export function mergeDeep_(base: Record<string, any>, other: Record<string, any>, combineScalars: boolean): Record<string, any> {
-  const result: Record<string, any> = { ...base }
+export function mergeDeep_(base: Record<string, unknown>, other: Record<string, unknown> | KObject<unknown>, combineScalars: boolean): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...base }
   for (const [key, value] of Object.entries(plainOf_(other))) {
     const current = result[key]
     if (!Object.hasOwn(result, key))
       result[key] = value
     else if (isPlain_(current) && isPlain_(value))
-      result[key] = mergeDeep_(plainOf_(current), plainOf_(value), combineScalars)
+      result[key] = mergeDeep_(plainOf_(current as Record<string, unknown> | KObject<unknown>), plainOf_(value as Record<string, unknown> | KObject<unknown>), combineScalars)
     else
-      result[key] = combineScalars ? [...[].concat(current), ...[].concat(value)] : value
+      result[key] = combineScalars ? [...([] as unknown[]).concat(current), ...([] as unknown[]).concat(value)] : value
   }
   return result
 }

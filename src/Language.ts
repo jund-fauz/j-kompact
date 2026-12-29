@@ -5,7 +5,7 @@
  * because it also switches the month names.
  */
 
-declare var Session: any
+declare var Session: { getActiveUserLocale(): string }
 
 import type { Language } from './Language.types.ts'
 

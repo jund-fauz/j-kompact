@@ -81,7 +81,7 @@ function monthPosition_(month: string, upperCase: boolean = true): number {
  */
 export class KDate extends Date {
   constructor(...values: number[] | [string | Date | KDate | DateObject]) {
-    super(...(values as [any, any?, any?]))
+    super(...(values as [number | string | Date]))
   }
 
   /** Getter */
@@ -253,7 +253,7 @@ export function initDate(...value: number[] | [number, number | string, ...numbe
 /**
  * Checks whether a string or `Date` object is a valid date.
  */
-export function isDate(value: any): boolean {
+export function isDate(value: unknown): boolean {
   if (value instanceof Date) return !isNaN(value.getTime())
   if (typeof value !== 'string' || /^[a-zA-Z]+[-_]\d+/.test(value)) return false
   const date = new Date(value)

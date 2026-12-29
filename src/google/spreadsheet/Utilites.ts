@@ -14,7 +14,7 @@ export function toKDate(value: number): KDate {
 /**
  * Checks whether a value is a valid year (1999 - 2099).
  */
-export function isYear(value: any): boolean {
-  value = Number(value)
-  return !isNaN(value) && between(1999, value, 2099)
+export function isYear(value: unknown): boolean {
+  const year = Number(value)
+  return !isNaN(year) && between(1999, year, 2099)
 }

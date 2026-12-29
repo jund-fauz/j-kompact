@@ -13,10 +13,11 @@ export function sum(...arr: Array<number | string | Array<number | string>>): nu
  * The result is absolute unless `positive: false`.
  */
 export function subtract(...arr: Array<number | string | Array<number | string>> | [...Array<number | string | Array<number | string>>, { positive?: boolean }]): number {
-  const { positive = true } = getOptions(arr),
+  const { positive = true } = getOptions<{ positive?: boolean }>(arr),
     numbers = flat(arr) as Array<number | string>
   if (!numbers.length) return 0
-  const result = (numbers as any[]).reduce((total: number, num: number | string) => total - (typeof num === 'number' ? num : Number(num)))
+  const [first, ...rest] = numbers,
+    result = rest.reduce<number>((total, num) => total - Number(num), Number(first))
   return positive ? Math.abs(result) : result
 }
 

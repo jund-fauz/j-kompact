@@ -1,5 +1,7 @@
 import { log, wait } from './Dynamic.ts'
 
+import type { DefaultValue } from './Collection.types.ts'
+
 /**
  * Return this from an `iterate` / `KArray.iterate` callback to stop the loop.
  */
@@ -39,29 +41,31 @@ export function iterate<T>(func: (no: number) => void | T, options: {
  * Calls a function and retries it when it fails, e.g. for API calls.
  * The number of attempts and the delay between them are configurable.
  */
-export function retry<T>(func: () => void | T, options: {
+export function retry<T, F = null>(func: () => void | T, options: {
   attempts?: number,
   waitingInSec?: number,
   withReturnValue?: boolean,
-  fallback?: any
-} = {}): void | T[] | any {
-  const { attempts = 3, waitingInSec = 2, withReturnValue = false, fallback = null } = options
+  fallback?: F
+} = {}): void | T | DefaultValue<F> {
+  const { attempts = 3, waitingInSec = 2, withReturnValue = false } = options,
+    fallback = (options.fallback ?? null) as F
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       if (withReturnValue)
         return func()
       else
         func()
-    } catch (e: any) {
-      log('Retry', `${attempt}/${attempts}:`, e.message, '\n', e.stack)
+    } catch (e) {
+      const error = e as { message?: string, stack?: string }
+      log('Retry', `${attempt}/${attempts}:`, error.message, '\n', error.stack)
       if (attempt === attempts) {
         if (typeof fallback === 'function')
           if (withReturnValue)
-            return fallback()
+            return fallback() as DefaultValue<F>
           else
             fallback()
         else if (withReturnValue)
-          return fallback
+          return fallback as DefaultValue<F>
         throw e
       }
       wait(attempt * waitingInSec)

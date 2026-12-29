@@ -46,7 +46,35 @@ export type NestedArray<T, Dimension extends number> =
     : T | unknown[]
 
 /**
+ * A value, or an array of values and arrays nested to any depth (`1`, `[1, [2, [3]]]`), as `flatPush` takes them.
+ * The first level is checked against `T`; deeper levels are any array (a recursive type makes `KArray` too deep for TypeScript).
+ * @internal
+ */
+export type Nested<T> = T | ReadonlyArray<T | ReadonlyArray<unknown>>
+
+/**
  * The item type of an array type.
  * @internal
  */
 export type ArrayElement<A> = A extends readonly (infer U)[] ? U : never
+
+/**
+ * The item type after flattening every level of nesting (`flat(array)`, `flatten()`): arrays are opened
+ * until a value that is not an array is reached.
+ * @internal
+ */
+export type DeepItem<T> = T extends readonly (infer U)[] ? DeepItem<U> : T
+
+/**
+ * The item type of `flatten(depth)` with a depth only known at run time: a value of any level of nesting,
+ * including the nested arrays a small `depth` leaves in place.
+ * @internal
+ */
+export type FlattenItem<T> = T extends readonly (infer U)[] ? U | FlattenItem<U> : T
+
+/**
+ * The result of a `when` / `unless` callback: the array itself (`Self`) when the callback gives `null` / `undefined`
+ * (or nothing), otherwise its result.
+ * @internal
+ */
+export type OrThis<R, Self> = R extends null | undefined | void ? Self : R

@@ -278,7 +278,7 @@ Since `0.14.0` `KArray` only has the methods that work on the items themselves (
 | `mapToGroups(callback)` | `callback(value, index)` returns `[key, value]`; the result is a `KObject` of `KArray`s of the values per key |
 | `mapToDictionary(callback)` | Like `mapToGroups`, but the groups are plain arrays |
 | `implode(glue)` | The items joined with `glue`, the same as `join(glue)` (`null` / `undefined` become empty text) |
-| `combine(values)` | A `KObject` that uses the items as keys and the `values` (any iterable) as values |
+| `combine(values)` | A `KObject` that uses the items as keys and the `values` (any iterable) as values, by position. A key with no value at its position (`values` is shorter) gets `undefined`; extra values are ignored |
 
 #### Slicing, paging and shaping
 
@@ -438,7 +438,7 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 | `mergeRecursive(other)` | Like `merge`, but objects with the same key are merged key by key, and other values with the same key become one array (`{ a: 1 }` + `{ a: 2 }` → `{ a: [1, 2] }`) |
 | `replaceRecursive(other)` | Like `merge`, but objects with the same key are merged key by key and the other value wins |
 | `union(other)` | A new `KObject` with the keys of this object plus the keys of `other` that it does not have |
-| `combine(values)` | A new `KObject` that uses **the values** of this object as keys and `values` (any iterable) as values |
+| `combine(values)` | A new `KObject` that uses **the values** of this object as keys and `values` (any iterable) as values, by position. A key with no value at its position (`values` is shorter) gets `undefined`; extra values are ignored |
 | `sortKeys()` / `sortKeysDesc()` / `sortKeysUsing(callback)` | A new `KObject` with the keys sorted ascending / descending / by `callback(keyA, keyB) => number` (integer-like keys always stay first, in numeric order) |
 | `diffKeys(other)` / `intersectByKeys(other)` | The entries whose key is not in / is also in `other` |
 | `diffAssoc(other)` / `intersectAssoc(other)` | The entries that are not in / are also in `other` with the same key **and** the same value (`===`) |

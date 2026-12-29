@@ -5,20 +5,21 @@ import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
 import { compare_, groupKey_, isPlain_, mergeDeep_, plainOf_, resolveDefault_, sliceRange_, toKArray_, toPlain_ } from './Collection.ts'
 
-import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue } from './Object.types.ts'
+import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue, CollapsedValue, DotValue, JSObject, NestedObject, WhenValue } from './Object.types.ts'
+import type { DefaultValue, Plain } from './Collection.types.ts'
 
 /**
  * Wraps a `KArray` so it can be read as it is (getter style) or called (method style).
  * `instanceof KArray` stays `true`; `Array.isArray()` is only `true` for the called form.
  */
-const callables = new WeakMap<KArray<any>, CallableKArray<any>>()
+const callables = new WeakMap<KArray<unknown>, CallableKArray<unknown>>()
 
 // Internal helpers: the `_` suffix only marks them as internal (in an Apps Script library
 // they are still visible to the consumer).
 function callable_<T>(array: KArray<T>): CallableKArray<T> {
   if (!callables.has(array))
-    callables.set(array, createCallable_(array))
-  return callables.get(array)!
+    callables.set(array, createCallable_(array) as CallableKArray<unknown>)
+  return callables.get(array) as CallableKArray<T>
 }
 
 function createCallable_<T>(array: KArray<T>): CallableKArray<T> {
@@ -113,7 +114,7 @@ export class KObject<T> {
    * to the results of `map`, `filter`, ... and the original object is not changed.
    * A second `default()` replaces the first one.
    */
-  default(callback: (key: string, value: any) => unknown): KObject<T>
+  default(callback: (key: string, value: null | undefined) => unknown): KObject<T>
 
   default(value: unknown): KObject<T>
 
@@ -145,17 +146,17 @@ export class KObject<T> {
   /**
    * The first value (whose `(key, value)` passes the callback), or `defaultValue` (called if it is a function).
    */
-  first(callback?: (key: string, value: T) => unknown, defaultValue?: unknown): T | any {
+  first<D = undefined>(callback?: (key: string, value: T) => unknown, defaultValue?: D): T | DefaultValue<D> {
     const found = Object.entries(this.object).find(([key, value]) => !callback || callback(key, value))
-    return found ? found[1] : resolveDefault_(defaultValue)
+    return found ? found[1] : resolveDefault_(defaultValue as D)
   }
 
   /**
    * The last value (whose `(key, value)` passes the callback), or `defaultValue` (called if it is a function).
    */
-  last(callback?: (key: string, value: T) => unknown, defaultValue?: unknown): T | any {
+  last<D = undefined>(callback?: (key: string, value: T) => unknown, defaultValue?: D): T | DefaultValue<D> {
     const found = Object.entries(this.object).findLast(([key, value]) => !callback || callback(key, value))
-    return found ? found[1] : resolveDefault_(defaultValue)
+    return found ? found[1] : resolveDefault_(defaultValue as D)
   }
 
   /**
@@ -171,7 +172,9 @@ export class KObject<T> {
   /**
    * The entries that fail the callback; a value that is not a function removes the entries equal (`==`) to it.
    */
-  reject(callbackOrValue: ((key: string, value: T) => unknown) | unknown): KObject<T> {
+  reject(callback: (key: string, value: T) => unknown): KObject<T>
+  reject(value: unknown): KObject<T>
+  reject(callbackOrValue: unknown): KObject<T> {
     const entries = Object.entries(this.object)
     return KObject.fromEntries(typeof callbackOrValue === 'function'
       ? entries.filter(([key, value]) => !callbackOrValue(key, value))
@@ -203,7 +206,7 @@ export class KObject<T> {
 
   whereInstanceOf(types: Function | Function[]): KObject<T> {
     const list = Array.isArray(types) ? types : [types]
-    return this.filterValues_(item => list.some(type => item instanceof (type as any)))
+    return this.filterValues_(item => list.some(type => item instanceof type))
   }
 
   /**
@@ -251,7 +254,7 @@ export class KObject<T> {
   /**
    * The value(s) that appear most often, as a `KArray`; `null` if there are none.
    */
-  mode(): KArray<any> | null {
+  mode(): KArray<T> | null {
     return this.valueList_().mode()
   }
 
@@ -301,7 +304,7 @@ export class KObject<T> {
   /**
    * The nested `KArray` / `KObject` converted to a plain object (a deep copy).
    */
-  toArray(): Record<string, any> {
+  toArray(): Record<string, Plain<T>> {
     return toPlain_(this.object)
   }
 
@@ -331,25 +334,25 @@ export class KObject<T> {
    * Runs `callback(object, value)` when the value is truthy (a function value is called with the object first),
    * otherwise `fallback(object, value)`. Returns the callback result, or the object when it returns nothing.
    */
-  when(value: unknown, callback?: (object: this, value: any) => unknown, fallback?: (object: this, value: any) => unknown): any {
-    const resolved = typeof value === 'function' ? value(this) : value,
+  when<V, R = never, F = never>(value: V, callback?: (object: this, value: WhenValue<V>) => R, fallback?: (object: this, value: WhenValue<V>) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
+    const resolved = (typeof value === 'function' ? (value as (object: this) => unknown)(this) : value) as WhenValue<V>,
       run = resolved ? callback : fallback
-    return run ? run(this, resolved) ?? this : this
+    return (run ? run(this, resolved) ?? this : this) as Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this
   }
 
   /**
    * The opposite of `when`: `callback` runs when the value is falsy.
    */
-  unless(value: unknown, callback?: (object: this, value: any) => unknown, fallback?: (object: this, value: any) => unknown): any {
-    const resolved = typeof value === 'function' ? value(this) : value
-    return this.when(!resolved, callback && (object => callback(object, resolved)), fallback && (object => fallback(object, resolved)))
+  unless<V, R = never, F = never>(value: V, callback?: (object: this, value: WhenValue<V>) => R, fallback?: (object: this, value: WhenValue<V>) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
+    const resolved = (typeof value === 'function' ? (value as (object: this) => unknown)(this) : value) as WhenValue<V>
+    return this.when(!resolved, callback && ((object: this) => callback(object, resolved)), fallback && ((object: this) => fallback(object, resolved)))
   }
 
-  whenEmpty(callback: (object: this) => unknown, fallback?: (object: this) => unknown): any {
+  whenEmpty<R, F = never>(callback: (object: this) => R, fallback?: (object: this) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
     return this.when(this.isEmpty(), callback, fallback)
   }
 
-  whenNotEmpty(callback: (object: this) => unknown, fallback?: (object: this) => unknown): any {
+  whenNotEmpty<R, F = never>(callback: (object: this) => R, fallback?: (object: this) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
     return this.when(this.isNotEmpty(), callback, fallback)
   }
 
@@ -435,7 +438,7 @@ export class KObject<T> {
    * Like `mapToGroups`, but the groups are plain arrays.
    */
   mapToDictionary<U>(callback: (key: string, value: T) => [PropertyKey, U]): KObject<U[]> {
-    return this.mapToGroups(callback).map((name, group) => [name, [...group]]) as any
+    return this.mapToGroups(callback).map<U[]>((name, group) => [name, [...group]])
   }
 
   /**
@@ -480,10 +483,10 @@ export class KObject<T> {
   /**
    * Removes a key (in place) and returns its value, or `defaultValue` (called if it is a function) when it is not there.
    */
-  pull(key: string, defaultValue?: unknown): T | any {
+  pull<D = undefined>(key: string, defaultValue?: D): T | DefaultValue<D> {
     if (!Object.hasOwn(this.object, key))
-      return resolveDefault_(defaultValue)
-    const value = this.object[key]
+      return resolveDefault_(defaultValue as D)
+    const value = this.object[key] as T
     this.delete(key)
     return value
   }
@@ -493,7 +496,7 @@ export class KObject<T> {
    */
   getOrPut(key: string, value: T | ((key: string) => T)): T {
     if (!Object.hasOwn(this.object, key))
-      this.put(key, resolveDefault_(value, key))
+      this.put(key, resolveDefault_(value, key) as T)
     return this.object[key] as T
   }
 
@@ -538,8 +541,8 @@ export class KObject<T> {
    * Like `merge`, but two objects with the same key are merged too, and two other values with the same key
    * become one array (PHP `array_merge_recursive`).
    */
-  mergeRecursive(other: Record<string, any> | KObject<any>): KObject<any> {
-    return new KObject(mergeDeep_(this.object, other, true))
+  mergeRecursive<U>(other: Record<string, U> | KObject<U>): KObject<T | U | Record<string, unknown> | unknown[]> {
+    return new KObject(mergeDeep_(this.object, other as Record<string, unknown> | KObject<unknown>, true) as Record<string, T | U | Record<string, unknown> | unknown[]>)
   }
 
   /**
@@ -552,8 +555,8 @@ export class KObject<T> {
   /**
    * Like `replace`, but two objects with the same key are replaced key by key.
    */
-  replaceRecursive(other: Record<string, any> | KObject<any>): KObject<any> {
-    return new KObject(mergeDeep_(this.object, other, false))
+  replaceRecursive<U>(other: Record<string, U> | KObject<U>): KObject<T | U | Record<string, unknown>> {
+    return new KObject(mergeDeep_(this.object, other as Record<string, unknown> | KObject<unknown>, false) as Record<string, T | U | Record<string, unknown>>)
   }
 
   /**
@@ -566,9 +569,9 @@ export class KObject<T> {
   /**
    * A `KObject` that uses the values of this object as keys and `values` as the values.
    */
-  combine(values: Iterable<unknown>): KObject<any> {
+  combine<V>(values: Iterable<V>): KObject<V | undefined> {
     const list = [...values]
-    return new KObject(Object.fromEntries(Object.values(this.object).map((key, index) => [key, list[index]])))
+    return new KObject(Object.fromEntries(Object.values(this.object).map((key, index): [PropertyKey, V | undefined] => [key as PropertyKey, list[index]])))
   }
 
   /**
@@ -596,7 +599,7 @@ export class KObject<T> {
   /**
    * The entries whose key is not in the other object.
    */
-  diffKeys(other: Record<string, any> | KObject<any>): KObject<T> {
+  diffKeys<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const keys = plainOf_(other)
     return KObject.fromEntries(Object.entries(this.object).filter(([key]) => !Object.hasOwn(keys, key))) as KObject<T>
   }
@@ -604,7 +607,7 @@ export class KObject<T> {
   /**
    * The entries that are not in the other object with the same key and the same value (`===`).
    */
-  diffAssoc(other: Record<string, any> | KObject<any>): KObject<T> {
+  diffAssoc<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const entries = plainOf_(other)
     return KObject.fromEntries(Object.entries(this.object).filter(([key, value]) => !(Object.hasOwn(entries, key) && entries[key] === value))) as KObject<T>
   }
@@ -612,7 +615,7 @@ export class KObject<T> {
   /**
    * The entries whose key is also in the other object.
    */
-  intersectByKeys(other: Record<string, any> | KObject<any>): KObject<T> {
+  intersectByKeys<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const keys = plainOf_(other)
     return KObject.fromEntries(Object.entries(this.object).filter(([key]) => Object.hasOwn(keys, key))) as KObject<T>
   }
@@ -620,7 +623,7 @@ export class KObject<T> {
   /**
    * The entries that are also in the other object with the same key and the same value (`===`).
    */
-  intersectAssoc(other: Record<string, any> | KObject<any>): KObject<T> {
+  intersectAssoc<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const entries = plainOf_(other)
     return KObject.fromEntries(Object.entries(this.object).filter(([key, value]) => Object.hasOwn(entries, key) && entries[key] === value)) as KObject<T>
   }
@@ -629,20 +632,20 @@ export class KObject<T> {
    * Flattens nested objects and arrays into one level with dotted keys: `{ a: { b: 1 } }` -> `{ 'a.b': 1 }`.
    * Empty objects / arrays are kept as they are.
    */
-  dot(): KObject<any> {
-    const result: Record<string, any> = {},
-      isNested = (value: any) => value !== null && typeof value === 'object' && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype),
-      walk = (value: any, prefix: string) => {
+  dot(): KObject<DotValue<T>> {
+    const result: Record<string, DotValue<T>> = {},
+      isNested = (value: unknown): value is object => value !== null && typeof value === 'object' && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype),
+      walk = (value: object, prefix: string) => {
         const entries = Object.entries(value)
         if (!entries.length && prefix)
-          result[prefix] = value
+          result[prefix] = value as DotValue<T>
         for (const [key, item] of entries) {
           const name = prefix ? `${prefix}.${key}` : key,
-            inner = item instanceof KObject ? item.object : item
+            inner: unknown = item instanceof KObject ? item.object : item
           if (isNested(inner))
             walk(inner, name)
           else
-            result[name] = inner
+            result[name] = inner as DotValue<T>
         }
       }
     walk(this.object, '')
@@ -652,15 +655,15 @@ export class KObject<T> {
   /**
    * The opposite of `dot`: `{ 'a.b': 1 }` -> `{ a: { b: 1 } }` (nested values are plain objects).
    */
-  undot(): KObject<any> {
-    const result: Record<string, any> = {}
+  undot(): KObject<T | NestedObject<T>> {
+    const result: NestedObject<T> = {}
     for (const [path, value] of Object.entries(this.object)) {
       const segments = path.split('.')
       let current = result
       segments.slice(0, -1).forEach(segment => {
         if (!isPlain_(current[segment]))
           current[segment] = {}
-        current = current[segment]
+        current = current[segment] as NestedObject<T>
       })
       current[segments.at(-1)!] = value
     }
@@ -670,11 +673,11 @@ export class KObject<T> {
   /**
    * Merges the values that are objects (or `KObject`s) into one `KObject`; other values are dropped.
    */
-  collapseWithKeys(): KObject<any> {
-    const result: Record<string, any> = {}
+  collapseWithKeys(): KObject<CollapsedValue<T>> {
+    const result: Record<string, CollapsedValue<T>> = {}
     for (const value of Object.values(this.object))
       if (value instanceof KObject || (isPlain_(value) && Object.getPrototypeOf(value) === Object.prototype))
-        Object.assign(result, plainOf_(value))
+        Object.assign(result, plainOf_(value as Record<string, CollapsedValue<T>> | KObject<CollapsedValue<T>>))
     return new KObject(result)
   }
 
@@ -695,7 +698,7 @@ export class KObject<T> {
    * (a function default is called with `(key, value)`), before `isDeleteNull` is applied.
    */
   get(...keys: string[] | [...string[], { isDeleteNull: boolean }] | [string[], { isDeleteNull: boolean }]): T | KArray<T> {
-    const { isDeleteNull = false } = getOptions(keys),
+    const { isDeleteNull = false } = getOptions<{ isDeleteNull?: boolean }>(keys),
       mLArrayKeys = initArray(keys as string[], { flatting: true }),
       process = (key: string) => {
         const value = Object.hasOwn(this.object, key) ? this.object[key] as T : undefined
@@ -710,8 +713,8 @@ export class KObject<T> {
     return process(mLArrayKeys[0]!)
   }
 
-  keyOf(...values: T[]): KArray<KString | undefined> | KString | undefined {
-    const kArrayValues = initArray(values, { flatting: true }),
+  keyOf(...values: Array<T | T[]>): KArray<KString | undefined> | KString | undefined {
+    const kArrayValues = initArray<T>(values as T[], { flatting: true }),
       result = kArrayValues.map(value => {
         let result: KString | string | undefined = this.reverse().object[value as string] as string | undefined
         if (typeof result === 'string')
@@ -821,8 +824,8 @@ export function initObject<T>(object: Record<string, T> = {}): KObject<T> {
 /**
  * Checks whether values are plain objects or `KObject`s (not arrays and not null).
  */
-export function isObject(...values: any[]): boolean {
-  return values.every(value => value && (value.constructor.toString().startsWith('function Object()') || value instanceof KObject) && !isArray(value))
+export function isObject(...values: unknown[]): boolean {
+  return values.every(value => value && ((value as { constructor: Function }).constructor.toString().startsWith('function Object()') || value instanceof KObject) && !isArray(value))
 }
 
 /**
@@ -835,19 +838,19 @@ export function isEmpty<T>(object: Record<string, T>): boolean {
 /**
  * Parses a JSON string, an array of entries, or an array of objects into an object.
  */
-export function parse<T>(param: Record<string, T>[] | Iterable<readonly [PropertyKey, any]> | string): Record<string, T> {
+export function parse<T>(param: Record<string, T>[] | Iterable<readonly [PropertyKey, T]> | string): Record<string, T> {
   if (typeof param === 'string')
     return JSON.parse(param)
   if (isAllArray(...param))
-    return Object.fromEntries(param as Iterable<readonly [PropertyKey, any]>)
+    return Object.fromEntries(param as Iterable<readonly [PropertyKey, T]>)
   return Object.assign({}, ...param)
 }
 
 /**
  * Converts an `KObject` (or an array of them) into plain JavaScript objects.
  */
-export function toJSObject(value: any): Object {
-  if (isArray(value)) return value.map(toJSObject)
-  if (value instanceof KObject) return value.object
-  return value
+export function toJSObject<T>(value: T): JSObject<T> {
+  if (isArray(value)) return value.map(toJSObject) as JSObject<T>
+  if (value instanceof KObject) return value.object as JSObject<T>
+  return value as JSObject<T>
 }

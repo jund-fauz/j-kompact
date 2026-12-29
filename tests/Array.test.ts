@@ -16,6 +16,7 @@ import {
   unique,
   wrap
 } from '../src'
+import type { Logic, OrderBy, TypeOfResult } from '../src'
 import { value1, value2, value3 } from './Value.ts'
 
 const quiet = { withLog: false }
@@ -63,7 +64,7 @@ describe('KArray', () => {
       })
 
       it('should fill the values based on the given function', () => {
-        expect([...KArray.repeat((_: unknown, no: number) => no * 2 as any, 3)]).toEqual([0, 2, 4])
+        expect([...KArray.repeat((_, no) => no * 2, 3)]).toEqual([0, 2, 4])
       })
     })
   })
@@ -76,7 +77,7 @@ describe('KArray', () => {
         [1, 3, 4],
         [9, 1, undefined]
       ])('should return the zero-based index of value %s at occurrence %s', ([value, order, expected]) => {
-        expect(initArray<number>([1, 2, 1, 3, 1]).findIndexInOrder(value as any, order as number)).toBe(expected)
+        expect(initArray<number>([1, 2, 1, 3, 1]).findIndexInOrder(value as number, order as number)).toBe(expected)
       })
 
       it('should accept a predicate function', () => {
@@ -118,13 +119,13 @@ describe('KArray', () => {
 
     describe('castToString', () => {
       it('should convert all values to string', () => {
-        expect([...initArray<any>([1, value1, true]).castToString()]).toEqual(['1', value1, 'true'])
+        expect([...initArray([1, value1, true]).castToString()]).toEqual(['1', value1, 'true'])
       })
     })
 
     describe('mapCast', () => {
       it('should cast nested arrays into KArray before passing them to the callback', () => {
-        expect([...initArray<any>([[1, 2], [3]]).mapCast(value => value instanceof KArray)]).toEqual([true, true])
+        expect([...initArray([[1, 2], [3]]).mapCast(value => value instanceof KArray)]).toEqual([true, true])
       })
     })
 
@@ -177,7 +178,7 @@ describe('KArray', () => {
 
     describe('push', () => {
       it('should behave like the native push and return the new length', () => {
-        const array = initArray<any>([1])
+        const array = initArray<number | number[]>([1])
         expect(array.push(2, [3])).toBe(3)
         expect([...array]).toEqual([1, 2, [3]])
       })
@@ -192,7 +193,7 @@ describe('KArray', () => {
       })
 
       it('should flatten the nested values before pushing', () => {
-        expect([...initArray<any>([1]).flatPush([2, [3]], 4)]).toEqual([1, 2, 3, 4])
+        expect([...initArray<number>([1]).flatPush([2, [3]], 4)]).toEqual([1, 2, 3, 4])
       })
     })
 
@@ -228,7 +229,7 @@ describe('KArray', () => {
 
     describe('lazyFlat', () => {
       it('should flatten nested arrays in-place', () => {
-        const array = initArray<any>([1, [2, [3]]])
+        const array = initArray([1, [2, [3]]])
         expect(array.lazyFlat()).toBe(array)
         expect([...array]).toEqual([1, 2, 3])
       })
@@ -255,7 +256,7 @@ describe('KArray', () => {
       })
 
       it('should use zero-based index when defaultIndex is true', () => {
-        expect(initArray(['a', 'b', 'c']).get(1, { defaultIndex: true } as any)).toBe('b')
+        expect(initArray(['a', 'b', 'c']).get(1, { defaultIndex: true })).toBe('b')
       })
     })
 
@@ -292,12 +293,12 @@ describe('KArray', () => {
       const data = [{ id: 1, name: value1 }, { id: 2, name: value2 }]
 
       it('should find the first object which has the given key-value', () => {
-        expect(initArray<any>(data).where('id', 2)).toEqual(data[1])
-        expect(initArray<any>(data).where('id', '2')).toBeUndefined()
+        expect(initArray(data).where('id', 2)).toEqual(data[1])
+        expect(initArray(data).where('id', '2')).toBeUndefined()
       })
 
       it('should return objects except the ones which have the given key-value', () => {
-        expect([...initArray<any>(data).except('id', 2)]).toEqual([data[0]])
+        expect([...initArray(data).except('id', 2)]).toEqual([data[0]])
       })
     })
 
@@ -322,12 +323,12 @@ describe('KArray', () => {
 
     describe('toParam', () => {
       it('should transpose a 2d array', () => {
-        expect(plain(initArray<any>([[1, 2], [3, 4], [5, 6]]).toParam())).toEqual([[1, 3, 5], [2, 4, 6]])
+        expect(plain(initArray([[1, 2], [3, 4], [5, 6]]).toParam())).toEqual([[1, 3, 5], [2, 4, 6]])
       })
     })
 
     describe('extract', () => {
-      const array = () => initArray<any>([[1, 2], [3, 4]])
+      const array = () => initArray([[1, 2], [3, 4]])
 
       it.for([
         [[1], [1, 3]],
@@ -347,7 +348,7 @@ describe('KArray', () => {
         [['b', 'c', 'a'], undefined, ['a', 'b', 'c']],
         [['b', 'c', 'a'], Descending, ['c', 'b', 'a']]
       ])('should sort %o by %s', ([array, orderBy, expected]) => {
-        expect([...initArray(array as any[]).sort(orderBy as any)]).toEqual(expected)
+        expect([...initArray(array as Array<number | string>).sort(orderBy as OrderBy | undefined)]).toEqual(expected)
       })
 
       it('should accept a compare function', () => {
@@ -360,7 +361,7 @@ describe('KArray', () => {
         [[['a', 1], ['b', 2]]],
         [[{ a: 1 }, { b: 2 }]]
       ])('should convert entries or array of objects into an KObject', ([param]) => {
-        const result = initArray<any>(param).toObject()
+        const result = initArray(param).toObject()
         expect(result).toBeInstanceOf(KObject)
         expect(result.object).toEqual({ a: 1, b: 2 })
       })
@@ -390,7 +391,7 @@ describe('KArray', () => {
         [['1.5', '2.25'], 3.75],
         [[], 0]
       ])('should sum %o', ([param, expected]) => {
-        expect(initArray(param as any[]).sum()).toBe(expected)
+        expect(initArray(param as Array<number | string>).sum()).toBe(expected)
       })
     })
 
@@ -420,7 +421,7 @@ describe('KArray', () => {
         [[1, value1], 'string', {}, false],
         [[1, value1], 'string', { logic: Or }, true]
       ])('should check the type of all values %o', ([array, type, options, expected]) => {
-        expect(initArray(array as any[]).isTypeOf(type as 'string', options as object)).toBe(expected)
+        expect(initArray(array as unknown[]).isTypeOf(type as TypeOfResult, options as { logic?: Logic })).toBe(expected)
       })
     })
   })
@@ -452,8 +453,8 @@ describe('flat', () => {
 
 describe('getOptions', () => {
   it('should pop the options object from the end of an array', () => {
-    const array: any[] = [1, { logic: Or }]
-    expect(getOptions(array)).toEqual({ logic: Or })
+    const array: unknown[] = [1, { logic: Or }]
+    expect(getOptions<{ logic?: Logic }>(array)).toEqual({ logic: Or })
     expect(array).toEqual([1])
     expect(getOptions([1])).toEqual({})
   })
@@ -578,7 +579,7 @@ describe('initArray (string)', () => {
 
 describe('KArray (coverage)', () => {
   it('flatPush with many should push every list as it is, one level deep', () => {
-    const array = initArray<any>([0])
+    const array = initArray<number | number[]>([0])
     expect(array.flatPush([1, [2]], [3], 4, { many: true })).toBe(array)
     expect(plain(array)).toEqual([0, 1, [2], 3, 4])
   })
@@ -591,7 +592,7 @@ describe('KArray (coverage)', () => {
   })
 
   it('search should compare non-string values without trimming', () => {
-    expect(initArray([1, 2, 2, 3]).search(2 as any)).toEqual([[1, 2]])
+    expect(initArray([1, 2, 2, 3]).search(2)).toEqual([[1, 2]])
   })
 
   it('subtract should convert numeric strings', () => {
@@ -599,9 +600,9 @@ describe('KArray (coverage)', () => {
   })
 
   it('isTypeOf should support the Or logic', () => {
-    expect(initArray<any>([1, value1]).isTypeOf('string', { logic: Or })).toBe(true)
-    expect(initArray<any>([1, 2]).isTypeOf('string', { logic: Or })).toBe(false)
-    expect(initArray<any>([value1, 2]).isTypeOf('number', { logic: Or })).toBe(true)
+    expect(initArray([1, value1]).isTypeOf('string', { logic: Or })).toBe(true)
+    expect(initArray([1, 2]).isTypeOf('string', { logic: Or })).toBe(false)
+    expect(initArray([value1, 2]).isTypeOf('number', { logic: Or })).toBe(true)
   })
 
   it('Array.prototype.delete should keep nested arrays', () => {

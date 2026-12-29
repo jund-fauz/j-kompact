@@ -57,7 +57,7 @@ export class KString<T extends string = string> extends String {
   override includes(searchString: string, position?: number): boolean
 
   override includes(...searchValues: (string | number | (string | number)[] | { logic?: Logic } | undefined)[]): boolean {
-    const { logic = And } = getOptions(searchValues),
+    const { logic = And } = getOptions<{ logic?: Logic }>(searchValues),
       process = (searchValue: string | number) => super.includes(String(searchValue))
     const flattenSearchValues = searchValues.lazyFlat() as (string | number)[]
     return logic === And
@@ -66,7 +66,7 @@ export class KString<T extends string = string> extends String {
   }
 
   endWith(...searchValues: string[] | [{ logic?: Logic, caseInsensitive?: boolean }]): boolean {
-    const { logic = And, caseInsensitive = false } = getOptions(searchValues),
+    const { logic = And, caseInsensitive = false } = getOptions<{ logic?: Logic, caseInsensitive?: boolean }>(searchValues),
       process = (searchValue: string) => caseInsensitive ? this.toLowerCase().endsWith(searchValue.toLowerCase()) : this.endsWith(searchValue)
     const flattenSearchValues = searchValues.lazyFlat() as string[]
     return logic === And
@@ -96,14 +96,14 @@ export function initString<const T = string>(value: T): KString<T extends string
 /**
  * Converts a value into a JSON string (with `JSON.stringify`).
  */
-export function toString(param: any | any[]): string {
+export function toString(param: unknown): string {
   return JSON.stringify(param)
 }
 
 /**
  * Checks whether a value is a primitive string or a `String` / `KString` object.
  */
-export function isString(value: any): value is string | String {
+export function isString(value: unknown): value is string | String {
   return typeof value === 'string' || value instanceof String
 }
 

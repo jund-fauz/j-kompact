@@ -12,13 +12,13 @@ describe('KObject', () => {
 
     describe('assign', () => {
       it('should return an KObject based on array of object parameter', () => {
-        expect(KObject.assign(initArray([{ value1 }, { value2 }]) as any)).toEqual(initObject({ value1, value2 }))
+        expect(KObject.assign(initArray<Record<string, string>>([{ value1 }, { value2 }]))).toEqual(initObject({ value1, value2 }))
       })
     })
   })
 
   describe('instance', () => {
-    let mockMlObject: KObject<any>
+    let mockMlObject: KObject<string>
     beforeEach(() => {
       mockMlObject = initObject({ value2, value1 })
     })
@@ -101,7 +101,7 @@ describe('KObject', () => {
         [value2, initString('value2')],
         [[value1, value2], initArray(['value1', 'value2']).map(value => initString(value))]
       ])('should return key(s) based on the given value(s)', ([param, expected]) => {
-        expect(mockMlObject.keyOf(param)).toEqual(expected)
+        expect(mockMlObject.keyOf(param as string | string[])).toEqual(expected)
       })
     })
 
@@ -120,7 +120,7 @@ describe('KObject', () => {
         [[['value2', 'value1'], [value1, value2]], { value1: value2, value2: value1 }],
         [[{ value1: value2, value3 }], { value2, value1: value2, value3 }]
       ])('should change the object based on parameter input', ([param, expected]) => {
-        expect(mockMlObject.set(...(param as [any])).object).toEqual(expected)
+        expect(mockMlObject.set(...(param as Parameters<KObject<string>['set']>)).object).toEqual(expected)
       })
     })
 
@@ -132,7 +132,7 @@ describe('KObject', () => {
           value2: initObject({ value2 })
         })]
       ])('should convert based on the given type', ([object, type, expected]) => {
-        expect((object as KObject<any>).convertValueAs(type as typeof kObject || typeof kArray)).toEqual(initObject(expected as unknown as Record<string, string>))
+        expect((object as KObject<unknown>).convertValueAs(type as typeof kObject || typeof kArray)).toEqual(initObject(expected as unknown as Record<string, string>))
       })
 
       it('should log and return the same KObject if the given type is invalid', () => {
@@ -193,7 +193,7 @@ describe('parse', () => {
     [['value2', value2], ['value1', value1]],
     [{ value2 }, { value1 }]
   ])('should return an object according to the given parameter', (param) => {
-    expect(parse(param as any)).toEqual({ value2, value1 })
+    expect(parse(param as Parameters<typeof parse<string>>[0])).toEqual({ value2, value1 })
   })
 })
 
@@ -286,7 +286,7 @@ describe('KObject (coverage)', () => {
     expect(object.add({ b: 2 })).toBe(object)
     object.add(initObject({ c: 3 })).add('d', 4)
     expect(object.object).toEqual({ a: 1, b: 2, c: 3, d: 4 })
-    expect([...object.get('b', 'c', 'd') as any]).toEqual([2, 3, 4])
+    expect([...object.get('b', 'c', 'd') as KArray<number>]).toEqual([2, 3, 4])
     expect([...object.keys()]).toEqual(['a', 'b', 'c', 'd'])
   })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { between, containOneOf, isFalsy, isSame, isTruthy, isTypeOf, lowerThan, notSameWith, sameWith, Or } from '../src'
-import type { Logic } from '../src'
+import type { Logic, TypeOfResult } from '../src'
 import { value1, value2, value3 } from './Value.ts'
 
 describe('isSame', () => {
@@ -87,7 +87,7 @@ describe('isTypeOf', () => {
     ['number', value1, value2, value3],
     ['boolean', value1, 2, 3.5, { logic: Or }]
   ])('should return false if the given values is not type of given type based on the given logic', (param) => {
-    expect(isTypeOf(...(param as [string]))).toBe(false)
+    expect(isTypeOf(...(param as [TypeOfResult]))).toBe(false)
   })
 })
 
@@ -117,7 +117,7 @@ describe('isTruthy', () => {
     [[1, 0], false],
     [[0, 1, { logic: Or }], true]
   ])('should check whether %o are truthy', ([param, expected]) => {
-    expect(isTruthy(...(param as any[]))).toBe(expected)
+    expect(isTruthy(...(param as unknown[]))).toBe(expected)
   })
 })
 
@@ -127,7 +127,7 @@ describe('isFalsy', () => {
     [[0, 1], false],
     [[0, 1, { logic: Or }], true]
   ])('should check whether %o are falsy', ([param, expected]) => {
-    expect(isFalsy(...(param as any[]))).toBe(expected)
+    expect(isFalsy(...(param as unknown[]))).toBe(expected)
   })
 })
 
@@ -148,13 +148,13 @@ describe('sameWith (arrays and options)', () => {
 
   it('should only read the last value as options if it has withLog or logic', () => {
     expect(sameWith({ a: 1 }, { a: 1 }, { withLog: false })).toBe(true)
-    expect(sameWith({ a: 1, b: 2 }, { a: 1 } as any)).toBe(true)
+    expect(sameWith<object>({ a: 1, b: 2 }, { a: 1 })).toBe(true)
   })
 })
 
 describe('between (empty values)', () => {
   it('should treat null / undefined as 0', () => {
-    expect(between(null as any, [null as any, 5], undefined as any, ['<=', '<=<'])).toBe(false)
-    expect(between(null as any, null as any, 1, '<=<')).toBe(true)
+    expect(between(null, [null, 5], undefined, ['<=', '<=<'])).toBe(false)
+    expect(between(null, null, 1, '<=<')).toBe(true)
   })
 })

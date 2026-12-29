@@ -6,6 +6,7 @@
 - **JSDoc hasil build GAS WAJIB dipahami 100% oleh WebStorm** (mengalahkan gaya master); bentuk type yang tidak terbaca WebStorm dan cara mengujinya ada di [0012](notes/decisions/0012-jsdoc-gas-terbaca-webstorm.md).
 - **Dokumentasi (README.md dan README.id.md) WAJIB menjelaskan SEMUA fungsionalitas setiap function/method, tanpa fitur tersembunyi satu pun**: setiap parameter dan setiap opsi (`options`) dijelaskan satu per satu (gunanya, nilai default, efeknya), termasuk perilaku khusus (mis. jenis input yang diterima, nilai kembalian untuk tiap kasus, mutasi in-place atau tidak, beda dengan method bawaan JS yang mirip). **WAJIB: setiap key `options` (dan parameter object lain) dideskripsikan satu per satu: kegunaannya, nilai default-nya, dan efek tiap nilainya.** Tidak boleh ada key yang hanya disebut namanya atau default-nya saja. Kalau kode berubah, README ikut diperbarui.
 - `getOptions` dan helper lain yang hanya untuk dipakai internal ditandai `@internal` di JSDoc.
+- **Tidak boleh ada type `any`** di `src/`, `tests/`, `scripts/`, `global.d.ts` (termasuk `as any` dan `KArray<any>`). Type wajib sesuai perilaku runtime: generic kalau hasil bergantung input, `unknown` hanya untuk nilai yang memang bisa apa saja ([0017](notes/decisions/0017-tanpa-any.md)).
 - Deklarasi type di `src/<nama>.types.ts` ([0009](notes/decisions/0009-tipe-di-file-types.md)); `tsconfig` target `ES2025` ([0010](notes/decisions/0010-target-es2025.md)).
 
 ## 📝 Notes (WAJIB)

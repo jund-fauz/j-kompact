@@ -278,7 +278,7 @@ Sejak `0.14.0` `KArray` hanya punya method yang bekerja pada item-nya sendiri ([
 | `mapToGroups(callback)` | `callback(value, index)` mengembalikan `[key, value]`; hasilnya `KObject` berisi `KArray` nilai per key |
 | `mapToDictionary(callback)` | Seperti `mapToGroups`, tapi grupnya array biasa |
 | `implode(glue)` | Item digabung dengan `glue`, sama dengan `join(glue)` (`null` / `undefined` jadi teks kosong) |
-| `combine(values)` | `KObject` yang memakai item sebagai key dan `values` (iterable apa pun) sebagai nilai |
+| `combine(values)` | `KObject` yang memakai item sebagai key dan `values` (iterable apa pun) sebagai nilai, sesuai posisi. Key yang tidak punya nilai di posisinya (`values` lebih pendek) mendapat `undefined`; nilai yang berlebih diabaikan |
 
 #### Memotong, paging, dan membentuk
 
@@ -438,7 +438,7 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 | `mergeRecursive(other)` | Seperti `merge`, tapi objek dengan key sama digabung per key, dan nilai lain dengan key sama menjadi satu array (`{ a: 1 }` + `{ a: 2 }` → `{ a: [1, 2] }`) |
 | `replaceRecursive(other)` | Seperti `merge`, tapi objek dengan key sama digabung per key dan nilai lain dari `other` menang |
 | `union(other)` | `KObject` baru dengan key objek ini ditambah key `other` yang belum dimilikinya |
-| `combine(values)` | `KObject` baru yang memakai **value** objek ini sebagai key dan `values` (iterable apa pun) sebagai nilai |
+| `combine(values)` | `KObject` baru yang memakai **value** objek ini sebagai key dan `values` (iterable apa pun) sebagai nilai, sesuai posisi. Key yang tidak punya nilai di posisinya (`values` lebih pendek) mendapat `undefined`; nilai yang berlebih diabaikan |
 | `sortKeys()` / `sortKeysDesc()` / `sortKeysUsing(callback)` | `KObject` baru dengan key diurutkan naik / turun / menurut `callback(keyA, keyB) => number` (key bilangan bulat selalu di depan menurut urutan angka) |
 | `diffKeys(other)` / `intersectByKeys(other)` | Entri yang key-nya tidak ada di / juga ada di `other` |
 | `diffAssoc(other)` / `intersectAssoc(other)` | Entri yang tidak ada di / juga ada di `other` dengan key **dan** value yang sama (`===`) |

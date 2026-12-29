@@ -119,6 +119,35 @@ function addBlankLines(code: string): string {
   return result.join('\n')
 }
 
+/**
+ * ts-to-jsdoc keeps only the implementation of an overloaded method or function, without the JSDoc above the first
+ * overload: moves that JSDoc down to the implementation (the line that ends with `{`), so the built file keeps it.
+ */
+export function moveOverloadDocs(code: string): string {
+  const lines = code.split('\n'),
+    signature = /^\s*(export )?(static |function |async )*[\w$]+(<.*>)?\(.*\)(: .*)?$/
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*\/\*\*/.test(lines[i]!))
+      continue
+    let end = i
+    while (end < lines.length && !lines[end]!.includes('*/'))
+      end++
+    // the overload signatures (no body) right after the JSDoc, blank lines between them allowed
+    let next = end + 1, overloads = 0
+    while (next < lines.length && (lines[next]!.trim() === '' || (signature.test(lines[next]!) && !lines[next]!.trimEnd().endsWith('{')))) {
+      if (lines[next]!.trim() !== '')
+        overloads++
+      next++
+    }
+    if (!overloads || next >= lines.length || !lines[next]!.trimEnd().endsWith('{'))
+      continue
+    const doc = lines.splice(i, end - i + 1)
+    lines.splice(next - doc.length, 0, ...doc)
+    i = next
+  }
+  return lines.join('\n')
+}
+
 export type BuildGasOptions = {
   /** Folder of the TypeScript source. */
   srcDir: string
@@ -159,7 +188,7 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   // it runs on a copy of src/ where those names are renamed, and they are renamed back afterwards
   const renamed = ['toString'].map(name => ({ name, placeholder: `__jKompact_${name}__` }))
   for (const file of (readdirSync(srcDir, { recursive: true }) as string[]).filter(file => file.endsWith('.ts'))) {
-    const code = renamed.reduce((code, { name, placeholder }) => code.replace(new RegExp(`(?<![.\\w$])${name}\\b`, 'g'), placeholder), readFileSync(join(srcDir, file), 'utf8'))
+    const code = renamed.reduce((code, { name, placeholder }) => code.replace(new RegExp(`(?<![.\\w$])${name}\\b`, 'g'), placeholder), moveOverloadDocs(readFileSync(join(srcDir, file), 'utf8').replace(/\r\n/g, '\n')))
     mkdirSync(dirname(join(srcCopyDir, file)), { recursive: true })
     writeFileSync(join(srcCopyDir, file), code)
   }

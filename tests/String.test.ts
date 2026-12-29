@@ -28,7 +28,7 @@ describe('KString', () => {
       [LowerCase, 'nama lengkap saya'],
       [UpperCase, 'NAMA LENGKAP SAYA']
     ])('should split camelCase into words with mode %s', ([mode, expected]) => {
-      expect(initString('namaLengkapSaya').normalizeFromCamelCase(mode as any)!.toString()).toBe(expected)
+      expect(initString('namaLengkapSaya').normalizeFromCamelCase(mode as Parameters<KString['normalizeFromCamelCase']>[0])!.toString()).toBe(expected)
     })
   })
 
