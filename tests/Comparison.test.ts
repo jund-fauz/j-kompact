@@ -137,6 +137,13 @@ describe('sameWith (arrays and options)', () => {
     expect(sameWith([1, 2], [1, 3], { withLog: false })).toBe(false)
   })
 
+  it('should not change the order of the compared arrays', () => {
+    const value = [3, 1, 2], other = [2, 3, 1]
+    expect(sameWith(value, other)).toBe(true)
+    expect(value).toEqual([3, 1, 2])
+    expect(other).toEqual([2, 3, 1])
+  })
+
   it('should not log by default and log when withLog is true', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     sameWith(1, 1)

@@ -38,7 +38,7 @@ export function isSame(...arr: unknown[]): boolean {
 /**
  * Checks whether `value` equals the other values, using `And` (default) or `Or` logic.
  * Objects match when every key of the other value has the same (`===`) value in `value`;
- * arrays match when their sorted values are equal (note: both arrays are sorted in place).
+ * arrays match when their sorted values are equal (the arrays themselves are not changed).
  * The other values are flattened unless they are all arrays. `withLog` logs both sides.
  * The last value is only read as options if it has `withLog` (default `false`) or `logic`.
  */
@@ -61,7 +61,7 @@ export function sameWith<T>(value: T, ...arr: T[] | [{ withLog?: boolean, logic?
       case isObject(value) && isObject(val):
         return Object.keys(val as object).every(key => (val as Record<string, unknown>)[key] === (value as Record<string, unknown>)[key])
       case isAllArray(value, val):
-        return toString((val as unknown[]).sort()) === toString((value as unknown[]).sort())
+        return toString((val as unknown[]).toSorted()) === toString((value as unknown[]).toSorted())
       default:
         return val === value
     }
