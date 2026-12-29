@@ -11,6 +11,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
+No `any` is left in the types: they follow what the code does at run time ([0017](notes/decisions/0017-tanpa-any.md)).
+Code that relied on `any` may need a type or a narrowing now, so this release is breaking for TypeScript users.
+
+### Changed
+
+- **Breaking (types):** results that were `any` are now typed after the input:
+  `first()` / `last()` (`KArray` and `KObject`) and `KObject.pull()` give `T | DefaultValue<D>` (a default that is a function gives its return value),
+  `mode()` gives `KArray<T> | null`, `collapse()` gives `KArray<ArrayElement<T>>`, `flatten()` the item type at that depth,
+  `combine(values)` gives `KObject<V | undefined>` (a missing value is `undefined`, extra values are ignored),
+  `toArray()` gives plain values (`Plain<T>[]` / `Record<string, Plain<T>>`), `dot()`, `undot()`, `collapseWithKeys()`,
+  `mergeRecursive()` and `replaceRecursive()` give their value types, and `when` / `unless` / `whenEmpty` / `whenNotEmpty`
+  give the callback result or the array / object itself.
+- **Breaking (types):** `initArray([{ a: 'x' }])` is a `KArray<{ a: 'x' }>` (it was `KArray<'x'>`), and `initArray(value)` for
+  a non-array is typed after the runtime: a string is split into strings, another iterable gives its items, any other value is wrapped.
+- **Breaking (types):** `KArray.where(key, value)` / `except(key, value)`: `key` must be a key of the item and `value` must have
+  the type of `item[key]` (both are compared with `===`). `before(value, true)` / `after(value, true)` need a value of the item type.
+- Parameters that accept anything at run time are `unknown` (`isArray`, `isString`, `isDate`, `isObject`, `isYear`, `toString`,
+  `log`, `containOneOf`, `isSame`, `notSameWith`, `isTruthy`, `isFalsy`, and the value form of `reject`, `takeUntil`, `takeWhile`,
+  `skipUntil`, `skipWhile`, `before`, `after`). `isTypeOf(type)` takes a `TypeOfResult` instead of any string.
+- `reject`, `takeUntil`, `takeWhile`, `skipUntil`, `skipWhile`, `before`, `after`, `findIndexInOrder`, `search` and `KArray.repeat`
+  have a callback overload and a value overload, so the callback parameters are typed.
+- `get(...at)` is typed with its `{ defaultIndex }` option and array indexes, `search` with values of any item type
+  (it returns `Array<[number, number]>`), `between` with `null` / `undefined` (counted as `0`), `keyOf` with arrays,
+  `flatPush` with nested arrays and the `{ many }` option, `KArray.repeat(fn)` with `(undefined, index) => T`,
+  and `retry` with the type of its `fallback`.
+- `subtract` converts every item with `Number`: `subtract('5', { positive: false })` gives the number `5`
+  (it gave the string `'5'`).
+
+### Fixed
+
+- Apps Script build: the JSDoc of overloaded methods and functions (such as `sum` and `take`) is kept in `dist/gas`.
+
 ## [0.15.0] - 2026-12-25
 
 ### Changed
@@ -81,6 +115,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `initObject()`, `initDate()` and `initString()` are renamed to `initKObject()`, `initKDate()`
   and `initKString()`, matching `initKArray()`.
+
+## [0.9.2] - 2026-12-22
+
+### Fixed
+
+- Apps Script build: the JSDoc of `dist/gas` is read by WebStorm. Conditional types in `@typedef` are kept whole,
+  `typeof X` is kept, generic classes get their `@template` tags, and cut inferred `@type` tags are dropped.
+- `NestedArray` (the type of `wrap`) is written level by level up to 10 levels (a deeper or unknown depth gives
+  `T | unknown[]`), and `ShortMonth` / `LongMonth` list the month names of every language, so WebStorm reads them too.
+  `DateObject.month` accepts the month names of every language.
+
+## [0.9.1] - 2026-12-22
+
+### Changed
+
+- CI: a new tag (`v*`) creates an Apps Script version (described by the tag name) and sets the Google Apps Script badge of the READMEs to it.
+  The code is the same as `0.9.0`.
+
+## [0.9.0] - 2026-12-22
+
+### Changed
+
+- Types: `KArray.from` has one signature (`from(arrayLikeOrIterable, mapfn?, thisArg?)`) and returns a `KArray`;
+  `lazyFlat()` returns a `KArray`; `wrap(dimension)` / `wrapInside(dimension)` are typed with the depth;
+  `extract()` returns `undefined | T | KArray<T>` instead of `any`; `KObject.fromEntries`, `map`, `filter`, `reverse`
+  and `convertValueAs` are typed after their values.
+- Types: `KString.includes` accepts numbers and arrays of values, with the `{ logic }` option last
+  (numbers are searched as text).
+
+## [0.8.0] - 2026-12-21
+
+### Changed
+
+- The `callbackFunction` type is renamed to `CallbackFunction` in the source; it is still exported as `callbackFunction`.
+- Types: `map` and `filter` of `KArray` always return a `KArray`, `cut()` always returns a `KArray`,
+  `mapToObject(callback)` returns `KObject<U>`, `mapCast(callback)` and `toObject()` are typed after the items.
+- CI: pushing to Apps Script no longer creates an Apps Script version; versions and the badge are made by hand.
 
 ## [0.7.0] - 2026-12-20
 
@@ -361,9 +432,18 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/jund-fauz/j-kompact/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/jund-fauz/j-kompact/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/jund-fauz/j-kompact/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/jund-fauz/j-kompact/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jund-fauz/j-kompact/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jund-fauz/j-kompact/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/jund-fauz/j-kompact/compare/v0.9.2...v0.10.0
+[0.9.2]: https://github.com/jund-fauz/j-kompact/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/jund-fauz/j-kompact/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/jund-fauz/j-kompact/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/jund-fauz/j-kompact/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/jund-fauz/j-kompact/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jund-fauz/j-kompact/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jund-fauz/j-kompact/compare/v0.4.1...v0.5.0
