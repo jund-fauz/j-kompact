@@ -447,7 +447,7 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 
 | Function | Result |
 |---|---|
-| `initObject(object = {})` | A new `KObject` of a plain object (not copied: `object` is that same object) |
+| `initObject(object = {})` | A new `KObject` of a plain object. The keys are **copied** (shallow) into a new object, so adding or removing keys on one does not change the other; values that are objects are still shared |
 | `isObject(...values)` | `true` when every value is a plain object (made with `{}` / `Object`) or a `KObject`. Arrays, `null`, `Date`s and instances of other classes give `false`. No value gives `true` |
 | `isEmpty(object)` | Whether a plain object has no own key. A `KObject` is never empty: use `isEmpty(k.object)` |
 | `parse(value)` | An object from a JSON string (`JSON.parse`, throws for invalid JSON), from an array whose items are all arrays (`[key, value]` entries, `Object.fromEntries`), or from an array of objects (merged from first to last). An empty array gives `{}` |
@@ -538,7 +538,7 @@ isDate('1 Jul 2026')         // true
 | `setHours(hours, min?, sec?, ms?)` | The native `setHours()` with the parts given, returning the `KDate` |
 | `lastMonth()` / `nextMonth()` | A **new** `KDate` on the 1st of the previous / next month, at the same time of day; this date is not changed |
 | `format(format, timezone = 'Asia/Jakarta')` | The date as text. In Apps Script with `Utilities.formatDate()` and its [`SimpleDateFormat` patterns](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html); elsewhere with `dayjs`, after every `y` is replaced with `Y` and every `d` with `D`. So `dd MMMM yyyy` works in both, but patterns such as `EEEE` only work in Apps Script, and outside it month names are in English |
-| `diffMonthWith(another)` | The number of **full** months from this date to `another` (a `Date` or a `KDate`), negative when `another` is earlier; one month less when the day of `another` is lower: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `diffMonthWith(another)` | The month difference from this date to `another` (a `Date` or a `KDate`): `(year difference × 12) + month difference`, then one less when the day of `another` is lower than the day of this date. Negative when `another` is earlier; then it is not a count of full months (15 March to 20 January gives `-2`): `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
 | `createDatesUntil(until, type = Monthly)` | Sets **this** date to the 1st of its month, then returns a `KArray` of this same `KDate` and a new `KDate` on the 1st of every following month, until the month of `until`, included. An `until` before this month gives an empty `KArray`. `Monthly` is the only `type` |
 
 | Function | Result |
@@ -608,15 +608,17 @@ isFalsy(0, '', null)                   // true
 ## Math and operations
 
 ```ts
-import { roundup, rounddown, sum, subtract, max, range } from '@jund-fauz/j-kompact'
+import { roundup, rounddown, diff, sum, subtract, max, min, range } from '@jund-fauz/j-kompact'
 
 roundup(1.2)                          // 2
 rounddown(1.8)                        // 1
+diff(3, 10)                           // 7
 sum(1, '2', [3])                      // 6
 subtract(10, 3, [2])                  // 5
 subtract(3, 10)                       // 7
 subtract(3, 10, { positive: false })  // -7
 max(1, [5, 3])                        // 5
+min(4, [5, 1])                        // 1
 range(1, 5)                           // [1, 2, 3, 4, 5]
 ```
 
@@ -625,14 +627,16 @@ range(1, 5)                           // [1, 2, 3, 4, 5]
 | `roundup(number)` / `rounddown(number)` | `Math.ceil()` / `Math.floor()` (`roundup(-1.5)` → `-1`) |
 | `sum(...values)` | The total of the values, nested arrays flattened, with the rules of [`KArray.sum()`](#order-and-numbers): only strings are summed without floating point errors (`sum('0.1', ['0.2'])` → `0.3`), a mix goes through `Number()`, a non-numeric value gives `NaN`, no value gives `0` |
 | `subtract(...values)` | The first value minus the rest, nested arrays flattened (strings go through `Number()`). Option `positive` (default `true`: the result goes through `Math.abs()`; `false` keeps the sign). No value gives `0`; one value is returned as it is (with `positive: false` a string stays a string) |
-| `max(...values)` | `Math.max()` of the values, nested arrays flattened (numeric strings are converted) |
+| `diff(aNumber, anotherNumber)` | The distance between the two numbers, `Math.abs(aNumber - anotherNumber)`, so the order does not matter: `diff(3, 10)` and `diff(10, 3)` → `7` |
+| `max(...values)` | `Math.max()` of the values, nested arrays flattened (numeric strings are converted). No value gives `-Infinity` |
+| `min(...values)` | `Math.min()` of the values, nested arrays flattened (numeric strings are converted). No value gives `Infinity` |
 | `range(from, until)` | The integers from `from` to `until`, both included: `range(3, 3)` → `[3]`. Throws `'until' harus lebih besar atau sama dengan 'from'` (`'until' should be greater than or equal to 'from'`) when `until` is lower |
 
 ## Logic
 
 | Function | Result |
 |---|---|
-| `match(what, keyAndValue)` | The value of the key `what` in the object, like a `switch` written as an object: `match('b', { a: 1, b: 2 })` → `2`; `undefined` when there is no such key. `@experimental` |
+| `match(what, keyAndValue, fallback = undefined)` | Like a `switch` written as a list. `keyAndValue` is an array of `[key, value]` pairs: the value of the **first** pair whose key matches `what` is returned (`match('b', [['a', 1], ['b', 2]])` → `2`). A key matches when it is `===` `what` (any type: `1` and `'1'` are different keys, an object matches only itself), or, when the key is a **function**, when it returns a truthy value for `what`: `match(15, [[(n) => n > 10, 'big'], [0, 'zero']])` → `'big'`. A function key is always called, so to match a function itself use `(value) => value === fn`. A **value** that is a function is called with `what`, only for the matching pair (the other values are not run, like the branches of a `switch`), and its result is returned: `match(15, [[(n) => n > 10, (n) => n * 2]])` → `30`; to return a function as the value, give `() => fn`. `fallback` (default `undefined`) is returned **only when no key matches**; a matching value that is `null` / `undefined` is returned as it is (`match('a', [['a', null]], 0)` → `null`, `match('c', [['a', 1]], 0)` → `0`). A function `fallback` is called with `what` and its result is returned, only when no key matches (`match('x', [['a', 1]], (what) => 'no ' + what)` → `'no x'`); to return a function, give `() => fn`. Until `0.16.0` `keyAndValue` was an object (`match('b', { a: 1, b: 2 })`). `@experimental` |
 
 ## Iteration
 
@@ -751,7 +755,7 @@ A library only exposes its top-level functions and `var`s, not its classes: use 
 git clone https://github.com/jund-fauz/j-kompact.git
 cd j-kompact
 bun install
-bun run build:gas   # creates dist/gas/*.js (Array.js, Date.js, String.js, ..., and 0_Big.js)
+bun run build:gas   # creates dist/gas/*.js (Array.js, Date.js, String.js, ... and 0_Big.js)
 ```
 
 The build uses no bundler: one `.js` file per source file, without the `import` / `export` lines, with the TypeScript types written as JSDoc (`@param`, `@return`), class fields compiled to ES2020, and the code formatted without semicolons, with 2 spaces and single quotes.

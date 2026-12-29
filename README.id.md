@@ -447,7 +447,7 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 
 | Fungsi | Hasil |
 |---|---|
-| `initObject(object = {})` | `KObject` baru dari object biasa (tidak disalin: `object` adalah object yang sama) |
+| `initObject(object = {})` | `KObject` baru dari object biasa. Key-nya **disalin** (dangkal) ke object baru, jadi menambah atau menghapus key di salah satunya tidak mengubah yang lain; value berupa object tetap dipakai bersama |
 | `isObject(...values)` | `true` kalau semua nilai adalah object biasa (dibuat dengan `{}` / `Object`) atau `KObject`. Array, `null`, `Date`, dan instance class lain menghasilkan `false`. Tanpa nilai menghasilkan `true` |
 | `isEmpty(object)` | Apakah object biasa tidak punya key sendiri. `KObject` tidak pernah kosong: pakai `isEmpty(k.object)` |
 | `parse(value)` | Object dari string JSON (`JSON.parse`, error kalau JSON-nya tidak valid), dari array yang semua item-nya array (entry `[key, value]`, `Object.fromEntries`), atau dari array berisi object (digabung dari pertama sampai terakhir). Array kosong menghasilkan `{}` |
@@ -538,7 +538,7 @@ isDate('1 Jul 2026')         // true
 | `setHours(hours, min?, sec?, ms?)` | `setHours()` bawaan dengan bagian yang diisi saja, mengembalikan `KDate` |
 | `lastMonth()` / `nextMonth()` | `KDate` **baru** di tanggal 1 bulan sebelumnya / berikutnya, dengan jam yang sama; tanggal ini tidak berubah |
 | `format(format, timezone = 'Asia/Jakarta')` | Tanggal sebagai teks. Di Apps Script dengan `Utilities.formatDate()` dan [pola `SimpleDateFormat`](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html)-nya; di luar itu dengan `dayjs`, setelah setiap `y` diganti `Y` dan setiap `d` diganti `D`. Jadi `dd MMMM yyyy` jalan di keduanya, tapi pola seperti `EEEE` hanya jalan di Apps Script, dan di luar Apps Script nama bulannya berbahasa Inggris |
-| `diffMonthWith(another)` | Jumlah bulan **penuh** dari tanggal ini ke `another` (`Date` atau `KDate`), negatif kalau `another` lebih awal; kurang satu bulan kalau tanggal `another` lebih kecil: `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
+| `diffMonthWith(another)` | Selisih bulan dari tanggal ini ke `another` (`Date` atau `KDate`): `(selisih tahun × 12) + selisih bulan`, lalu dikurangi satu kalau tanggal `another` lebih kecil dari tanggal ini. Negatif kalau `another` lebih awal; dalam kasus itu hasilnya bukan jumlah bulan penuh (15 Maret ke 20 Januari memberi `-2`): `initDate(2026, 1, 31).diffMonthWith(new Date(2026, 2, 28))` → `1` |
 | `createDatesUntil(until, type = Monthly)` | Mengubah tanggal **ini** ke tanggal 1 bulannya, lalu mengembalikan `KArray` berisi `KDate` ini sendiri dan `KDate` baru di tanggal 1 setiap bulan berikutnya, sampai bulan `until` (ikut). `until` sebelum bulan ini menghasilkan `KArray` kosong. `Monthly` satu-satunya `type` |
 
 | Fungsi | Hasil |
@@ -608,15 +608,17 @@ isFalsy(0, '', null)                   // true
 ## Matematika dan operasi
 
 ```ts
-import { roundup, rounddown, sum, subtract, max, range } from '@jund-fauz/j-kompact'
+import { roundup, rounddown, diff, sum, subtract, max, min, range } from '@jund-fauz/j-kompact'
 
 roundup(1.2)                          // 2
 rounddown(1.8)                        // 1
+diff(3, 10)                           // 7
 sum(1, '2', [3])                      // 6
 subtract(10, 3, [2])                  // 5
 subtract(3, 10)                       // 7
 subtract(3, 10, { positive: false })  // -7
 max(1, [5, 3])                        // 5
+min(4, [5, 1])                        // 1
 range(1, 5)                           // [1, 2, 3, 4, 5]
 ```
 
@@ -625,14 +627,16 @@ range(1, 5)                           // [1, 2, 3, 4, 5]
 | `roundup(number)` / `rounddown(number)` | `Math.ceil()` / `Math.floor()` (`roundup(-1.5)` → `-1`) |
 | `sum(...values)` | Total semua nilai, array bersarang diratakan, dengan aturan [`KArray.sum()`](#urutan-dan-angka): hanya kalau semuanya string, dijumlahkan tanpa error floating point (`sum('0.1', ['0.2'])` → `0.3`); campuran diubah dengan `Number()`; nilai yang bukan angka menghasilkan `NaN`; tanpa nilai menghasilkan `0` |
 | `subtract(...values)` | Nilai pertama dikurangi sisanya, array bersarang diratakan (string diubah dengan `Number()`). Opsi `positive` (default `true`: hasilnya lewat `Math.abs()`; `false` mempertahankan tanda minus). Tanpa nilai menghasilkan `0`; satu nilai dikembalikan apa adanya (dengan `positive: false`, string tetap string) |
-| `max(...values)` | `Math.max()` dari semua nilai, array bersarang diratakan (string angka diubah jadi angka) |
+| `diff(aNumber, anotherNumber)` | Jarak antara dua angka, `Math.abs(aNumber - anotherNumber)`, jadi urutannya tidak berpengaruh: `diff(3, 10)` dan `diff(10, 3)` → `7` |
+| `max(...values)` | `Math.max()` dari semua nilai, array bersarang diratakan (string angka diubah jadi angka). Tanpa nilai menghasilkan `-Infinity` |
+| `min(...values)` | `Math.min()` dari semua nilai, array bersarang diratakan (string angka diubah jadi angka). Tanpa nilai menghasilkan `Infinity` |
 | `range(from, until)` | Bilangan bulat dari `from` sampai `until`, keduanya ikut: `range(3, 3)` → `[3]`. Error `'until' harus lebih besar atau sama dengan 'from'` (`'until' should be greater than or equal to 'from'`) kalau `until` lebih kecil |
 
 ## Logika
 
 | Fungsi | Hasil |
 |---|---|
-| `match(what, keyAndValue)` | Nilai key `what` di object, seperti `switch` yang ditulis sebagai object: `match('b', { a: 1, b: 2 })` → `2`; `undefined` kalau key itu tidak ada. `@experimental` |
+| `match(what, keyAndValue, fallback = undefined)` | Seperti `switch` yang ditulis sebagai daftar. `keyAndValue` berupa array pasangan `[key, value]`: yang dikembalikan value dari pasangan **pertama** yang key-nya cocok dengan `what` (`match('b', [['a', 1], ['b', 2]])` → `2`). Key cocok kalau `===` `what` (tipe apa saja: `1` dan `'1'` dianggap key berbeda, object hanya cocok dengan dirinya sendiri), atau, kalau key berupa **function**, kalau function itu mengembalikan nilai truthy untuk `what`: `match(15, [[(n) => n > 10, 'besar'], [0, 'nol']])` → `'besar'`. Key berupa function selalu dipanggil, jadi untuk mencocokkan function itu sendiri pakai `(value) => value === fn`. **Value** berupa function dipanggil dengan `what`, hanya untuk pasangan yang cocok (value lain tidak dijalankan, seperti cabang `switch`), dan hasilnya dikembalikan: `match(15, [[(n) => n > 10, (n) => n * 2]])` → `30`; untuk mengembalikan function sebagai value, berikan `() => fn`. `fallback` (default `undefined`) dikembalikan **hanya kalau tidak ada key yang cocok**; value yang cocok tapi bernilai `null` / `undefined` dikembalikan apa adanya (`match('a', [['a', null]], 0)` → `null`, `match('c', [['a', 1]], 0)` → `0`). `fallback` berupa function dipanggil dengan `what` dan hasilnya dikembalikan, hanya kalau tidak ada key yang cocok (`match('x', [['a', 1]], (what) => 'tidak ada ' + what)` → `'tidak ada x'`); untuk mengembalikan function, berikan `() => fn`. Sampai `0.16.0`, `keyAndValue` berupa object (`match('b', { a: 1, b: 2 })`). `@experimental` |
 
 ## Perulangan
 
