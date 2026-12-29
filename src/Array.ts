@@ -33,12 +33,19 @@ export class KArray<T> extends Array<T> {
     batchSize = 50000
     withLog = false
 
+    /**
+     * `Array.from` that returns a `KArray` (optionally mapping each value with `mapfn`).
+     */
     static override from<T, U = T>(arrayLikeOrIterable: ArrayLike<T> | Iterable<T>, mapfn?: (value: T, index: number) => U, thisArg?: unknown): KArray<U> {
         // Array.from builds the result with `this` (KArray), so only the return type needs narrowing
         return (mapfn ? super.from(arrayLikeOrIterable, mapfn, thisArg) : super.from(arrayLikeOrIterable)) as KArray<U>
     }
 
 
+    /**
+     * Creates a `KArray` of `count` items (default 1): the value repeated, or, when the value is a function,
+     * the results of calling it with `(undefined, index)` (zero-based).
+     */
     static repeat<T>(callback: (value: undefined, no: number) => T, count?: number): KArray<T>
 
     static repeat<T>(value: T, count?: number): KArray<T>
@@ -47,6 +54,10 @@ export class KArray<T> extends Array<T> {
         return super.from({ length: count }, typeof valueOrFunction === 'function' ? valueOrFunction as (value: undefined, no: number) => T : () => valueOrFunction as T) as KArray<T>
     }
 
+    /**
+     * Creates a `KArray` from an array or a single value (the implementation behind `initArray`).
+     * A string is split by `', '` unless `notSplitString: true`; `flatting`, `deleteNull`, `unique` are applied in that order.
+     */
     static init<const T>(array: readonly T[], options?: KArrayOptions): KArray<T>
 
     static init<const T>(array?: T, options?: KArrayOptions): ToKArray<T>
@@ -64,6 +75,10 @@ export class KArray<T> extends Array<T> {
         return result
     }
 
+    /**
+     * The zero-based index of the `order`-th (default: first) item that equals the value (`===`) or passes the callback;
+     * `undefined` if there is none.
+     */
     findIndexInOrder(callback: CallbackFunction<T, unknown>, order?: number): number | undefined
 
     findIndexInOrder(value: T, order?: number): number | undefined
@@ -83,10 +98,16 @@ export class KArray<T> extends Array<T> {
         return result
     }
 
+    /**
+     * Maps the values, then converts the result into a `KObject` (see `toObject`).
+     */
     mapToObject<U>(callbackFn: CallbackFunction<T, U>): KObject<U> {
         return this.map(callbackFn).toObject()
     }
 
+    /**
+     * A new array with every value converted to a string (with its `toString()`).
+     */
     castToString(): KArray<string> {
         return this.map(data => typeof data !== 'string' ? (data as { toString(): string }).toString() : data) as unknown as KArray<string>
     }
@@ -106,8 +127,9 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * One-based `slice`: `start` / `end` count from 1 (negative from the end) and must not be 0.
-     * `slice()` itself is the native, zero-based one.
+     * One-based `slice`: `start` / `end` count from 1, `end` is inclusive and `null` means to the end;
+     * negative values work like the native `slice` (a negative `end` drops that many items from the end).
+     * Throws if `start` or `end` is 0. `slice()` itself is the native, zero-based one.
      */
     cut(start: number, end: number | null = null): KArray<T> {
         if (sameWith(0, start, end, { logic: Or, withLog: this.withLog }))
@@ -118,7 +140,7 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Returns the values after the given value.
+     * Returns the values after the first occurrence of the given value (a copy of all values if it is not found).
      */
     cutAfter(value: T): KArray<T> {
         return this.cut(
@@ -128,7 +150,8 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Returns the values before the given value.
+     * Returns the values before the first occurrence of the given value.
+     * If it is not found, all values except the last are returned; if it is the first value, it throws.
      */
     cutBefore(value: T): KArray<T> {
         return this.cut(
@@ -145,7 +168,8 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Joins the values into a readable list, with a conjunction (default: `'dan'`) before the last item.
+     * Joins the values into a readable list, with a conjunction before the last item
+     * (`and`, default: `'dan'` / `'and'` depending on the language; `separator`, default: `', '`).
      */
     readableJoin(options: { and?: string; separator?: string } = {}): string {
         switch (this.length) {
@@ -166,6 +190,7 @@ export class KArray<T> extends Array<T> {
      */
     flatPush(...values: Array<Nested<T>> | [...Array<Nested<T>>, { many?: boolean }]): KArray<T> {
         const { many = false } = getOptions<{ many?: boolean }>(values),
+            /** Pushes the items onto the array in chunks of `batchSize`. */
             process = (items: T[]) => this.batch(items.length, (_, i) => super.push(...items.slice(i, i + this.batchSize)))
         if (many)
             (values as Array<T | T[]>).forEach(items => items && process(lazyWrap(items) as T[]))
@@ -174,19 +199,31 @@ export class KArray<T> extends Array<T> {
         return this
     }
 
+    /**
+     * `map` typed to return a `KArray`.
+     */
     override map<U>(callbackfn: CallbackFunction<T, U>): KArray<U> {
         return super.map(callbackfn as (value: T, index: number, array: T[]) => U) as KArray<U>
     }
 
     // `U[] | U` in this order: WebStorm's JSDoc engine reads `U | U[]` and `ReadonlyArray<U>` as the whole tuple.
+    /**
+     * `flatMap` typed to return a `KArray`.
+     */
     override flatMap<U>(callbackfn: CallbackFunction<T, U[] | U>): KArray<U> {
         return super.flatMap(callbackfn as (value: T, index: number, array: T[]) => U[] | U) as KArray<U>
     }
 
+    /**
+     * `filter` typed to return a `KArray`.
+     */
     override filter(predicate: CallbackFunction<T, unknown>): KArray<T> {
         return super.filter(predicate as (value: T, index: number, array: T[]) => unknown) as KArray<T>
     }
 
+    /**
+     * In-place `filter`: keeps only the values that pass the predicate and returns the array itself.
+     */
     change(predicate: CallbackFunction<T, boolean>): KArray<T> {
         let writeIndex = 0
         this.iterate((data: T, no: number) => {
@@ -205,6 +242,9 @@ export class KArray<T> extends Array<T> {
         return this.change(data => isArray(data) || data instanceof Array ? !!initArray(data).delete(flattenValues) : !flattenValues.includes(data))
     }
 
+    /**
+     * Calls the callback with the indexes from `from` up to `length`, stepping by `batchSize`.
+     */
     batch<U>(length: number, callbackFunction: CallbackFunction<T, U>, from = 0) {
         iterate((i: number) => callbackFunction(this[i] as T, i, this), {
             until: length,
@@ -213,6 +253,9 @@ export class KArray<T> extends Array<T> {
         })
     }
 
+    /**
+     * Flattens nested arrays of any depth in-place and returns the array itself (unchanged if nothing is nested).
+     */
     override lazyFlat(): KArray<T> {
         if (this.some(isArray)) {
             const flattened = (this.flat(Infinity) as Array<T>).asKArray() as KArray<T>
@@ -222,11 +265,16 @@ export class KArray<T> extends Array<T> {
         return this
     }
 
+    /**
+     * Gets the value at a one-based index (negative: from the end; `0` gives `undefined`).
+     * With `{ defaultIndex: true }` positive indexes are zero-based. Several indexes give a `KArray` of values.
+     */
     get(...at: Array<number | number[]> | [...Array<number | number[]>, { defaultIndex?: boolean }]): T | KArray<T | undefined> | undefined {
         const { defaultIndex = false } = getOptions<{ defaultIndex?: boolean }>(at),
             // getOptions took the options away: only the indexes (and arrays of them) are left
             flattenAt = initArray<number>(at as number[], { flatting: true })
 
+        /** The value at one index, following the rules above. */
         const process = (index: number): undefined | T => index === 0
             ? undefined
             : index > 0
@@ -235,6 +283,9 @@ export class KArray<T> extends Array<T> {
         return flattenAt.length > 1 ? flattenAt.map(process) : process(flattenAt[0] as number)
     }
 
+    /**
+     * A shallow copy of the array (of the same class).
+     */
     clone(): KArray<T> {
         return this.like_([...this])
     }
@@ -260,16 +311,28 @@ export class KArray<T> extends Array<T> {
         return result
     }
 
+    /**
+     * Inserts the values (nested arrays flattened) after the one-based position `at` (zero-based index `at`),
+     * in-place, and returns the array itself.
+     */
     addAfter(at: number, ...data: T[]): this {
         data = data.lazyFlat()
         this.batch(data.length, (_, i) => this.splice(at + i, 0, ...data.slice(i, i + this.batchSize)))
         return this
     }
 
+    /**
+     * Removes every falsy value (`null`, `undefined`, `0`, `''`, `false`, `NaN`) in-place.
+     */
     deleteNull(): KArray<T> {
         return this.change(data => !!data)
     }
 
+    /**
+     * Finds the runs of consecutive matching values (equal to one of the values, or passing the callback;
+     * strings are trimmed first) and returns them as `[firstIndex, lastIndex]` pairs. Indexes are zero-based
+     * plus `plus` (default `0`).
+     */
     search(callback: (value: T) => unknown, options?: { plus?: number }): Array<[number, number]>
 
     search(values: T | readonly T[], options?: { plus?: number }): Array<[number, number]>
@@ -286,6 +349,7 @@ export class KArray<T> extends Array<T> {
             log(`Index Plus: ${plus}`)
         }
         const list = typeof search === 'function' ? [] : lazyWrap(search as T | T[]),
+            /** Tests one value: the callback, or whether it is in the list. */
             matches = typeof search === 'function' ? search as (value: T) => unknown : (value: T) => list.includes(value)
         this.iterate((data, index) => {
             let value = data
@@ -304,24 +368,36 @@ export class KArray<T> extends Array<T> {
         return rows
     }
 
+    /**
+     * The first item whose `key` is `val` (compared with `===`); `undefined` if there is none.
+     */
     where<K extends keyof T>(key: K, val: T[K]): T | undefined {
         return this.find(k => k[key] === val)
     }
 
+    /**
+     * Removes the items whose `key` is `val` (compared with `===`) in-place and returns the array itself.
+     */
     except<K extends keyof T>(key: K, val: T[K]): KArray<T> {
         return this.change(k => k[key] !== val)
     }
 
+    /**
+     * Wraps the whole array in `dimension` levels of arrays; the outer one is a `KArray`.
+     */
     wrap<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<ArrayElement<NestedArray<KArray<T>, Dimension>>> {
         return this.like_(wrap(this, dimension) as unknown as Iterable<ArrayElement<NestedArray<KArray<T>, Dimension>>>)
     }
 
+    /**
+     * A new array with each value wrapped in `dimension` levels of arrays.
+     */
     wrapInside<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<NestedArray<T, Dimension>> {
         return this.map(value => wrap(value, dimension))
     }
 
     /**
-     * Removes duplicates (and falsy values) in-place.
+     * Flattens nested arrays and removes duplicates (and falsy values) in-place.
      */
     unique(): KArray<T> {
         this.lazyFlat().deleteNull()
@@ -331,6 +407,9 @@ export class KArray<T> extends Array<T> {
         return this
     }
 
+    /**
+     * Transposes a 2D array (rows become columns), using the length of the first row.
+     */
     toParam(): KArray<KArray<ArrayElement<T>>> {
         let result: KArray<KArray<ArrayElement<T>>> = this.like_<KArray<ArrayElement<T>>>([])
         for (let i = 0; i < (this[0] as unknown as readonly unknown[]).length; i++)
@@ -343,6 +422,7 @@ export class KArray<T> extends Array<T> {
      */
     extract(...at: number[] | [{ useWrap?: number; isZeroBasedIndex?: boolean }]): undefined | T | KArray<T> {
         const { useWrap = 0, isZeroBasedIndex = false } = getOptions<{ useWrap?: number; isZeroBasedIndex?: boolean }>(at),
+            /** Gets the column value of one row, wrapped when `useWrap` is set. */
             process = (content: KArray<T>, at: number) => {
                 const result = content.get(at + +isZeroBasedIndex)
                 return useWrap ? initArray(wrap(result, useWrap)) : result
@@ -352,6 +432,10 @@ export class KArray<T> extends Array<T> {
         return result.length > 1 ? result : result[0]
     }
 
+    /**
+     * Sorts in-place: `Ascending` (default), `Descending`, or with a compare function.
+     * Without a function, numbers are compared as numbers and anything else with `localeCompare`.
+     */
     override sort(orderBy?: OrderBy | ((a: T, b: T) => number)): this {
         if (!orderBy)
             orderBy = Ascending
@@ -367,12 +451,18 @@ export class KArray<T> extends Array<T> {
         })
     }
 
+    /**
+     * Converts into a `KObject`: from `[key, value]` pairs when every item is an array, otherwise by merging the objects.
+     */
     toObject(): KObject<T> {
         if (this.every(isArray))
             return KObject.fromEntries(this as unknown as KArray<[PropertyKey, T]>)
         return KObject.assign(this as unknown as KArray<Record<string, T>>)
     }
 
+    /**
+     * Calls the callback for every item; returning `Break` stops the loop.
+     */
     iterate(callbackFunc: CallbackFunction<T, void>) {
         iterate(i => callbackFunc(this[i] as T, i, this), { from: 0, until: this.length, untilBefore: true })
     }
@@ -398,6 +488,10 @@ export class KArray<T> extends Array<T> {
         return this.reduce((total, num) => total + Number(num), 0)
     }
 
+    /**
+     * Subtracts the other values from the first one (flattening the array in-place first); `0` if empty.
+     * With `positive: true` (default) the absolute value is returned.
+     */
     subtract(options: { positive?: boolean } = {}): number {
         const { positive = true } = options,
             flattenedArr = this.lazyFlat()
@@ -406,14 +500,23 @@ export class KArray<T> extends Array<T> {
         return positive ? Math.abs(result) : result
     }
 
+    /**
+     * The largest number.
+     */
     max(): number {
         return Math.max(...(this as KArray<number>))
     }
 
+    /**
+     * The smallest number.
+     */
     min(): number {
         return Math.min(...(this as KArray<number>))
     }
 
+    /**
+     * `[min, max]` of the numbers.
+     */
     minMax(): number[] {
         return [this.min(), this.max()]
     }
@@ -476,14 +579,23 @@ export class KArray<T> extends Array<T> {
         return [...this]
     }
 
+    /**
+     * The number of items.
+     */
     count(): number {
         return this.length
     }
 
+    /**
+     * Whether the array has no items.
+     */
     isEmpty(): boolean {
         return this.length === 0
     }
 
+    /**
+     * Whether the array has at least one item.
+     */
     isNotEmpty(): boolean {
         return this.length > 0
     }
@@ -595,10 +707,16 @@ export class KArray<T> extends Array<T> {
         return this.when<boolean, R, F>(!resolved, callback && (array => callback(array, resolved)), fallback && (array => fallback(array, resolved)))
     }
 
+    /**
+     * `when` the array is empty: runs `callback(array)`, otherwise `fallback(array)`.
+     */
     whenEmpty<R, F = undefined>(callback: (array: this) => R, fallback?: (array: this) => F): OrThis<R, this> | OrThis<F, this> {
         return this.when<boolean, R, F>(this.isEmpty(), callback, fallback)
     }
 
+    /**
+     * `when` the array is not empty: runs `callback(array)`, otherwise `fallback(array)`.
+     */
     whenNotEmpty<R, F = undefined>(callback: (array: this) => R, fallback?: (array: this) => F): OrThis<R, this> | OrThis<F, this> {
         return this.when<boolean, R, F>(this.isNotEmpty(), callback, fallback)
     }
@@ -854,7 +972,7 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Splits into `groups` arrays of (nearly) the same size; same as `split`.
+     * Same as `split`: at most `groups` arrays that are as full as possible (the last one can be shorter).
      */
     splitIn(groups: number): KArray<KArray<T>> {
         return this.split(groups)
@@ -1089,14 +1207,23 @@ export class KArray<T> extends Array<T> {
     }
 }
 
+/**
+ * Converts a plain array into a `KArray` (a copy).
+ */
 Array.prototype.asKArray = function() {
     return initArray(this)
 }
 
+/**
+ * Flattens nested arrays of any depth; returns the same array if nothing is nested, otherwise a new one.
+ */
 Array.prototype.lazyFlat = function() {
     return flat(this)
 }
 
+/**
+ * A new array without the given values (nested arrays are flattened in `values`; nested items are kept).
+ */
 Array.prototype.delete = function(...values) {
     values = values.lazyFlat()
     return this.filter(data => isArray(data) || data instanceof Array ? data.delete(values) : !values.includes(data))

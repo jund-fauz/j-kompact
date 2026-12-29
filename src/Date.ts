@@ -58,6 +58,7 @@ export function setLanguage(language: Language | 'auto'): Language {
 }
 
 /**
+ * @internal
  * The one-based number of a month name (short when it has 3 letters, else long).
  * The current language is tried first, then the other languages; 0 when it is not a month name.
  *
@@ -75,63 +76,76 @@ function monthPosition_(month: string, upperCase: boolean = true): number {
 }
 
 /**
- * A `Date` subclass with easier getters/setters (one-based month, Indonesian month
- * names), chainable methods, and a timezone-aware `format`.
+ * A `Date` subclass with easier getters/setters (one-based month, month names of the
+ * current language), chainable methods, and a timezone-aware `format`.
  * Create an instance with `initDate`.
  */
 export class KDate extends Date {
+  /** Takes the same arguments as `new Date(...)` (zero-based month); use `initDate` for a one-based month or a month name. */
   constructor(...values: number[] | [string | Date | KDate | DateObject]) {
     super(...(values as [number | string | Date]))
   }
 
   /** Getter */
 
+  /** The milliseconds (0-999). */
   get miliseconds(): number {
     return super.getMilliseconds()
   }
 
+  /** The seconds (0-59). */
   get seconds(): number {
     return super.getSeconds()
   }
 
+  /** The minutes (0-59). */
   get minutes(): number {
     return super.getMinutes()
   }
 
+  /** The hours (0-23). */
   get hours(): number {
     return super.getHours()
   }
 
+  /** The day of the month (1-31). */
   get date(): number {
     return super.getDate()
   }
 
+  /** The last day of this date's month (28-31). */
   get lastDate(): number {
     return new Date(this.year, this.month, 0).getDate()
   }
 
+  /** The one-based month (1-12). */
   get month(): number {
     return this.getMonth() + 1
   }
 
+  /** The short month name in the current language (e.g. `'JAN'`). */
   get shortMonth(): KString {
     return initString(shortMonths.get(this.month))
   }
 
+  /** The long month name in the current language (e.g. `'JANUARI'`). */
   get longMonth(): KString {
     return initString(longMonths.get(this.month))
   }
 
+  /** The full year (e.g. `2026`). */
   get year(): number {
     return this.getFullYear()
   }
 
   /** Setter */
 
+  /** Sets the day of the month (out-of-range values roll over into other months). */
   set date(date: number) {
     super.setDate(date)
   }
 
+  /** Sets the month from a one-based number or an upper-case month name (any supported language). */
   set month(month: number | string) {
     let param: number
     if (typeof month === 'string')
@@ -141,12 +155,14 @@ export class KDate extends Date {
     super.setMonth(param - 1)
   }
 
+  /** Sets the full year. */
   set year(year: number) {
     super.setFullYear(year)
   }
 
   /** Override */
 
+  /** Like `Date.setHours`, but returns this `KDate` (for chaining) instead of the timestamp. */
   override setHours(hours: number, min?: number, sec?: number, ms?: number): KDate
 
   override setHours(hours: number, min?: number, sec?: number, ms?: number): number
@@ -157,6 +173,7 @@ export class KDate extends Date {
     return this
   }
 
+  /** Sets the day of the month and returns this `KDate` (for chaining) instead of the timestamp. */
   override setDate(date: number): KDate
 
   override setDate(date: number): number
@@ -166,6 +183,10 @@ export class KDate extends Date {
     return this
   }
 
+  /**
+   * Sets the month from a one-based number or a month name (unlike `Date.setMonth`) and returns
+   * this `KDate` (for chaining). A `date` argument is ignored.
+   */
   override setMonth(month: number | string): KDate
 
   override setMonth(month: number, date?: number): number
@@ -175,20 +196,24 @@ export class KDate extends Date {
     return this
   }
 
+  /** A new `KDate` on the 1st of the previous month (this date is not changed). */
   lastMonth(): KDate {
     return new KDate(this.getTime()).setDate(1).setMonth(this.month - 1)
   }
 
+  /** A new `KDate` on the 1st of the next month (this date is not changed). */
   nextMonth(): KDate {
     return new KDate(this.getTime()).setDate(1).setMonth(this.month + 1)
   }
 
+  /** Formats this date with a date pattern in `timezone` (default `'Asia/Jakarta'`), see `formatDate`. */
   format(format: string, timezone = 'Asia/Jakarta'): string {
     return formatDate(this, format, timezone)
   }
 
   /**
-   * Counts the full months between this date and another date.
+   * Counts the full months from this date to `another` (a `Date` is converted first):
+   * the month difference, minus one when the day of `another` is lower. Negative when `another` is earlier.
    */
   diffMonthWith(another: KDate | Date): number {
     if (!(another instanceof KDate))
@@ -200,8 +225,9 @@ export class KDate extends Date {
   }
 
   /**
-   * Creates the dates from this date until `until` (inclusive), one per month.
-   * Note: sets this date to the 1st of its month.
+   * Creates the dates from this date's month until the month of `until` (inclusive), one per month on the 1st.
+   * Note: sets this date to the 1st of its month, and this same instance is the first item.
+   * `type` only supports `Monthly`.
    */
   createDatesUntil(until: KDate, type: typeof Monthly = Monthly): KArray<KDate> {
     const array: KArray<KDate> = initArray()
@@ -221,6 +247,7 @@ export class KDate extends Date {
 /**
  * Creates an `KDate` from `new Date(...)`-like arguments, a `Date` / `KDate`, or a `DateObject`.
  * Unlike `new Date(...)`, the month is one-based and can be a month name.
+ * Missing fields of a `DateObject` default to today; no argument gives the current date and time.
  *
  * @example
  * ```ts
@@ -252,6 +279,8 @@ export function initDate(...value: number[] | [number, number | string, ...numbe
 
 /**
  * Checks whether a string or `Date` object is a valid date.
+ * A string must parse to a year between 2000 and 2098 and must not start with letters followed by `-` / `_` and digits;
+ * other types give `false`.
  */
 export function isDate(value: unknown): boolean {
   if (value instanceof Date) return !isNaN(value.getTime())

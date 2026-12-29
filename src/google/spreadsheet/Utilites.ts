@@ -12,7 +12,7 @@ export function toKDate(value: number): KDate {
 }
 
 /**
- * Checks whether a value is a valid year (1999 - 2099).
+ * Checks whether a value (number or numeric string) is a valid year: strictly between 1999 and 2099 (2000 - 2098).
  */
 export function isYear(value: unknown): boolean {
   const year = Number(value)

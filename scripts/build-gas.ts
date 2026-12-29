@@ -223,6 +223,7 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   mkdirSync(outDir, { recursive: true })
   const built = listJs(es2020Dir),
     // A `<name>.types.ts` file (type declarations only) goes into `<name>.js`, before its code
+    /** Checks whether a built file comes from a `<name>.types.ts` file. */
     isTypes = (file: string) => file.endsWith('.types.js'),
     types = new Map<string, string>()
   for (const file of [...built.filter(isTypes), ...built.filter(file => !isTypes(file))]) {

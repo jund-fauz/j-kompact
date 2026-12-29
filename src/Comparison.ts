@@ -37,7 +37,9 @@ export function isSame(...arr: unknown[]): boolean {
 
 /**
  * Checks whether `value` equals the other values, using `And` (default) or `Or` logic.
- * Objects are compared key by key, arrays are compared by their sorted values.
+ * Objects match when every key of the other value has the same (`===`) value in `value`;
+ * arrays match when their sorted values are equal (note: both arrays are sorted in place).
+ * The other values are flattened unless they are all arrays. `withLog` logs both sides.
  * The last value is only read as options if it has `withLog` (default `false`) or `logic`.
  */
 export function sameWith<T>(value: T, ...arr: T[] | [{ withLog?: boolean, logic?: Logic }]): boolean {
@@ -53,6 +55,7 @@ export function sameWith<T>(value: T, ...arr: T[] | [{ withLog?: boolean, logic?
     log(`Value: ${toString(value)}`)
     log(`Compare With: ${toString(values)}`)
   }
+  /** Compares one other value with `value`. */
   const compare = (val: T) => {
     switch (true) {
       case isObject(value) && isObject(val):
@@ -77,7 +80,9 @@ export function notSameWith(value: unknown, ...arr: unknown[]): boolean {
 
 /**
  * Checks whether `value` is between `start` and `until`.
- * Supported comparisons: '<', '<=', '<=<', '<<='
+ * Supported comparisons: '<' (default, both exclusive), '<=' (both inclusive), '<=<' (only `start` inclusive),
+ * '<<=' (only `until` inclusive). `null` / `undefined` count as 0. With an array of comparisons,
+ * each value is checked with the comparison at the same index (a single value is used for all).
  */
 export function between(start: number | null | undefined, value: number | null | undefined | Array<number | null | undefined>, until: number | null | undefined, compare: CompareNumber | CompareNumber[] = '<'): boolean {
   const from = start ?? 0, to = until ?? 0
@@ -105,6 +110,7 @@ export function between(start: number | null | undefined, value: number | null |
  */
 export function lowerThan(value: number, ...comparations: CompareParam<number>): boolean {
   const { logic = And } = getOptions<{ logic?: Logic }>(comparations),
+    /** Checks whether `value` is lower than one comparison value. */
     isLowerThan = (comparation: number) => value < comparation
   return logic === And
     ? flat(comparations as number[]).every(isLowerThan)
@@ -113,6 +119,7 @@ export function lowerThan(value: number, ...comparations: CompareParam<number>):
 
 /**
  * Checks the `typeof` of many values at once, using `And` (default) or `Or` logic.
+ * `'string'` also accepts `String` / `KString` objects.
  */
 export function isTypeOf(type: TypeOfResult, ...array: CompareParam<unknown>): boolean {
   const { logic = And } = getOptions<{ logic?: Logic }>(array)

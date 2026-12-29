@@ -23,6 +23,8 @@ export function setCurrentLanguage_(language: Language) {
 }
 
 /**
+ * Returns the current language of the texts.
+ *
  * @return The language of the texts (`'id'` by default)
  */
 export function getLanguage(): Language {

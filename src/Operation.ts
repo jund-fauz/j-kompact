@@ -2,7 +2,8 @@ import { flat, getOptions, initArray } from './Array.ts'
 
 /**
  * Sums numbers or numeric strings. Nested arrays are flattened.
- * Numeric strings are summed without floating point errors (`'0.1' + '0.2'` -> `0.3`).
+ * When every value is a string, they are summed without floating point errors (`'0.1' + '0.2'` -> `0.3`);
+ * otherwise the values are added with `Number`.
  */
 export function sum(...arr: Array<number | string | Array<number | string>>): number {
   return initArray(flat(arr) as Array<number | string>).sum()

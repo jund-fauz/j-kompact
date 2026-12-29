@@ -18,10 +18,12 @@ export const UpperCase = 'uppercase'
 export class KString<T extends string = string> extends String {
   readonly _literalType!: T
 
+  /** Serializes as the primitive string in `JSON.stringify`. */
   toJSON(): string {
     return this.toString()
   }
 
+  /** Converts the text to camelCase (lowercased; non-alphanumeric separators removed and the next character uppercased). */
   toCamelCase(): KString {
     return initString(
       this
@@ -32,6 +34,11 @@ export class KString<T extends string = string> extends String {
     )
   }
 
+  /**
+   * Splits camelCase text into words (a space before every uppercase letter), then applies `mode`:
+   * `Capitalize` (default, only the first letter uppercase), `LowerCase` or `UpperCase`.
+   * Returns `''` for an empty text in `Capitalize` mode.
+   */
   normalizeFromCamelCase(mode: NormalizeMode = Capitalize): KString | '' {
     const result = this.replace(/[A-Z]/g, ' $&')
     switch (mode) {
@@ -44,6 +51,7 @@ export class KString<T extends string = string> extends String {
     }
   }
 
+  /** Uppercases the first letter and lowercases the rest; `''` for an empty text. */
   capitalize(): KString | '' {
     return this.length ? initString(this[0]!.toUpperCase() + this.slice(1).toLowerCase()) : ''
   }
@@ -58,6 +66,7 @@ export class KString<T extends string = string> extends String {
 
   override includes(...searchValues: (string | number | (string | number)[] | { logic?: Logic } | undefined)[]): boolean {
     const { logic = And } = getOptions<{ logic?: Logic }>(searchValues),
+      /** Checks one search value (a number is searched as text). */
       process = (searchValue: string | number) => super.includes(String(searchValue))
     const flattenSearchValues = searchValues.lazyFlat() as (string | number)[]
     return logic === And
@@ -65,8 +74,13 @@ export class KString<T extends string = string> extends String {
       : flattenSearchValues.some(process)
   }
 
+  /**
+   * Checks whether the text ends with the given values, using `And` (default) or `Or` logic.
+   * `caseInsensitive` (default `false`) ignores letter case.
+   */
   endWith(...searchValues: string[] | [{ logic?: Logic, caseInsensitive?: boolean }]): boolean {
     const { logic = And, caseInsensitive = false } = getOptions<{ logic?: Logic, caseInsensitive?: boolean }>(searchValues),
+      /** Checks one search value. */
       process = (searchValue: string) => caseInsensitive ? this.toLowerCase().endsWith(searchValue.toLowerCase()) : this.endsWith(searchValue)
     const flattenSearchValues = searchValues.lazyFlat() as string[]
     return logic === And
@@ -74,6 +88,7 @@ export class KString<T extends string = string> extends String {
       : flattenSearchValues.some(process)
   }
 
+  /** Pads the text with leading zeros up to `digitCount` characters (default 2). */
   formatNumber(digitCount: number = 2): string {
     return this.padStart(digitCount, '0')
   }

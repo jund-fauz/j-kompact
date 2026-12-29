@@ -4,7 +4,9 @@ import { isString } from "./String.ts";
 
 /**
  * Deeply trims strings: a plain string, an array of strings, or an object with string values.
- * Mixed arrays / objects are supported; only the strings are trimmed.
+ * Mixed arrays / objects are supported; only the strings are trimmed. The input is not mutated.
+ * Objects (plain or `KObject`, nested ones included) are returned as a `KObject`, or as plain objects with
+ * `useJsObject: true`.
  */
 export function trim<T>(value: T, options: { useJsObject?: boolean } = {}): T {
   const { useJsObject = false } = options

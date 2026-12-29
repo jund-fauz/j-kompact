@@ -10,7 +10,7 @@ import type { DefaultValue, Plain } from './Collection.types.ts'
 
 /**
  * @internal
- * Whether the value is a plain object (not an array, not null).
+ * Whether the value is a non-null, non-array object (any prototype, so also e.g. a `Date` or `KObject`).
  */
 export function isPlain_(value: unknown): value is object {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -40,7 +40,7 @@ export function resolveDefault_<D>(value: D, ...args: unknown[]): DefaultValue<D
 
 /**
  * @internal
- * The key of a group: `true` / `false` become `1` / `0`, `null` becomes an empty string.
+ * The key of a group: `true` / `false` become `1` / `0`, `null` / `undefined` become an empty string.
  */
 export function groupKey_(value: unknown): string {
   return typeof value === 'boolean' ? String(+value) : value == null ? '' : String(value)
@@ -62,7 +62,7 @@ export function toPlain_<T>(value: T): Plain<T> {
 
 /**
  * @internal
- * Converts an array to a `KArray`.
+ * Copies an array (or any iterable) into a new `KArray`.
  */
 export function toKArray_<T>(array: Iterable<T>): KArray<T> {
   return KArray.from(array) as KArray<T>
@@ -90,7 +90,7 @@ export function medianOf_(numbers: number[]): number | null {
 
 /**
  * @internal
- * The values that appear most often.
+ * The values that appear most often, or `null` when there are none.
  */
 export function modeOf_<T>(values: T[]): T[] | null {
   if (!values.length)
