@@ -38,6 +38,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0016](decisions/0016-factory-init-tanpa-k.md) | Factory kembali ke `init*` tanpa `K` | Diterima |
 | [0017](decisions/0017-tanpa-any.md) | Tanpa type `any` | Diterima |
 | [0018](decisions/0018-operation-ke-math-dan-language-base.md) | Operation.ts digabung ke Math.ts; `setLanguage` di Language.ts, `localize` di LanguageBase.ts | Diterima |
+| [0019](decisions/0019-sum-dan-subtract-konsisten.md) | `sum` dan `subtract` konsisten, `needPrecision` untuk keduanya | Diterima |
 
 ## Jurnal
 
@@ -45,4 +46,4 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 - [2026-12-21](journal/2026-12-21.md): method Collection Laravel di `KArray` dan `KObject`, `big.js` di build Apps Script.
 - [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable, rilis 0.11.0, `KObject` hanya lewat `get()` (0.12.0), tanpa cache (0.13.0), `KArray` hanya array (0.14.0, belum dirilis).
 - [2026-12-25](journal/2026-12-25.md): factory kembali ke `initArray` / `initObject` / `initDate` / `initString` ([0016](decisions/0016-factory-init-tanpa-k.md)); semua type `any` dihapus ([0017](decisions/0017-tanpa-any.md)).
-- [2026-12-29](journal/2026-12-29.md): `where` / `except` / `before` / `after` (strict) memakai type item, bukan `unknown`; rilis 0.17.1 (`sameWith` tanpa mutasi, `subtract` dengan `undefined`).
+- [2026-12-29](journal/2026-12-29.md): `where` / `except` / `before` / `after` (strict) memakai type item, bukan `unknown`; rilis 0.17.1 (`sameWith` tanpa mutasi, `subtract` dengan `undefined`) dan 0.18.0 (`sum` / `subtract` konsisten, `needPrecision`).
