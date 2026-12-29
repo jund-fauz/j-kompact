@@ -294,6 +294,7 @@ describe('KArray', () => {
 
       it('should find the first object which has the given key-value', () => {
         expect(initArray(data).where('id', 2)).toEqual(data[1])
+        // @ts-expect-error -- the value must have the type of item[key]; at runtime a different type never matches
         expect(initArray(data).where('id', '2')).toBeUndefined()
       })
 

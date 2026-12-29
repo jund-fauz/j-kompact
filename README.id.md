@@ -157,7 +157,7 @@ Urutan opsinya: `flatting`, `deleteNull`, `unique`. `KArray.init(array, options)
 | `get(...at)` | Item di indeks yang **mulai dari 1**; indeks negatif dihitung dari belakang (`-1` = item terakhir). `0` dan indeks yang melewati panjang array menghasilkan `undefined`. Beberapa indeks, atau array indeks, menghasilkan `KArray` berisi item-item itu sesuai urutan: `get(1, [3], -1)`. Opsi `defaultIndex` (default `false`): `true` membuat indeks positif mulai dari 0 (`get(1, { defaultIndex: true })` = item ke-2), tapi `0` tetap `undefined` |
 | `position(value)` | Indeks (mulai dari 1) item pertama yang `===` nilai itu, `0` kalau tidak ada |
 | `findIndexInOrder(valueOrFunction, order = 1)` | Indeks (**mulai dari 0**) item ke-`order` yang `===` nilai itu, atau yang membuat callback `(value, index, array)` mengembalikan nilai truthy; `undefined` kalau kecocokannya kurang: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
-| `where(key, value)` | Item (object) **pertama** yang `item[key]`-nya `===` `value`, atau `undefined` kalau tidak ada. `key` adalah key biasa (titik termasuk bagian key, bukan path); `value` dibandingkan ketat, jadi `where('id', '2')` tidak menemukan `{ id: 2 }`. Array tidak berubah. (Kembali ke bentuk ini di `0.14.0`: `where` Laravel yang mengembalikan semua yang cocok ada di `Collection` fluent-ts) |
+| `where(key, value)` | Item (object) **pertama** yang `item[key]`-nya `===` `value`, atau `undefined` kalau tidak ada. `key` adalah key biasa (titik termasuk bagian key, bukan path); `value` dibandingkan ketat, jadi `where('id', '2')` tidak menemukan `{ id: 2 }`. Di TypeScript, `key` harus key dari type item dan `value` harus se-type dengan `item[key]`. Array tidak berubah. (Kembali ke bentuk ini di `0.14.0`: `where` Laravel yang mengembalikan semua yang cocok ada di `Collection` fluent-ts) |
 | `search(values, { plus = 0 })` | Rentang item **berurutan** yang cocok, sebagai pasangan `[awal, akhir]` (mulai dari 0): `initArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` berupa satu nilai, array nilai (item cocok kalau sama dengan salah satunya), atau callback `(item) => boolean`. Item string di-trim dulu sebelum dibandingkan. Opsi `plus` (default `0`) ditambahkan ke setiap indeks, misalnya untuk mengubahnya jadi nomor baris. Tidak ada yang cocok → `[]`. Dengan `withLog`, nama fungsi, nilai yang dicari, isi array, dan `plus` dicetak dulu |
 
 ### Memotong: `cut()` dan `slice()`
@@ -211,7 +211,7 @@ Semua method di sini mengubah array itu sendiri dan mengembalikannya.
 | `deleteNull()` | Menghapus item falsy: `0`, `''`, `false`, `null`, `undefined`, `NaN` |
 | `unique()` | Meratakan semua tingkat, menghapus item falsy, lalu menyisakan hanya yang pertama dari setiap data ganda (`===`, jadi `2` dan `'2'` dua-duanya tetap ada). Tanpa argumen, mengembalikan array yang sama |
 | `lazyFlat()` | Meratakan semua tingkat; tidak terjadi apa-apa kalau tidak ada item yang berupa array |
-| `except(key, value)` | Menghapus item (object) yang `item[key] === value` |
+| `except(key, value)` | Menghapus item (object) yang `item[key] === value`. Di TypeScript, `key` harus key dari type item dan `value` harus se-type dengan `item[key]` |
 
 ### Urutan dan angka
 
@@ -293,7 +293,7 @@ Sejak `0.14.0` `KArray` hanya punya method yang bekerja pada item-nya sendiri ([
 | `forPage(page, perPage)` | Item satu halaman; `page` dihitung dari 1 |
 | `takeUntil(valueOrCallback)` / `takeWhile(valueOrCallback)` | Item sebelum yang pertama sama dengan (`==`) nilai itu atau lolos callback / item selama callback (atau uji nilai) lolos |
 | `skipUntil(valueOrCallback)` / `skipWhile(valueOrCallback)` | Item mulai dari yang pertama sama dengan nilai atau lolos callback / mulai dari yang pertama gagal |
-| `before(valueOrCallback, strict = false)` / `after(valueOrCallback, strict = false)` | Item sebelum / sesudah yang pertama sama dengan nilai (`==`, atau `===` kalau `strict`) atau lolos callback; `undefined` kalau tidak ada |
+| `before(valueOrCallback, strict = false)` / `after(valueOrCallback, strict = false)` | Item sebelum / sesudah yang pertama sama dengan nilai (`==`, atau `===` kalau `strict`) atau lolos callback; `undefined` kalau tidak ada. Di TypeScript, nilainya boleh type apa saja, tapi dengan `strict: true` harus se-type dengan item |
 | `pad(size, value)` | Diisi `value` sampai `size` item: di belakang kalau `size` positif, di depan kalau negatif; salinan kalau sudah cukup panjang |
 | `zip(...others)` | Setiap item dipasangkan dengan item iterable lain di indeks yang sama: `[[a1, b1], ...]` (`undefined` kalau ada yang lebih pendek) |
 | `crossJoin(...others)` | Semua kombinasi item array ini dengan satu item dari setiap iterable (hasil kali Cartesian) |

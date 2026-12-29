@@ -304,12 +304,12 @@ export class KArray<T> extends Array<T> {
         return rows
     }
 
-    where(key: string, val: unknown): T | undefined {
-        return this.find(k => (k as Record<string, T>)[key] === val)
+    where<K extends keyof T>(key: K, val: T[K]): T | undefined {
+        return this.find(k => k[key] === val)
     }
 
-    except(key: string, val: unknown): KArray<T> {
-        return this.change(k => (k as Record<string, T>)[key] !== val)
+    except<K extends keyof T>(key: K, val: T[K]): KArray<T> {
+        return this.change(k => k[key] !== val)
     }
 
     wrap<Dimension extends number = 1>(dimension: Dimension = 1 as Dimension): KArray<ArrayElement<NestedArray<KArray<T>, Dimension>>> {
@@ -927,7 +927,7 @@ export class KArray<T> extends Array<T> {
      * `undefined` if there is none.
      */
     before(callback: (value: T, index: number) => unknown): T | undefined
-    before(value: unknown, strict?: boolean): T | undefined
+    before<S extends boolean = false>(value: S extends true ? T : unknown, strict?: S): T | undefined
     before(valueOrCallback: unknown, strict = false): T | undefined {
         const at = this.findIndex(testOf_<T>(valueOrCallback, strict))
         return at > 0 ? this[at - 1] : undefined
@@ -938,7 +938,7 @@ export class KArray<T> extends Array<T> {
      * `undefined` if there is none.
      */
     after(callback: (value: T, index: number) => unknown): T | undefined
-    after(value: unknown, strict?: boolean): T | undefined
+    after<S extends boolean = false>(value: S extends true ? T : unknown, strict?: S): T | undefined
     after(valueOrCallback: unknown, strict = false): T | undefined {
         const at = this.findIndex(testOf_<T>(valueOrCallback, strict))
         return at >= 0 ? this[at + 1] : undefined

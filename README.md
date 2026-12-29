@@ -157,7 +157,7 @@ The options run in this order: `flatting`, `deleteNull`, `unique`. `KArray.init(
 | `get(...at)` | The item at a **one-based** index; a negative index counts from the end (`-1` is the last item). `0` and an index past the end give `undefined`. Several indexes, or arrays of indexes, give a `KArray` of the items in that order: `get(1, [3], -1)`. Option `defaultIndex` (default `false`): `true` makes the positive indexes zero-based (`get(1, { defaultIndex: true })` is the 2nd item), but `0` still gives `undefined` |
 | `position(value)` | The one-based index of the first item that is `===` the value, `0` if there is none |
 | `findIndexInOrder(valueOrFunction, order = 1)` | The **zero-based** index of the `order`-th item that is `===` the value, or for which the callback `(value, index, array)` returns a truthy value; `undefined` when there are fewer matches: `initArray(['a', 'b', 'a']).findIndexInOrder('a', 2)` → `2` |
-| `where(key, value)` | The **first** item (an object) whose `item[key]` is `===` `value`, or `undefined` when there is none. `key` is a plain key (a dot is part of the key, not a path); `value` is compared strictly, so `where('id', '2')` does not find `{ id: 2 }`. The array is not changed. (Back to this form in `0.14.0`: Laravel's `where` that returns all the matches is in the fluent-ts `Collection`) |
+| `where(key, value)` | The **first** item (an object) whose `item[key]` is `===` `value`, or `undefined` when there is none. `key` is a plain key (a dot is part of the key, not a path); `value` is compared strictly, so `where('id', '2')` does not find `{ id: 2 }`. In TypeScript, `key` must be a key of the item type and `value` must have the type of `item[key]`. The array is not changed. (Back to this form in `0.14.0`: Laravel's `where` that returns all the matches is in the fluent-ts `Collection`) |
 | `search(values, { plus = 0 })` | The ranges of **consecutive** matching items as zero-based `[first, last]` pairs: `initArray(['x', 'a', 'a', 'y', 'a']).search('a')` → `[[1, 2], [4, 4]]`. `values` is one value, an array of values (an item matches when it is one of them) or a callback `(item) => boolean`. String items are trimmed before they are compared. Option `plus` (default `0`) is added to every index, e.g. to turn the indexes into row numbers. No match gives `[]`. With `withLog`, the function name, the values, the array and `plus` are logged first |
 
 ### Cutting: `cut()` and `slice()`
@@ -211,7 +211,7 @@ Every method here changes the array itself and returns it.
 | `deleteNull()` | Removes the falsy items: `0`, `''`, `false`, `null`, `undefined`, `NaN` |
 | `unique()` | Flattens every level, removes the falsy items, then keeps only the first of each duplicate (`===`, so `2` and `'2'` both stay). Takes no argument and returns the same array |
 | `lazyFlat()` | Flattens every level; nothing happens when no item is an array |
-| `except(key, value)` | Removes the items (objects) whose `item[key] === value` |
+| `except(key, value)` | Removes the items (objects) whose `item[key] === value`. In TypeScript, `key` must be a key of the item type and `value` must have the type of `item[key]` |
 
 ### Order and numbers
 
@@ -293,7 +293,7 @@ Since `0.14.0` `KArray` only has the methods that work on the items themselves (
 | `forPage(page, perPage)` | The items of a page; `page` counts from 1 |
 | `takeUntil(valueOrCallback)` / `takeWhile(valueOrCallback)` | The items before the first one that equals (`==`) the value or passes the callback / the items while the callback (or value test) passes |
 | `skipUntil(valueOrCallback)` / `skipWhile(valueOrCallback)` | The items from the first one that equals the value or passes the callback / from the first one that fails |
-| `before(valueOrCallback, strict = false)` / `after(valueOrCallback, strict = false)` | The item before / after the first one that equals the value (`==`, or `===` when `strict`) or passes the callback; `undefined` when there is none |
+| `before(valueOrCallback, strict = false)` / `after(valueOrCallback, strict = false)` | The item before / after the first one that equals the value (`==`, or `===` when `strict`) or passes the callback; `undefined` when there is none. In TypeScript, the value can be of any type, but with `strict: true` it must have the item type |
 | `pad(size, value)` | Padded with `value` to `size` items: at the end when `size` is positive, at the start when negative; a copy when it is long enough |
 | `zip(...others)` | Every item paired with the items of the other iterables at the same index: `[[a1, b1], ...]` (`undefined` when one is shorter) |
 | `crossJoin(...others)` | Every combination of an item of this array with an item of each iterable (the Cartesian product) |

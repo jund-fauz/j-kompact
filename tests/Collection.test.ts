@@ -15,7 +15,9 @@ describe('KArray overrides', () => {
   it('where returns the first item whose key is === the value (v0.10.0)', () => {
     const list = arr(users)
     expect(list.where('team', 'b')).toBe(users[1])
+    // @ts-expect-error -- the value must have the type of item[key]; at runtime a different type never matches
     expect(list.where('age', '30')).toBeUndefined()
+    // @ts-expect-error -- the key must be a key of the item; a dot is not a path
     expect(list.where('tags.primary', 'x')).toBeUndefined()
     expect(list.where('name', 'Zed')).toBeUndefined()
   })
