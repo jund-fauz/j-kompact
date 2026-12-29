@@ -11,6 +11,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
+`sum` and `subtract`, as functions and as `KArray` methods, now take the same values and both have `needPrecision`
+([0019](notes/decisions/0019-sum-dan-subtract-konsisten.md)).
+
+### Added
+
+- `needPrecision` (default `false`) for `KArray.subtract()` and the functions `subtract(...values)` and `sum(...values)`: `true` calculates
+  exactly with big.js and returns a decimal string (`subtract(0.3, 0.1, { needPrecision: true })` → `'0.2'`). `KArray.sum()` already had it.
+
+### Changed
+
+- `subtract(...values)` calls `KArray.subtract()`; the result is the same.
+
+### Fixed
+
+- `KArray.sum()`, `KObject.sum()` and `sum(...values)` count `undefined` as `0`; it gave `NaN`.
+- `KArray.sum()` and `KObject.sum()` include nested arrays, like the function `sum`: `initArray([1, [2, 3]]).sum()` → `6`; it gave `NaN`.
+  The array itself is not changed.
+- `KArray.subtract()` counts `undefined` as `0`, like the function `subtract`; it gave `NaN`. The first item is now the start value
+  (it was added twice afterwards), so decimals give the same result as the function: `initArray([0.3, 0.1]).subtract()` equals `subtract(0.3, 0.1)`.
+- Types: `sum(...values)` and `subtract(...values)` accept what they handle at run time: `null`, `undefined`, readonly arrays and deeper nested arrays.
+  `needPrecision` can be a `boolean` that is only known at run time (the result is `number | string`).
+
+### Tests
+
+- `sum` and `subtract` (functions and methods) with `null` / `undefined`, nested arrays and `needPrecision`; their types.
+
 ## [0.17.1] - 2026-12-29
 
 ### Fixed
@@ -483,7 +511,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/jund-fauz/j-kompact/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/jund-fauz/j-kompact/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/jund-fauz/j-kompact/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/jund-fauz/j-kompact/compare/v0.15.0...v0.16.0
