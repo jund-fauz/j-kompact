@@ -732,6 +732,8 @@ The built files are kept in an Apps Script project: [j-kompact on Apps Script](h
 
 3. Click **Look up**, choose a version and set an identifier, e.g. `K`.
 
+**Pick a numbered version, not `HEAD (Development mode)`.** Every numbered Apps Script version is a release: its description is the tag (for example `v0.16.0`), and its changes are in the [CHANGELOG](CHANGELOG.md) and the [GitHub releases](https://github.com/jund-fauz/j-kompact/releases). `HEAD` is the latest push to `main`, which can hold changes that are not released yet, including breaking ones, and it changes without notice. Only the owners and editors of the library project can use `HEAD` anyway. To update, choose a higher version in the **Libraries** dialog after reading the CHANGELOG.
+
 ```js
 function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()

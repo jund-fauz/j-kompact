@@ -732,6 +732,8 @@ File hasil build disimpan di sebuah project Apps Script: [j-kompact di Apps Scri
 
 3. Klik **Look up**, pilih versi, lalu isi identifier, misalnya `K`.
 
+**Pilih versi bernomor, bukan `HEAD (Development mode)`.** Setiap versi Apps Script bernomor adalah sebuah rilis: deskripsinya tag-nya (misalnya `v0.16.0`), dan perubahannya ada di [CHANGELOG](CHANGELOG.md) dan [rilis GitHub](https://github.com/jund-fauz/j-kompact/releases). `HEAD` adalah push terakhir ke `main`, yang bisa berisi perubahan yang belum dirilis, termasuk yang breaking, dan berubah tanpa pemberitahuan. Lagi pula hanya pemilik dan editor project library yang bisa memakai `HEAD`. Untuk update, pilih versi yang lebih tinggi di dialog **Libraries** setelah membaca CHANGELOG.
+
 ```js
 function main() {
   const values = SpreadsheetApp.getActiveSheet().getDataRange().getValues()
