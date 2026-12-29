@@ -1,4 +1,4 @@
-import { localize } from './Language.ts'
+import { localize } from './LanguageBase.ts'
 import type { StringBoolean } from './Boolean.types.ts'
 
 const stringBoolean = ['TRUE', 'FALSE'],

@@ -1,4 +1,4 @@
-import { localize } from '../../Language.ts'
+import { localize } from '../../LanguageBase.ts'
 import { initDate, isDate, type KDate } from '../../Date.ts'
 import { between } from '../../Comparison.ts'
 

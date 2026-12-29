@@ -1,4 +1,4 @@
-import { localize } from './Language.ts'
+import { localize } from './LanguageBase.ts'
 /** Extended Array class and array helpers. */
 import { Break, iterate } from './Iteration.ts'
 import { sameWith } from './Comparison.ts'

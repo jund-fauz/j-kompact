@@ -1,59 +1,30 @@
 /**
- * The language of the texts of j-kompact: month names, the conjunction of `KArray.join`,
- * error messages and logs. The default is Indonesian (`'id'`).
- * This file imports nothing, so every file can use `localize`; `setLanguage` is in Date.ts
- * because it also switches the month names.
+ * Switching the language of the texts of j-kompact. The current language and `localize` are in LanguageBase.ts,
+ * which imports nothing; this file imports Date.ts, because `setLanguage` also switches the month names.
+ * Every call to another file is inside `setLanguage`, so the load order of the Apps Script files does not matter.
  */
 
-declare var Session: { getActiveUserLocale(): string }
-
+import { switchMonths_ } from './Date.ts'
+import { languages, localeLanguage_, localize, setCurrentLanguage_ } from './LanguageBase.ts'
 import type { Language } from './Language.types.ts'
 
-/** Every supported language, the default first. */
-export const languages: Language[] = ['id', 'en']
-
-let currentLanguage: Language = 'id'
-
 /**
- * @internal
- * Sets the language used by `localize` and `getLanguage`. Use `setLanguage`, which also switches the month names.
- */
-export function setCurrentLanguage_(language: Language) {
-  currentLanguage = language
-}
-
-/**
- * Returns the current language of the texts.
+ * Sets the language of the texts.
+ * `'auto'` takes the language of the user (`Session.getActiveUserLocale()` in Google Apps Script,
+ * the `Intl` locale elsewhere), or Indonesian when that language is not supported.
+ * In Google Apps Script the language is reset at every execution: call it at the start.
  *
- * @return The language of the texts (`'id'` by default)
+ * @return The language now used
  */
-export function getLanguage(): Language {
-  return currentLanguage
-}
-
-/**
- * Picks the text of the current language.
- *
- * @example
- * log(localize({ id: 'Menghapus proteksi', en: 'Deleting protection' }))
- */
-export function localize<T>(texts: Record<Language, T>): T {
-  return texts[currentLanguage]
-}
-
-/**
- * @internal
- * The supported language of the user's locale, or `'id'`.
- */
-export function localeLanguage_(): Language {
-  let locale = ''
-  try {
-    locale = typeof Session !== 'undefined' && typeof Session.getActiveUserLocale === 'function'
-      ? Session.getActiveUserLocale()
-      : Intl.DateTimeFormat().resolvedOptions().locale
-  } catch {
-    // no locale (e.g. a trigger without a user): the default language
-  }
-  const language = String(locale || '').slice(0, 2).toLowerCase() as Language
-  return languages.includes(language) ? language : 'id'
+export function setLanguage(language: Language | 'auto'): Language {
+  if (language === 'auto')
+    language = localeLanguage_()
+  if (!languages.includes(language))
+    throw Error(localize({
+      id: `Bahasa tidak didukung: ${language}. Pilih salah satu dari: ${languages.join(', ')}, auto`,
+      en: `Unsupported language: ${language}. Choose one of: ${languages.join(', ')}, auto`
+    }))
+  setCurrentLanguage_(language)
+  switchMonths_(language)
+  return language
 }

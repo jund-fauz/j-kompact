@@ -1,12 +1,12 @@
-import { getLanguage, languages, localeLanguage_, localize, setCurrentLanguage_ } from './Language.ts'
-import type { Language } from './Language.types.ts'
-import type { ShortMonth, LongMonth, DateObject } from './Date.types.ts'
-import { initString, type KString } from './String.ts'
 import { initArray, type KArray } from './Array.ts'
-import { isObject } from './Object.ts'
 import { between } from './Comparison.ts'
-import { Monthly } from './Type.ts'
+import type { DateObject, LongMonth, ShortMonth } from './Date.types.ts'
 import { formatDate } from './Dynamic.ts'
+import { getLanguage, languages } from './LanguageBase.ts'
+import type { Language } from './Language.types.ts'
+import { isObject } from './Object.ts'
+import { initString, type KString } from './String.ts'
+import { Monthly } from './Type.ts'
 
 /** Month names per language (upper case). */
 export const monthNames = {
@@ -34,27 +34,6 @@ export const longMonths: KArray<LongMonth> = initArray([...monthNames.id.long])
 export function switchMonths_(language: Language) {
   Array.prototype.splice.call(shortMonths, 0, shortMonths.length, ...monthNames[language].short)
   Array.prototype.splice.call(longMonths, 0, longMonths.length, ...monthNames[language].long)
-}
-
-/**
- * Sets the language of the texts.
- * `'auto'` takes the language of the user (`Session.getActiveUserLocale()` in Google Apps Script,
- * the `Intl` locale elsewhere), or Indonesian when that language is not supported.
- * In Google Apps Script the language is reset at every execution: call it at the start.
- *
- * @return The language now used
- */
-export function setLanguage(language: Language | 'auto'): Language {
-  if (language === 'auto')
-    language = localeLanguage_()
-  if (!languages.includes(language))
-    throw Error(localize({
-      id: `Bahasa tidak didukung: ${language}. Pilih salah satu dari: ${languages.join(', ')}, auto`,
-      en: `Unsupported language: ${language}. Choose one of: ${languages.join(', ')}, auto`
-    }))
-  setCurrentLanguage_(language)
-  switchMonths_(language)
-  return language
 }
 
 /**

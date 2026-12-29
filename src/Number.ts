@@ -1,4 +1,4 @@
-import { localize } from './Language.ts'
+import { localize } from './LanguageBase.ts'
 import { iterate } from "./Iteration.ts";
 
 /**

@@ -1,4 +1,4 @@
-import { localize } from './Language.ts'
+import { localize } from './LanguageBase.ts'
 import { getOptions, initArray, isAllArray, isArray, type KArray } from './Array.ts'
 import { initString, KString } from './String.ts'
 import { kArray, kObject } from './Type.ts'
