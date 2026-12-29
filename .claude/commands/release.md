@@ -20,6 +20,12 @@ Run the release procedure for `jund-fauz/j-kompact`. Bump: `$ARGUMENTS` (default
 - If any test fails or needs adjusting (new behavior, new cases), fix the tests in `tests/` and re-run until green.
 - Make sure every new behavior has a test.
 - For new functions/methods in `src/` that lack a JSDoc, add one with a short description of what it does (on the first overload for overloaded ones; `@internal` for internal helpers). Do this without confirmation.
+- **Adjust the types to the run-time behavior** of every function/method changed since the last release ([0017](../../notes/decisions/0017-tanpa-any.md)). Do this without confirmation, types only (no run-time change):
+  - Parameters accept every value the code handles on purpose (e.g. `null` / `undefined` when it uses `?? 0`, nested or readonly arrays when it flattens) and reject what gives a wrong result (`NaN`, an error).
+  - The return type covers every value that can be returned, and depends on the input (generic / overload) when the result does. No cast that hides a possible value.
+  - A function and the `KArray` / `KObject` / ... method with the same name accept the same values.
+  - Test it without casts: a call that must compile, and `// @ts-expect-error` for one that must not.
+  - A narrower type that rejects code that compiles today is **breaking (types)**: see step 3.
 - No `any` in `src/`, `tests/`, `scripts/`, `global.d.ts` (including `as any` and `KArray<any>`), and no private field `#x` in `src/`.
 
 > **STOP on a critical bug.** If you find a critical bug (e.g. a crash, data corruption, fundamentally wrong behavior, a regression that breaks a core feature, a broken Apps Script build), STOP the release procedure here. Do not continue to version bump, CHANGELOG edit, tag, or release. Report the bug to the user and wait for a decision — the release may continue only after the bug is fixed (or the user explicitly decides to proceed).
