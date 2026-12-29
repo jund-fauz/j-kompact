@@ -600,6 +600,13 @@ describe('KArray (coverage)', () => {
     expect(initArray(['10', '3']).subtract()).toBe(7)
   })
 
+  it('subtract should count null / undefined as 0, like the subtract function', () => {
+    expect(initArray([10, undefined, 3]).subtract()).toBe(7)
+    expect(initArray([undefined, 4]).subtract({ positive: false })).toBe(-4)
+    expect(initArray([10, null]).subtract()).toBe(10)
+    expect(initArray([undefined]).subtract()).toBe(0)
+  })
+
   it('isTypeOf should support the Or logic', () => {
     expect(initArray([1, value1]).isTypeOf('string', { logic: Or })).toBe(true)
     expect(initArray([1, 2]).isTypeOf('string', { logic: Or })).toBe(false)

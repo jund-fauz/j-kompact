@@ -490,13 +490,15 @@ export class KArray<T> extends Array<T> {
 
     /**
      * Subtracts the other values from the first one (flattening the array in-place first); `0` if empty.
+     * `null` / `undefined` count as 0.
      * With `positive: true` (default) the absolute value is returned.
      */
     subtract(options: { positive?: boolean } = {}): number {
         const { positive = true } = options,
             flattenedArr = this.lazyFlat()
         if (!flattenedArr.length) return 0
-        const result = flattenedArr.reduce((total, num) => total - (typeof num === 'number' ? num : Number(num)), 0) + ((flattenedArr[0] as number) * 2)
+        const [first, ...rest] = flattenedArr,
+            result = rest.reduce<number>((total, num) => total - Number(num ?? 0), Number(first ?? 0))
         return positive ? Math.abs(result) : result
     }
 
