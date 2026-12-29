@@ -1,5 +1,5 @@
 import { flat, getOptions, initArray } from './Array.ts'
-import type { Nested } from './Array.types.ts'
+import type { NestedNumber } from './Array.types.ts'
 
 /**
  * Rounds a number up (alias of `Math.ceil`).
@@ -25,23 +25,34 @@ export function diff(aNumber: number, anotherNumber: number): number {
 /**
  * Sums numbers or numeric strings. Nested arrays are flattened.
  * When every value is a string, they are summed without floating point errors (`'0.1' + '0.2'` -> `0.3`);
- * otherwise the values are added with `Number`.
+ * otherwise the values are added with `Number`, and `null` / `undefined` count as 0.
+ * With `needPrecision: true` the sum is exact (big.js) and returned as a decimal string.
  */
-export function sum(...arr: Array<number | string | Array<number | string>>): number {
-  return initArray(flat(arr) as Array<number | string>).sum()
+export function sum(...arr: Array<NestedNumber> | [...Array<NestedNumber>, { needPrecision?: false }]): number
+
+export function sum(...arr: [...Array<NestedNumber>, { needPrecision: true }]): string
+
+export function sum(...arr: [...Array<NestedNumber>, { needPrecision?: boolean }]): number | string
+
+export function sum(...arr: Array<NestedNumber> | [...Array<NestedNumber>, { needPrecision?: boolean }]): number | string {
+  const option = getOptions<{ needPrecision?: boolean }>(arr)
+  return initArray(arr).sum(option)
 }
 
 /**
  * Subtracts the rest of the values from the first one. Nested arrays are flattened.
  * `null` / `undefined` count as 0. The result is absolute unless `positive: false`.
+ * With `needPrecision: true` the result is exact (big.js) and returned as a decimal string.
  */
-export function subtract(...arr: Array<Nested<number | string | null | undefined>> | [...Array<Nested<number | string | null | undefined>>, { positive?: boolean }]): number {
-  const { positive = true } = getOptions<{ positive?: boolean }>(arr),
-    numbers = flat(arr) as Array<number | string | null | undefined>
-  if (!numbers.length) return 0
-  const [first, ...rest] = numbers,
-    result = rest.reduce<number>((total, num) => total - Number(num ?? 0), Number(first ?? 0))
-  return positive ? Math.abs(result) : result
+export function subtract(...arr: Array<NestedNumber> | [...Array<NestedNumber>, { positive?: boolean, needPrecision?: false }]): number
+
+export function subtract(...arr: [...Array<NestedNumber>, { positive?: boolean, needPrecision: true }]): string
+
+export function subtract(...arr: [...Array<NestedNumber>, { positive?: boolean, needPrecision?: boolean }]): number | string
+
+export function subtract(...arr: Array<NestedNumber> | [...Array<NestedNumber>, { positive?: boolean, needPrecision?: boolean }]): number | string {
+  const option = getOptions<{ positive?: boolean, needPrecision?: boolean }>(arr)
+  return initArray(arr).subtract(option)
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { diff, max, min, rounddown, roundup, subtract, sum } from '../src'
 
 describe('roundup', () => {
@@ -58,6 +58,43 @@ describe('subtract', () => {
     expect(subtract(10, undefined, [null, 3, [2, ['1']]])).toBe(4)
     // @ts-expect-error -- a boolean is not a number, a numeric string, null or undefined
     subtract(10, true)
+  })
+})
+
+describe('sum and subtract: same values and options', () => {
+  it('sum should accept null / undefined (0) and nested arrays without a cast, and reject other types', () => {
+    expect(sum(10, undefined, [null, 3, [2, ['1']]])).toBe(16)
+    expect(sum()).toBe(0)
+    // @ts-expect-error -- a boolean is not a number, a numeric string, null or undefined
+    sum(10, true)
+  })
+
+  it('should not change the arrays given as values', () => {
+    const values = [1, [2, 3]]
+    sum(values)
+    subtract(values)
+    expect(values).toEqual([1, [2, 3]])
+  })
+
+  it('should give an exact decimal string with needPrecision', () => {
+    const total = sum(0.1, [0.2, null], { needPrecision: true }),
+      difference = subtract(0.3, [0.1, undefined], { needPrecision: true })
+    expect(total).toBe('0.3')
+    expect(difference).toBe('0.2')
+    expect(subtract(0.1, 0.3, { needPrecision: true })).toBe('0.2')
+    expect(subtract(0.1, 0.3, { needPrecision: true, positive: false })).toBe('-0.2')
+    expect(subtract({ needPrecision: true })).toBe('0')
+    expectTypeOf(total).toEqualTypeOf<string>()
+    expectTypeOf(difference).toEqualTypeOf<string>()
+  })
+
+  it('should give a number without needPrecision, and a type for an option only known at run time', () => {
+    const needPrecision = [1].length > 5 as boolean
+    expectTypeOf(sum(1, { needPrecision: false })).toEqualTypeOf<number>()
+    expectTypeOf(subtract(1, { needPrecision: false })).toEqualTypeOf<number>()
+    expectTypeOf(sum(1, { needPrecision })).toEqualTypeOf<number | string>()
+    expectTypeOf(subtract(1, { needPrecision })).toEqualTypeOf<number | string>()
+    expect(subtract(3, 1, { needPrecision })).toBe(2)
   })
 })
 
