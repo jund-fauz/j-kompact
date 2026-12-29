@@ -11,6 +11,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-29
+
+`min` and `diff` are new, and `match` (`@experimental`) takes a list of `[key, value]` pairs, with callback keys,
+callback values and a `fallback`. The math functions are in one file, and the language code is split so that the files
+no longer import each other in a circle ([0018](notes/decisions/0018-operation-ke-math-dan-language-base.md)).
+
+### Added
+
+- `min(...values)`: the smallest number, nested arrays flattened (`min()` gives `Infinity`).
+- `diff(aNumber, anotherNumber)`: the distance between two numbers (`Math.abs(aNumber - anotherNumber)`).
+
+### Changed
+
+- **Breaking (`@experimental`):** `match(what, keyAndValue, fallback)` takes an array of `[key, value]` pairs instead of an object:
+  `match('b', [['a', 1], ['b', 2]])` → `2`. A key matches when it is `===` `what` (keys can be of any type), or, when it is
+  a function, when it returns a truthy value for `what`. A value that is a function is called with `what` for the matching pair
+  only (use `() => fn` to return a function). `fallback` (default `undefined`, a function is called with `what`) is returned only
+  when no key matches; a matching `null` / `undefined` value is returned as it is.
+- `sum`, `subtract` and `max` moved from `Operation.ts` to `Math.ts`; their names and behavior are the same.
+  In Google Apps Script `Operation.js` is gone: remove it from a project that copies `dist/gas` (its functions are in `Math.js`).
+- `setLanguage` moved from `Date.ts` to `Language.ts`. `languages`, `getLanguage` and `localize` are in the new `LanguageBase.ts`,
+  which imports nothing. The exports of the package are the same. In Google Apps Script add `LanguageBase.js` to a project that copies `dist/gas`.
+
+### Documentation
+
+- Every function and method has a JSDoc description, and the descriptions that did not match the code were corrected
+  (`cut`, `cutAfter`, `cutBefore`, `readableJoin`, `unique`, `splitIn`, `initObject`, `toJSObject`, `diffMonthWith`,
+  `createDatesUntil`, `isDate`, `isYear`, `sum`, `trim`, ...).
+- README: `initObject` copies the keys of the object (it said the object was not copied); `diffMonthWith` documents its formula
+  (a negative result is not a count of full months).
+
+### Tests
+
+- `match`: pairs, `===` keys, callback keys and values, `fallback` (also as a function, and not used for a matching `null`).
+- `min` and `diff`; the tests of `Operation.test.ts` moved to `Math.test.ts`.
+
 ## [0.16.0] - 2026-12-29
 
 No `any` is left in the types: they follow what the code does at run time ([0017](notes/decisions/0017-tanpa-any.md)).
@@ -432,7 +468,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/jund-fauz/j-kompact/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/jund-fauz/j-kompact/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jund-fauz/j-kompact/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/jund-fauz/j-kompact/compare/v0.13.0...v0.14.0
