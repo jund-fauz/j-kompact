@@ -44,6 +44,15 @@ describe('subtract', () => {
   it('should keep the sign when positive is false', () => {
     expect(subtract(3, 10, { positive: false })).toBe(-7)
   })
+
+  it.for([
+    [[10, undefined, 3], 7],
+    [[undefined, 4], -4],
+    [[10, null], 10],
+    [[undefined], 0]
+  ])('should count null / undefined in %o as 0', ([param, expected]) => {
+    expect(subtract(...(param as number[]), { positive: false })).toBe(expected)
+  })
 })
 
 describe('max', () => {
