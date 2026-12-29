@@ -11,6 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-29
+
+### Fixed
+
+- `sameWith` no longer sorts the compared arrays in place: it compares sorted copies, so the arrays you pass keep their order.
+- `subtract(...values)` counts `undefined` as `0`, like `null`; it gave `NaN`.
+
+### Documentation
+
+- README: `subtract` with one value returns a number (it said a string stays a string with `positive: false`).
+
+### Tests
+
+- `sameWith` keeps the order of both arrays; `subtract` with `null` / `undefined`.
+
 ## [0.17.0] - 2026-12-29
 
 `min` and `diff` are new, and `match` (`@experimental`) takes a list of `[key, value]` pairs, with callback keys,
@@ -468,7 +483,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/jund-fauz/j-kompact/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/jund-fauz/j-kompact/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/jund-fauz/j-kompact/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jund-fauz/j-kompact/compare/v0.14.0...v0.15.0
