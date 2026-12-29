@@ -1,4 +1,5 @@
 import { flat, getOptions, initArray } from './Array.ts'
+import type { Nested } from './Array.types.ts'
 
 /**
  * Rounds a number up (alias of `Math.ceil`).
@@ -34,9 +35,9 @@ export function sum(...arr: Array<number | string | Array<number | string>>): nu
  * Subtracts the rest of the values from the first one. Nested arrays are flattened.
  * `null` / `undefined` count as 0. The result is absolute unless `positive: false`.
  */
-export function subtract(...arr: Array<number | string | Array<number | string>> | [...Array<number | string | Array<number | string>>, { positive?: boolean }]): number {
+export function subtract(...arr: Array<Nested<number | string | null | undefined>> | [...Array<Nested<number | string | null | undefined>>, { positive?: boolean }]): number {
   const { positive = true } = getOptions<{ positive?: boolean }>(arr),
-    numbers = flat(arr) as Array<number | string>
+    numbers = flat(arr) as Array<number | string | null | undefined>
   if (!numbers.length) return 0
   const [first, ...rest] = numbers,
     result = rest.reduce<number>((total, num) => total - Number(num ?? 0), Number(first ?? 0))

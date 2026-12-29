@@ -51,7 +51,13 @@ describe('subtract', () => {
     [[10, null], 10],
     [[undefined], 0]
   ])('should count null / undefined in %o as 0', ([param, expected]) => {
-    expect(subtract(...(param as number[]), { positive: false })).toBe(expected)
+    expect(subtract(...param as Array<number | null | undefined>, { positive: false })).toBe(expected)
+  })
+
+  it('should accept null / undefined and nested arrays without a cast, and reject other types', () => {
+    expect(subtract(10, undefined, [null, 3, [2, ['1']]])).toBe(4)
+    // @ts-expect-error -- a boolean is not a number, a numeric string, null or undefined
+    subtract(10, true)
   })
 })
 
