@@ -1,5 +1,8 @@
 # j-kompact
 
+- **JANGAN mengubah file sebelum pengguna menyuruh dengan jelas** (mis. "terapkan", "kerjain", "benerin", "gas").
+  - Pertanyaan ("klo skrg?", "knp bs gitu?") dan rencana ("gw mau bikin ...") BUKAN perintah mengedit: jawab, tunjukkan potongan kodenya di chat, lalu tunggu. Ini termasuk README, tes, dan file sementara di dalam repo.
+  - Pengguna sering sedang mengedit file yang sama. Cek `git status` dan `git diff` sebelum mengedit; perubahan yang belum di-commit adalah milik pengguna dan tidak boleh ditimpa, dibuang, atau di-restore tanpa izin.
 - **Rule utama: IKUTIN MASTER-LIBRARY** (`../master-library`). Nama, struktur, perilaku, dan apa yang terlihat dari luar harus sama dengan master-library. Jangan mengarang, menambah, mengganti nama, atau menyembunyikan apa pun sendiri. Kalau memang harus berbeda, tanya dulu sebelum menulis kodenya ([0001](notes/decisions/0001-ikuti-master-library.md)). Perbedaan yang sudah diputuskan ada di `notes/decisions/`.
 - Aturan fluent-ts "default ikuti Laravel" tidak berlaku di sini. Method bawaan JS dan method yang sudah ada tidak ditimpa; nama method baru wajib disetujui pengguna ([0011](notes/decisions/0011-method-collection-laravel.md)).
 - Build GAS (`bun run build:gas`) tanpa bundler, dan `src/` tidak boleh memakai private field `#x` ([0007](notes/decisions/0007-build-gas-tanpa-bundler.md)).
