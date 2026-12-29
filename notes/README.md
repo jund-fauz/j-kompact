@@ -37,6 +37,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0015](decisions/0015-karray-hanya-array.md) | KArray hanya array: method berbasis field pindah ke `Collection` fluent-ts | Diterima |
 | [0016](decisions/0016-factory-init-tanpa-k.md) | Factory kembali ke `init*` tanpa `K` | Diterima |
 | [0017](decisions/0017-tanpa-any.md) | Tanpa type `any` | Diterima |
+| [0018](decisions/0018-operation-ke-math-dan-language-base.md) | Operation.ts digabung ke Math.ts; `setLanguage` di Language.ts, `localize` di LanguageBase.ts | Diterima |
 
 ## Jurnal
 
