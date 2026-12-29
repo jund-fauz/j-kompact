@@ -265,7 +265,7 @@ export class KObject<T> {
   }
 
   /**
-   * Sums the values (like `KArray.sum`). With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
+   * Sums the values (like `KArray.sum`: nested arrays included, `null` / `undefined` count as 0). With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
    */
   sum(): number
 
@@ -273,8 +273,10 @@ export class KObject<T> {
 
   sum(options: { needPrecision: true }): string
 
+  sum(options: { needPrecision?: boolean }): number | string
+
   sum(options: { needPrecision?: boolean } = {}): number | string {
-    return this.valueList_().sum(options as { needPrecision: true })
+    return this.valueList_().sum(options)
   }
 
   /**

@@ -607,6 +607,24 @@ describe('KArray (coverage)', () => {
     expect(initArray([undefined]).subtract()).toBe(0)
   })
 
+  it('sum should count null / undefined as 0 and include nested arrays, without changing the array', () => {
+    const array = initArray([1, undefined, [2, [null, '3']]])
+    expect(array.sum()).toBe(6)
+    expect(array.sum({ needPrecision: true })).toBe('6')
+    expect([...array]).toEqual([1, undefined, [2, [null, '3']]])
+    expect(initArray([['0.1'], ['0.2']]).sum()).toBe(0.3)
+  })
+
+  it('subtract with needPrecision should return an exact decimal string', () => {
+    const exact = initArray([0.3, 0.1, null]).subtract({ needPrecision: true })
+    expect(exact).toBe('0.2')
+    expectTypeOf(exact).toEqualTypeOf<string>()
+    expect(initArray(['0.1', 0.3]).subtract({ needPrecision: true, positive: false })).toBe('-0.2')
+    expect(initArray([1e21, -1]).subtract({ needPrecision: true })).toBe('1000000000000000000001')
+    expect(initArray<number>([]).subtract({ needPrecision: true })).toBe('0')
+    expectTypeOf(initArray([3, 1]).subtract({ needPrecision: false })).toEqualTypeOf<number>()
+  })
+
   it('isTypeOf should support the Or logic', () => {
     expect(initArray([1, value1]).isTypeOf('string', { logic: Or })).toBe(true)
     expect(initArray([1, 2]).isTypeOf('string', { logic: Or })).toBe(false)

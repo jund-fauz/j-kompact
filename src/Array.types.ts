@@ -53,6 +53,12 @@ export type NestedArray<T, Dimension extends number> =
 export type Nested<T> = T | ReadonlyArray<T | ReadonlyArray<unknown>>
 
 /**
+ * A value `sum` and `subtract` take: a number, a numeric string, `null` / `undefined` (0), or a (nested) array of them.
+ * @internal
+ */
+export type NestedNumber = Nested<number | string | null | undefined>
+
+/**
  * The item type of an array type.
  * @internal
  */

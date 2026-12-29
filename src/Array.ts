@@ -468,7 +468,8 @@ export class KArray<T> extends Array<T> {
     }
 
     /**
-     * Sums the values. With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
+     * Sums the values, nested arrays included (the array itself is not changed); `0` if empty.
+     * `null` / `undefined` count as 0. With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
      */
     sum(): number
 
@@ -476,29 +477,42 @@ export class KArray<T> extends Array<T> {
 
     sum(options: { needPrecision: true }): string
 
+    sum(options: { needPrecision?: boolean }): number | string
+
     sum(options: { needPrecision?: boolean } = {}): number | string {
-        if (options.needPrecision)
-            return this.reduce((total: Big, value) => total.plus(toBigInput_(value)), new Big(0)).toFixed()
-        if (this.isTypeOf('string')) {
+        const { needPrecision = false } = options,
+            values = flat(this as unknown[]) as unknown[]
+        if (needPrecision)
+            return values.reduce<Big>((total, value) => total.plus(toBigInput_(value)), new Big(0)).toFixed()
+        if (values.every(isString)) {
             // Sum as integers to avoid floating point errors (0.1 + 0.2)
-            const strings = this as unknown as KArray<string>,
+            const strings = values as string[],
                 scale = 10 ** Math.max(0, ...strings.map(val => String(val).split('.')[1]?.length ?? 0))
             return strings.reduce((total, val) => total + Math.round(Number(val) * scale), 0) / scale
         }
-        return this.reduce((total, num) => total + Number(num), 0)
+        return values.reduce<number>((total, num) => total + Number(num ?? 0), 0)
     }
 
     /**
      * Subtracts the other values from the first one (flattening the array in-place first); `0` if empty.
      * `null` / `undefined` count as 0.
      * With `positive: true` (default) the absolute value is returned.
+     * With `needPrecision: true` the result is exact (big.js) and returned as a decimal string.
      */
-    subtract(options: { positive?: boolean } = {}): number {
-        const { positive = true } = options,
-            flattenedArr = this.lazyFlat()
-        if (!flattenedArr.length) return 0
-        const [first, ...rest] = flattenedArr,
-            result = rest.reduce<number>((total, num) => total - Number(num ?? 0), Number(first ?? 0))
+    subtract(options?: { positive?: boolean, needPrecision?: false }): number
+
+    subtract(options: { positive?: boolean, needPrecision: true }): string
+
+    subtract(options: { positive?: boolean, needPrecision?: boolean }): number | string
+
+    subtract(options: { positive?: boolean, needPrecision?: boolean } = {}): number | string {
+        const { positive = true, needPrecision = false } = options,
+            [first, ...rest] = this.lazyFlat()
+        if (needPrecision) {
+            const exact = rest.reduce<Big>((total, num) => total.minus(toBigInput_(num)), new Big(toBigInput_(first)))
+            return (positive ? exact.abs() : exact).toFixed()
+        }
+        const result = rest.reduce<number>((total, num) => total - Number(num ?? 0), Number(first ?? 0))
         return positive ? Math.abs(result) : result
     }
 
