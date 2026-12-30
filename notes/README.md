@@ -41,6 +41,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0019](decisions/0019-sum-dan-subtract-konsisten.md) | `sum` dan `subtract` konsisten, `needPrecision` untuk keduanya | Diterima |
 | [0020](decisions/0020-jsdoc-gas-terbaca-openidea.md) | JSDoc hasil build GAS wajib terbaca OpenIDEA dengan plugin Apps Script | Diterima |
 | [0021](decisions/0021-overload-gas-dari-sumber.md) | Overload di hasil build GAS ditulis dari sumber TypeScript | Diterima |
+| [0022](decisions/0022-initobject-mengingat-key.md) | `initObject` mengingat key di type `object` | Diterima |
 
 ## Jurnal
 

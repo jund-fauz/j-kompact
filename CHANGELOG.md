@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking (types):** `initObject({ ... })` keeps the written keys in the type of `object`, so the editor goes from
+  `const { name } = initObject({ name: 'Jundi' }).object` to the key and finds its usages
+  ([0022](notes/decisions/0022-initobject-mengingat-key.md)). A variable that holds it no longer accepts an `initObject()` with other
+  keys, unless it has a type (`KObject<string>`). Nothing changes at run time.
+
 ## [0.19.1] - 2026-12-30
 
 The Apps Script build keeps the overloads of methods and the optional parameters, which 0.19.0 still lost
