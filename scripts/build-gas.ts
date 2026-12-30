@@ -23,7 +23,8 @@
  *
  * Other projects (kompact-auto) import `buildGas()` to build their own `src/` the same way.
  */
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { availableParallelism, freemem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { ESLint } from 'eslint'
 import stylistic from '@stylistic/eslint-plugin'
@@ -55,6 +56,27 @@ function run(command: string[]) {
   const result = Bun.spawnSync(command, { cwd: process.cwd(), stdout: 'inherit', stderr: 'inherit' })
   if (result.exitCode !== 0)
     throw Error(`${command.slice(0, 3).join(' ')} failed with exit code ${result.exitCode}`)
+}
+
+/**
+ * Runs ts-to-jsdoc on the `.ts` files in at most 4 processes at the same time, with about the same amount of code each:
+ * it handles every file on its own, so the result is the same as with one process. A process takes up to 1.6 GB, so there
+ * are fewer when less than 2.5 GB of memory is free for each.
+ */
+async function tsToJsDoc(files: string[], outDir: string): Promise<void> {
+  const count = Math.max(1, Math.min(4, availableParallelism(), files.length, Math.floor(freemem() / 2.5e9))),
+    groups = Array.from({ length: count }, () => ({ size: 0, files: [] as string[] }))
+  for (const { file, size } of files.map(file => ({ file, size: statSync(file).size })).sort((a, b) => b.size - a.size)) {
+    const smallest = groups.reduce((a, b) => b.size < a.size ? b : a)
+    smallest.files.push(file)
+    smallest.size += size
+  }
+  mkdirSync(outDir, { recursive: true })
+  const exitCodes = await Promise.all(groups.map(group =>
+    // The folder of the output exists: `-f`
+    Bun.spawn(['bun', join(import.meta.dir, 'ts-to-jsdoc.ts'), '-f', '-o', outDir, ...group.files], { cwd: process.cwd(), stdout: 'inherit', stderr: 'inherit' }).exited))
+  if (exitCodes.some(exitCode => exitCode !== 0))
+    throw Error(`ts-to-jsdoc failed with exit code ${exitCodes.join(', ')}`)
 }
 
 /**
@@ -202,7 +224,7 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   rmSync(tmpDir, { recursive: true, force: true })
   rmSync(outDir, { recursive: true, force: true })
 
-  // 1. TypeScript -> JavaScript with JSDoc types (ts-to-jsdoc creates only the last folder of its output)
+  // 1. TypeScript -> JavaScript with JSDoc types
   mkdirSync(tmpDir, { recursive: true })
   // ts-to-jsdoc crashes on a function named like an Object.prototype member (e.g. `toString`):
   // it runs on a copy of src/ where those names are renamed, and they are renamed back afterwards
@@ -212,7 +234,7 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
     mkdirSync(dirname(join(srcCopyDir, file)), { recursive: true })
     writeFileSync(join(srcCopyDir, file), code)
   }
-  run(['bun', 'x', 'ts-to-jsdoc', '-o', jsDocDir, srcCopyDir])
+  await tsToJsDoc((readdirSync(srcCopyDir, { recursive: true }) as string[]).filter(file => file.endsWith('.ts')).map(file => join(srcCopyDir, file)), jsDocDir)
 
   // 2. No module syntax, Apps Script JSDoc style
   mkdirSync(scriptDir, { recursive: true })
