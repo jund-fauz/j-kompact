@@ -3,8 +3,10 @@
  *
  * - Rest parameters: `@param {...Array<E>} [name]` -> `@param {E} name` (the element type).
  *   Type aliases from `@typedef` in the same file are expanded first (e.g. `CompareParam<number>`).
- * - Optional / default parameters: `[name]` / `[name=1]` -> `name` (kept as `[name]` in `@overload`, which has no
- *   default values that show it is optional).
+ * - Default parameters: `[name=1]` -> `name` (the code has the default). Optional ones keep `[name]`: without it TypeScript
+ *   takes them for required, and `KArray` (`sort(orderBy?)`) is then not an array for TypeScript 7.
+ * - Overloads of functions and methods are written from the TypeScript source, one `@overload` comment each, with the
+ *   description of the implementation: ts-to-jsdoc leaves out the ones of methods, and the `...` of rest parameters.
  * - Types: `any` -> `*`, `T extends ... ? ... : ...` -> `T` (not in `@typedef`, where conditional types are kept
  *   whole, with the type after each `?` in parentheses for WebStorm), no spaces around `|`, and types written on many
  *   lines are put on one line. `typeof X` is kept (unlike master's `X`): WebStorm reads `X` as another type.
@@ -147,7 +149,7 @@ function restElement(type: string, typedefs: Map<string, Typedef>): string[] {
     if (!member.startsWith('[') && (match = member.match(/^(.+)\[\]$/s)))
       return [match[1]!.replace(/^\((.*)\)$/s, '$1')]
     if ((match = member.match(/^\[(.*)\]$/s)))
-      return splitTop(match[1]!, ',').flatMap(item => item.startsWith('...') ? restElement(item.slice(3), typedefs) : [item])
+      return splitTop(match[1]!, ',').flatMap(item => item.startsWith('...') ? restElement(item.slice(3), typedefs) : splitTop(item.replace(/\?$/, '').replace(/^\((.*)\)$/s, '$1'), '|'))
     return [member]
   })
 }
@@ -195,6 +197,14 @@ function readTypedefs(code: string): Map<string, Typedef> {
 }
 
 /**
+ * The `@template` tag of a type parameter: `T extends string = string` -> `@template {string} [T=string]`.
+ */
+function templateTag(parameter: string): string {
+  const [, name, constraint, fallback] = parameter.match(/^(?:const\s+)?(\w+)(?:\s+extends\s+(.+?))?(?:\s*=(?!>)\s*(.+))?$/s)!
+  return `@template ${constraint ? `{${simplify(constraint)}} ` : ''}${fallback ? `[${name}=${simplify(fallback)}]` : name}`
+}
+
+/**
  * The `@template` tags of the generic classes of a TypeScript source, by class name:
  * `class KString<T extends string = string>` -> `KString: ['@template {string} [T=string]']`.
  */
@@ -209,10 +219,7 @@ function classTemplates(source: string): Map<string, string[]> {
       else if (source[end] === '>' && source[end - 1] !== '=' && --depth === 0)
         break
     }
-    templates.set(match[1]!, splitTop(source.slice(match.index + match[0].length, end), ',').map(parameter => {
-      const [, name, constraint, fallback] = parameter.match(/^(\w+)(?:\s+extends\s+(.+?))?(?:\s*=\s*(.+))?$/s)!
-      return `@template ${constraint ? `{${simplify(constraint)}} ` : ''}${fallback ? `[${name}=${simplify(fallback)}]` : name}`
-    }))
+    templates.set(match[1]!, splitTop(source.slice(match.index + match[0].length, end), ',').map(templateTag))
   }
   return templates
 }
@@ -295,30 +302,173 @@ function addFieldTypes(code: string, source: string): string {
 }
 
 /**
+ * Index after the bracket that closes the one at `start`, or `-1` when it is not closed.
+ */
+function closingIndex(text: string, start: number): number {
+  let depth = 0
+  for (let i = start; i < text.length; i++) {
+    if ('<([{'.includes(text[i]!))
+      depth++
+    else if ('>)]}'.includes(text[i]!) && !(text[i] === '>' && text[i - 1] === '=') && --depth === 0)
+      return i + 1
+  }
+  return -1
+}
+
+/** An overload signature: its type parameters, its parameters, and its return type, as written in TypeScript. */
+type Signature = { templates: string[], params: string[], result: string }
+
+export type Overloads = { className: string, isStatic: boolean, name: string, signatures: Signature[] }
+
+/**
+ * Lists the overloaded functions and methods of a TypeScript source, with the signatures callers see (the one of the
+ * implementation is left out).
+ */
+export function readOverloads(source: string): Overloads[] {
+  const overloads = new Map<string, Overloads>(),
+    lines = source.replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, '')).split('\n')
+  let className = '',
+    memberIndent = ''
+  for (let i = 0; i < lines.length; i++) {
+    const classLine = lines[i]!.match(/^(?:export )?(?:abstract )?class (\w+)/)
+    if (classLine) {
+      className = classLine[1]!
+      memberIndent = ''
+      continue
+    }
+    if (/^\}/.test(lines[i]!))
+      className = ''
+    if (className && !memberIndent)
+      memberIndent = lines[i]!.match(/^\s+(?=\S)/)?.[0] ?? ''
+    const head = className
+      ? lines[i]!.match(/^(\s+)((?:(?:static|async|public|private|protected|override) )*)([\w$]+)(?=[<(])/)
+      : lines[i]!.match(/^()((?:export )?(?:async )?function )([\w$]+)(?=[<(])/)
+    if (!head || (className && head[1] !== memberIndent))
+      continue
+    // A signature can be written on many lines
+    let text = lines[i]!.slice(head[0].length),
+      last = i
+    const paramsAt = () => {
+        const start = text.startsWith('<') ? closingIndex(text, 0) : 0
+        return start < 0 || !text.slice(start).startsWith('(') ? -1 : start
+      },
+      isComplete = () => paramsAt() >= 0 && closingIndex(text, paramsAt()) >= 0
+    while (!isComplete() && last + 1 < lines.length && last - i < 40)
+      text += ` ${lines[++last]!.trim()}`
+    if (!isComplete())
+      continue
+    const start = paramsAt(),
+      end = closingIndex(text, start),
+      result = text.slice(end).match(/^\s*:\s*(.+?);?\s*$/s)?.[1]
+    i = last
+    // The implementation has a body, which can be on the same line: `(): string { return a }`
+    if (!result || /\{$/.test(result) || /([\w\])}'"]|[^=]>)\s*\{.*\}$/s.test(result))
+      continue
+    const isStatic = /\bstatic\b/.test(head[2]!),
+      key = `${className}.${isStatic}.${head[3]}`,
+      known = overloads.get(key) ?? { className, isStatic, name: head[3]!, signatures: [] }
+    known.signatures.push({
+      templates: start ? splitTop(text.slice(1, start - 1), ',') : [],
+      params: splitTop(text.slice(start + 1, end - 1), ','),
+      result
+    })
+    overloads.set(key, known)
+  }
+  return [...overloads.values()]
+}
+
+/**
+ * Reads the JSDoc of an implementation: its description, and the descriptions of its parameters and return value.
+ */
+function readDescriptions(doc: string): { text: string[], params: Map<string, string>, result: string } {
+  const text: string[] = [],
+    params = new Map<string, string>()
+  let result = '',
+    add = (line: string) => { text.push(line) }
+  for (const line of doc.replace(/^\s*\/\*\*[ \t]?|\s*\*\/\s*$/g, '').split('\n').map(line => line.replace(/^\s*\* ?/, '').trimEnd())) {
+    const tag = line.match(/^@(param|return|returns|template|example|throws|default|type)\b\s*/)
+    if (!tag) {
+      add(line)
+      continue
+    }
+    let rest = line.slice(tag[0].length)
+    if (rest.startsWith('{'))
+      rest = rest.slice(closingIndex(rest, 0)).trimStart()
+    add = () => {}
+    if (tag[1] === 'param') {
+      const [, name, description] = rest.match(/^\[?([\w$.]+)[^\s]*\s*(.*)$/s) ?? []
+      if (!name)
+        continue
+      params.set(name, description!)
+      add = line => { params.set(name, `${params.get(name)} ${line.trim()}`.trim()) }
+    } else if (/^returns?$/.test(tag[1]!)) {
+      result = rest
+      add = line => { result = `${result} ${line.trim()}`.trim() }
+    }
+  }
+  while (text.length && !text.at(-1)!.trim())
+    text.pop()
+  while (text.length && !text[0]!.trim())
+    text.shift()
+  return { text, params, result }
+}
+
+/**
+ * Writes an `@overload` comment for every overload signature of `source`, above the JSDoc of its implementation.
+ *
+ * A rest parameter is written `{...(T)[]}`: in `@overload`, TypeScript takes `{...T}` for the type of the whole array.
+ */
+function addOverloads(code: string, source: string, typedefs: Map<string, Typedef>): string {
+  const overloads = readOverloads(source)
+  if (overloads.length)
+    code = code.replace(/^\/\*\*(?:(?!\*\/)[\s\S])*?@overload\b(?:(?!\*\/)[\s\S])*\*\/\s*?\n/gm, '')
+  for (const { className, isStatic, name, signatures } of overloads) {
+    const range = className ? classRange(code, className) : [0, code.length],
+      escaped = name.replace(/\$/g, '\\$'),
+      body = range ? code.slice(...range as [number, number]) : '',
+      line = body.search(new RegExp(className ? `^ {4}${isStatic ? 'static ' : ''}(async )?${escaped}\\(` : `^(export )?(async )?function ${escaped}\\(`, 'm'))
+    if (line < 0)
+      throw Error(`The implementation of the overloads of ${className ? `${className}.` : ''}${name} is not in the built file`)
+    const doc = body.slice(0, line).match(/[ \t]*\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/)?.[0] ?? '',
+      at = range![0]! + line - doc.length,
+      indent = className ? '    ' : '',
+      { text, params, result } = readDescriptions(doc),
+      comments = signatures.map(signature => [
+        '/**',
+        ...text.map(line => ` * ${line}`.trimEnd()),
+        ...signature.templates.map(template => ` * ${templateTag(template)}`),
+        ' * @overload',
+        ...signature.params.map(param => {
+          const [, rest, paramName, optional, type] = param.match(/^(\.\.\.)?([\w$]+)(\?)?\s*:\s*(.+)$/s)!,
+            written = rest ? `...(${[...new Set(restElement(type!, typedefs).map(type => simplify(type, true)))].join('|')})[]` : simplify(type!, true)
+          return ` * @param {${written}} ${optional ? `[${paramName}]` : paramName} ${params.get(paramName!) ?? ''}`.trimEnd()
+        }),
+        ` * @return {${simplify(signature.result, true)}} ${result}`.trimEnd(),
+        ' */'
+      ].map(line => `${indent}${line}`).join('\n'))
+    code = `${code.slice(0, at)}${comments.join('\n\n')}\n\n${code.slice(at)}`
+  }
+  return code
+}
+
+/**
  * Adjusts the JSDoc of a file written by ts-to-jsdoc to the Apps Script style.
- * `source` is the TypeScript the file comes from (for the `@template` tags of its generic classes
- * and the types of its class fields).
+ * `source` is the TypeScript the file comes from (for the `@template` tags of its generic classes,
+ * the types of its class fields, and its overloads).
  */
 export function adjustJsDoc(code: string, source = ''): string {
   code = addIndexSignatures(addClassTemplates(code, source), source)
     .replace(/^\/\*\* @import .* \*\/\r?\n/gm, '')
     .replace(/\/\*\*[\s\S]*?\*\//g, joinTypeLines)
   const typedefs = readTypedefs(code)
-  let inOverload = false
   code = code
     .replace(/^[ \t]*\*[ \t]*@type \{.*(\.\.\. \d+ more \.\.\.|\{ \.\.\.; \}).*\}[ \t]*\r?\n/gm, '')
     .replace(/^[ \t]*\*[ \t]*@(static|override)[ \t]*\r?\n/gm, '')
     .replace(/^[ \t]*\/\*\* @default .* \*\/[ \t]*\r?\n/gm, '')
     .split('\n')
-    .map(line => {
-      if (/^\s*\/\*\*/.test(line))
-        inOverload = false
-      if (/^\s*(\/\*)?\*+\s*@overload\b/.test(line))
-        inOverload = true
-      return adjustTag(line, typedefs, inOverload)
-    })
+    .map(line => adjustTag(line, typedefs))
     .join('\n')
-  return addFieldTypes(code, source)
+  return addOverloads(addFieldTypes(code, source), source, typedefs)
 }
 
 /**
@@ -338,10 +488,9 @@ function optionalParam(rest: string): [string, string, string] | null {
 }
 
 /**
- * Adjusts one JSDoc line with a `@tag {type} ...` (the type can contain `{}`). `inOverload`: the line is in an
- * `@overload` comment, where optional parameters keep their brackets.
+ * Adjusts one JSDoc line with a `@tag {type} ...` (the type can contain `{}`).
  */
-function adjustTag(line: string, typedefs: Map<string, Typedef>, inOverload = false): string {
+function adjustTag(line: string, typedefs: Map<string, Typedef>): string {
   const start = line.match(/^(\s*(?:\/\*\*\s*|\*\s*))@(param|returns|return|typedef|property) \{/)
   if (!start)
     return line
@@ -358,14 +507,15 @@ function adjustTag(line: string, typedefs: Map<string, Typedef>, inOverload = fa
     rest = line.slice(end + 1)
   switch (tag) {
     case 'param': {
-      // `[name]` / `[name=default]` -> `name` (the default can contain brackets, e.g. `[array=[]]`)
+      // `[name=default]` -> `name` (the default can contain brackets, e.g. `[array=[]]`)
       const param = rest.startsWith(' [') ? optionalParam(rest) : rest.match(/^ (\w+)(.*)$/)
       if (!param)
         return line
       const paramType = type.startsWith('...')
         ? [...new Set(restElement(type.slice(3), typedefs).map(type => simplify(type)))].join('|')
         : simplify(type)
-      return `${prefix}@param {${paramType}} ${inOverload && rest.startsWith(' [') && !type.startsWith('...') ? `[${param[1]}]` : param[1]}${param[2]}`
+      const isOptional = !type.startsWith('...') && rest.startsWith(` [${param[1]}]`)
+      return `${prefix}@param {${paramType}} ${isOptional ? `[${param[1]}]` : param[1]}${param[2]}`
     }
     case 'returns':
     case 'return':

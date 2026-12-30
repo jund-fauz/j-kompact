@@ -5,6 +5,8 @@
  * nor the tests see it, and the code still runs. Every top-level function, class (methods and fields), and variable of
  * the built files is read by TypeScript 7 and 5.9, the two versions OpenIDEA uses: they infer JavaScript differently.
  *
+ * The overloads of the source are counted too: without them a function still has a type, only a wider one, not `any`.
+ *
  * On GitHub Actions the problems are yellow warnings and a table in the summary of the run, and the exit code is 0: they
  * do not stop a release. Anywhere else the exit code is 1.
  *
@@ -14,6 +16,7 @@
  */
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { readOverloads } from './gas-jsdoc.ts'
 
 /** What is checked: its name in the report, and the TypeScript type that must not be `any`. */
 export type GasSymbol = { name: string, type: string }
@@ -23,6 +26,8 @@ export type GasProblem = { name: string, problem: string, versions: string[] }
 export type CheckGasOptions = {
   /** Folder of the built `.js` files. */
   outDir: string
+  /** Folder of the TypeScript source, to compare the overloads with. Not compared when it is left out. */
+  srcDir?: string
   /** Built files left out (e.g. copied files, which this build does not write). */
   skippedFiles?: string[]
 }
@@ -35,17 +40,19 @@ const COMPILERS: Record<string, string[]> = {
   },
   // GitHub shows at most 10 warnings of a step
   MAX_WARNINGS = 9,
-  // `Problem<T>` is `never` for a good type, or the text of the problem. A function has up to 4 overloads
-  // A `KObject` is matched by its fields: comparing it with `KObject<infer U>` is too deep for TypeScript 7
+  // `Problem<T>` is `never` for a good type, or the text of the problem. A function has up to 5 overloads
+  // `KObject` and arrays are matched by their fields: comparing all methods (`KObject<infer U>`, `(infer U)[]`) can be too
+  // deep for TypeScript 7
+  // `Params` is `unknown` when TypeScript 5.9 adds `undefined` to a rest parameter of type `unknown[]`: not a problem
   HELPERS = `type IsAny<T> = 0 extends 1 & T ? true : false
 type Value<T> = IsAny<T> extends true ? 'any' : [T] extends [never] ? never
-  : T extends readonly (infer U)[] ? (IsAny<U> extends true ? 'array of any' : never)
+  : T extends { readonly [no: number]: infer U, readonly length: number } ? (IsAny<U> extends true ? 'array of any' : never)
   : T extends { object: Record<string, infer U>, defaultOf: unknown } ? (IsAny<U> extends true ? 'KObject<any>' : never) : never
-type Params<P> = P extends readonly [] ? never : { [K in keyof P]-?: Value<P[K]> extends never ? never : 'parameter: any' } extends infer R extends readonly unknown[] ? R[number] : never
+type Params<P> = P extends readonly [] ? never : { [K in keyof P]-?: Value<P[K]> extends never ? never : 'parameter: any' } extends infer R extends readonly unknown[] ? (unknown extends R[number] ? never : R[number]) : never
 type Result<R> = Value<R> extends never ? never : \`returns \${Value<R>}\`
 type Problem<T> = IsAny<T> extends true ? 'any'
-  : T extends { (...a: infer A): infer R, (...a: infer B): infer S, (...a: infer C): infer U, (...a: infer D): infer V }
-    ? Params<A> | Params<B> | Params<C> | Params<D> | Result<R> | Result<S> | Result<U> | Result<V>
+  : T extends { (...a: infer A): infer R, (...a: infer B): infer S, (...a: infer C): infer U, (...a: infer D): infer V, (...a: infer E): infer W }
+    ? Params<A> | Params<B> | Params<C> | Params<D> | Params<E> | Result<R> | Result<S> | Result<U> | Result<V> | Result<W>
   : T extends (...a: infer A) => infer R ? Params<A> | Result<R> : Value<T>
 `
 
@@ -97,9 +104,29 @@ export function markRestParams(code: string): string {
 }
 
 /**
+ * Finds the functions and methods of a TypeScript source whose overloads are not all in the built code.
+ */
+export function lostOverloads(source: string, code: string): GasProblem[] {
+  return readOverloads(source).flatMap(({ className, isStatic, name, signatures }) => {
+    const start = className ? code.search(new RegExp(`^class ${className}\\b`, 'm')) : 0,
+      end = className ? code.indexOf('\n}', start) : code.length,
+      escaped = name.replace(/\$/g, '\\$'),
+      body = start < 0 ? '' : code.slice(start, end),
+      at = body.search(new RegExp(className ? `^ {2}${isStatic ? 'static ' : ''}(async )?${escaped}\\(` : `^(async )?function ${escaped}\\(`, 'm')),
+      comments = at < 0 ? '' : body.slice(0, at).match(/(\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*)+$/)?.[0] ?? '',
+      kept = comments.match(/@overload\b/g)?.length ?? 0
+    return kept === signatures.length ? [] : [{
+      name: className ? `${className}.${name}` : name,
+      problem: `${kept} of ${signatures.length} overloads`,
+      versions: ['build']
+    }]
+  })
+}
+
+/**
  * Checks the built files of `outDir`. Returns the problems, with the TypeScript versions that have each.
  */
-export async function checkGas({ outDir, skippedFiles = ['0_Big.js'] }: CheckGasOptions): Promise<{ checked: number, problems: GasProblem[] }> {
+export async function checkGas({ outDir, srcDir, skippedFiles = ['0_Big.js'] }: CheckGasOptions): Promise<{ checked: number, problems: GasProblem[] }> {
   const dir = resolve(outDir),
     checkDir = `${dir}.check`,
     files = readdirSync(dir).filter(file => file.endsWith('.js') && !skippedFiles.includes(file)),
@@ -149,6 +176,13 @@ export async function checkGas({ outDir, skippedFiles = ['0_Big.js'] }: CheckGas
       throw Error(`${version} failed with exit code ${exitCode}: ${(output + errors).trim().slice(0, 2000)}`)
   }
   rmSync(checkDir, { recursive: true, force: true })
+  if (srcDir) {
+    const code = [...codes.values()].join('\n')
+    for (const file of readdirSync(srcDir, { recursive: true, encoding: 'utf8' }))
+      if (file.endsWith('.ts'))
+        for (const problem of lostOverloads(readFileSync(join(srcDir, file), 'utf8'), code))
+          problems.set(`${problem.name}: ${problem.problem}`, problem)
+  }
   return { checked: symbols.length, problems: [...problems.values()] }
 }
 
@@ -175,4 +209,4 @@ export function reportGas({ checked, problems }: { checked: number, problems: Ga
 }
 
 if (import.meta.main)
-  reportGas(await checkGas({ outDir: 'dist/gas' }))
+  reportGas(await checkGas({ outDir: 'dist/gas', srcDir: 'src' }))
