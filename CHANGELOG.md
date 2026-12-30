@@ -11,6 +11,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-30
+
+The Apps Script build keeps the overloads of methods and the optional parameters, which 0.19.0 still lost
+([0021](notes/decisions/0021-overload-gas-dari-sumber.md)). Nothing changes at run time or in the TypeScript package.
+
+### Fixed
+
+- Apps Script build: methods keep their overloads (`KArray.get()`, `random()`, `KObject.keyOf()`, ...). Only the ones of functions were
+  kept, so the result types of 0.19.0 that follow the options did not reach the projects that use the library.
+- Apps Script build: a rest parameter of an overload accepts many values again.
+- Apps Script build: optional parameters without a default stay optional (`[orderBy]`). TypeScript 7 took them for required, and
+  therefore rejected a `KArray` where an array is expected.
+- Apps Script build: the optional items of a rest tuple (`[string, string?]`) no longer make the parameter `any` in TypeScript 5.9.
+- `test:gas` compares arrays by their items only, because comparing all methods can be too deep for TypeScript 7
+  (`Instantiations of type 'DotValue' appear infinitely circular`).
+
+### Documentation
+
+- Every parameter and every `options` key of the functions and methods is described in the JSDoc.
+
+### Tests
+
+- `test:gas` also compares the number of overloads in the built files with the source (`checkGas({ srcDir })`).
+
 ## [0.19.0] - 2026-12-30
 
 The types of the Apps Script build are the ones of the source again, in OpenIDEA with TypeScript 7 and 5.9
@@ -548,7 +572,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/jund-fauz/j-kompact/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/jund-fauz/j-kompact/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jund-fauz/j-kompact/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/jund-fauz/j-kompact/compare/v0.17.0...v0.17.1
