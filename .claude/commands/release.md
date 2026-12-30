@@ -20,6 +20,11 @@ Run the release procedure for `jund-fauz/j-kompact`. Bump: `$ARGUMENTS` (default
 - If any test fails or needs adjusting (new behavior, new cases), fix the tests in `tests/` and re-run until green.
 - Make sure every new behavior has a test.
 - For new functions/methods in `src/` that lack a JSDoc, add one with a short description of what it does (on the first overload for overloaded ones; `@internal` for internal helpers). Do this without confirmation.
+- **JSDoc for every parameter** of every function/method in `src/`, old ones included (internal helpers too). Do this without confirmation, comments only:
+  - One `@param name - explanation` per parameter: what it is for, its default and the effect of its values. On the first overload for overloaded ones.
+  - One `@param options.key - explanation` per `options` key (and per key of any other object parameter). Keys of a named options type are described on the type instead.
+  - The explanation only, **never the type**: no `@param {string} name`. The type is already in the TypeScript signature.
+  - Follow what the code really does, and correct a description that no longer matches it.
 - **Adjust the types to the run-time behavior** of every function/method changed since the last release ([0017](../../notes/decisions/0017-tanpa-any.md)). Do this without confirmation, types only (no run-time change):
   - Parameters accept every value the code handles on purpose (e.g. `null` / `undefined` when it uses `?? 0`, nested or readonly arrays when it flattens) and reject what gives a wrong result (`NaN`, an error).
   - The return type covers every value that can be returned, and depends on the input (generic / overload) when the result does. No cast that hides a possible value.
