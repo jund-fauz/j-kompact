@@ -6,6 +6,12 @@ export type kObjectCallbackFunction<T, U> = (key: string, value: T) => U
 export type CustomKClass = typeof kObject | typeof kArray
 
 /**
+ * The `KObject` that `initObject(object)` gives. Its `object` keeps the keys that were written, so the editor can go from
+ * `const { name } = initObject({ name: 'Jundi' }).object` to the key and back.
+ */
+export type KObjectOf<O extends Record<string, unknown>> = KObject<O[keyof O]> & { object: O }
+
+/**
  * A value that is not an object: `keyOf()` of one of them gives one key (an array gives the keys of its items).
  * @internal
  */

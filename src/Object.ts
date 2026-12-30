@@ -5,7 +5,7 @@ import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
 import { compare_, groupKey_, isPlain_, mergeDeep_, plainOf_, resolveDefault_, sliceRange_, toKArray_, toPlain_ } from './Collection.ts'
 
-import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue, CollapsedValue, DotValue, JSObject, NestedObject, Primitive, WhenValue } from './Object.types.ts'
+import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue, CollapsedValue, DotValue, JSObject, KObjectOf, NestedObject, Primitive, WhenValue } from './Object.types.ts'
 import type { DefaultValue, Plain } from './Collection.types.ts'
 
 /**
@@ -1075,6 +1075,12 @@ export class KObject<T> {
  * initObject({ name: 'Jundi' }).get('name') // 'Jundi'
  * ```
  */
+export function initObject<T>(object?: Record<string, never>): KObject<T>
+
+export function initObject<O extends Record<string, unknown>>(object: O): KObjectOf<O>
+
+export function initObject<T>(object?: Record<string, T>): KObject<T>
+
 export function initObject<T>(object: Record<string, T> = {}): KObject<T> {
   return new KObject(object) as KObject<T>
 }

@@ -107,3 +107,27 @@ describe('overloads: the type follows the options and the value', () => {
     expectTypeOf(initString('namaLengkap').normalizeFromCamelCase()).toEqualTypeOf<KString | ''>()
   })
 })
+
+describe('initObject', () => {
+  it('keeps the written keys in object', () => {
+    const { a, b } = initObject({ a: 'x', b: 1 }).object
+    expectTypeOf(a).toEqualTypeOf<string>()
+    expectTypeOf(b).toEqualTypeOf<number>()
+    expect([a, b]).toEqual(['x', 1])
+    // @ts-expect-error: not a key of the object
+    const { c }: { c: string } = initObject({ a: 'x' }).object
+    expect(c).toBeUndefined()
+  })
+
+  it('is still a KObject of the values', () => {
+    const texts: KObject<string> = initObject({ a: 'x' }),
+      mixed: KObject<string | number | null> = initObject({ a: 'x' }),
+      record: Record<string, number> = { a: 1 },
+      numbers: KObject<number> = initObject(record)
+    expect(texts.set('b', 'y').get('b')).toBe('y')
+    expect([mixed.get('a'), numbers.get('a')]).toEqual(['x', 1])
+    expectTypeOf(initObject()).toEqualTypeOf<KObject<unknown>>()
+    expectTypeOf(initObject({})).toEqualTypeOf<KObject<unknown>>()
+    expectTypeOf(initObject<number>({ a: 1 })).toEqualTypeOf<KObject<number>>()
+  })
+})
