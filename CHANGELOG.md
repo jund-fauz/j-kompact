@@ -11,12 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-30
+
 ### Changed
 
 - **Breaking (types):** `initObject({ ... })` keeps the written keys in the type of `object`, so the editor goes from
   `const { name } = initObject({ name: 'Jundi' }).object` to the key and finds its usages
   ([0022](notes/decisions/0022-initobject-mengingat-key.md)). A variable that holds it no longer accepts an `initObject()` with other
   keys, unless it has a type (`KObject<string>`). Nothing changes at run time.
+- `buildGas()` is almost three times as fast (69 s → 25 s here): ts-to-jsdoc no longer checks the types of the whole program for every
+  file, and runs in up to 4 processes, depending on the free memory. The built files are the same.
+
+### Tests
+
+- `tests/Overload.test.ts`: the types of `initObject()`.
 
 ## [0.19.1] - 2026-12-30
 
@@ -579,7 +587,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/jund-fauz/j-kompact/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/jund-fauz/j-kompact/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/jund-fauz/j-kompact/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jund-fauz/j-kompact/compare/v0.17.1...v0.18.0
