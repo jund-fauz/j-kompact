@@ -105,6 +105,6 @@ Steps:
 
 The tag starts two workflows; watch them with `gh run list --repo jund-fauz/j-kompact --limit 5` and `gh run watch <id>`:
 
-- **`Publish to JSR`** (`publish.yml`): checks tag = `package.json` = `jsr.json`, typecheck, test, then `npx jsr publish`. Check the version is on JSR: `Invoke-RestMethod https://jsr.io/@jund-fauz/j-kompact/meta.json` (the new version is in `versions`, and `latest` is it).
+- **`Publish to JSR`** (`publish.yml`): checks tag = `package.json` = `jsr.json`, typecheck, test, then `bunx jsr publish`. Check the version is on JSR: `Invoke-RestMethod https://jsr.io/@jund-fauz/j-kompact/meta.json` (the new version is in `versions`, and `latest` is it).
 - **`Push to Google Apps Script`** (`push-gas.yml`): builds `dist/gas`, pushes it with clasp, creates an Apps Script version and commits the new badge to `main`. Afterwards `git pull --ff-only` so the local `main` has the badge commit.
 - If a workflow fails, read its log (`gh run view <id> --log-failed`), report it to the user, and do not re-tag without asking.
