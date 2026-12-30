@@ -11,6 +11,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
+The types of the Apps Script build are the ones of the source again, in OpenIDEA with TypeScript 7 and 5.9
+([0020](notes/decisions/0020-jsdoc-gas-terbaca-openidea.md)), and the result types follow the options.
+
+### Added
+
+- `bun run test:gas` (`scripts/check-gas.ts`): checks that no function, method, field, or variable of the built Apps Script files became
+  `any`, with TypeScript 7 and 5.9. On GitHub Actions the problems are warnings and a table in the summary of the run. Other projects
+  can import `checkGas()` / `reportGas()` for their own build.
+
+### Changed
+
+- **Breaking (types):** the result type now follows the options and the number of values (overloads); nothing changes at run time.
+  - `iterate()` with `withReturnValue: true` gives `T[]`, with `false` `undefined`; a returned `Break` is no longer part of `T`.
+  - `retry()` with `withReturnValue: true` gives the result or the fallback, without it `void`.
+  - `KArray.get()`, `KArray.extract()`, `KObject.get()`, `KObject.keyOf()`: one value gives one result, several give a `KArray`.
+    `extract()` is now typed with the cells of the rows, and accepts an index together with its options.
+  - `KArray.random()` / `KObject.random()`: one item without `count`, a `KArray` / `KObject` with it.
+  - `KArray.unwrap()`, `reverseBoolean()`, `KString.normalizeFromCamelCase(LowerCase | UpperCase)` follow the type of their argument.
+  - `templateLogError()` gives `never`, unless `withThrow` is `false` or only known at run time (`void`).
+
+### Fixed
+
+- Apps Script build: the `@template` tags of overloaded functions (`initArray`, ...) are above `@overload`, so TypeScript reads
+  their types; `initArray(...)` was `any` in the projects that use the library.
+- Apps Script build: class fields keep the type of their declaration (`@type` at `this.x = ...`); in TypeScript 7 every field of a
+  class such as `SpreadsheetManipulation` was `any`.
+- Apps Script build: optional parameters of overloaded functions stay optional (`[options]`), so `initArray([1])` is no longer
+  reported as missing an argument.
+- Apps Script build: generic types keep their type parameters and types with only an index signature keep it, so `KObject.undot()`
+  is no longer `KObject<any>`.
+
+### Tests
+
+- `tests/gas-jsdoc.test.ts` (the JSDoc of the Apps Script build) and `tests/Overload.test.ts` (the overloads).
+
 ## [0.18.0] - 2026-12-29
 
 `sum` and `subtract`, as functions and as `KArray` methods, now take the same values and both have `needPrecision`
@@ -511,7 +548,8 @@ First release of the restarted version line.
 - `MLArray.sum` on numeric strings with different decimal lengths (for example
   `['1.5', '2.25']`) now returns the correct total.
 
-[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/jund-fauz/j-kompact/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/jund-fauz/j-kompact/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jund-fauz/j-kompact/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/jund-fauz/j-kompact/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/jund-fauz/j-kompact/compare/v0.16.0...v0.17.0
