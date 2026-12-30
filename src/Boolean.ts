@@ -1,14 +1,20 @@
 import { localize } from './LanguageBase.ts'
 import type { StringBoolean } from './Boolean.types.ts'
 
-const stringBoolean = ['TRUE', 'FALSE'],
-  reservedBoolean = ['FALSE', 'TRUE']
+const stringBoolean: StringBoolean[] = ['TRUE', 'FALSE'],
+  reservedBoolean: StringBoolean[] = ['FALSE', 'TRUE']
 
 /**
  * Negates a primitive boolean or a string boolean.
  * Example: 'TRUE' -> 'FALSE'
  */
-export function reverseBoolean(value: StringBoolean | boolean): string | boolean | undefined {
+export function reverseBoolean(value: boolean): boolean
+
+export function reverseBoolean(value: StringBoolean): StringBoolean
+
+export function reverseBoolean(value: StringBoolean | boolean): StringBoolean | boolean
+
+export function reverseBoolean(value: StringBoolean | boolean): StringBoolean | boolean | undefined {
   switch (typeof value) {
     case 'boolean':
       return !value

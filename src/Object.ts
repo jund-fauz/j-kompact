@@ -5,7 +5,7 @@ import { kArray, kObject } from './Type.ts'
 import { log } from './Dynamic.ts'
 import { compare_, groupKey_, isPlain_, mergeDeep_, plainOf_, resolveDefault_, sliceRange_, toKArray_, toPlain_ } from './Collection.ts'
 
-import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue, CollapsedValue, DotValue, JSObject, NestedObject, WhenValue } from './Object.types.ts'
+import type { kObjectCallbackFunction, CustomKClass, CallableKArray, ConvertedValue, CollapsedValue, DotValue, JSObject, NestedObject, Primitive, WhenValue } from './Object.types.ts'
 import type { DefaultValue, Plain } from './Collection.types.ts'
 
 /**
@@ -450,6 +450,12 @@ export class KObject<T> {
    * One random value, or (with `count`) a `KObject` of `count` different random entries in their original order.
    * Throws when there are not enough entries.
    */
+  random(): T
+
+  random(count: number): KObject<T>
+
+  random(count?: number): T | KObject<T>
+
   random(count?: number): T | KObject<T> {
     const entries = Object.entries(this.object),
       pick = count ?? 1
@@ -757,6 +763,14 @@ export class KObject<T> {
    * After `default(value)`, a value that is `null` / `undefined` (or a missing key) is replaced by the default
    * (a function default is called with `(key, value)`), before `isDeleteNull` is applied.
    */
+  get(key: string): T
+
+  get(key: string, options: { isDeleteNull: boolean }): T
+
+  get(first: string, second: string, ...others: string[] | [...string[], { isDeleteNull: boolean }]): KArray<T>
+
+  get(...keys: string[] | [...string[], { isDeleteNull: boolean }] | [string[], { isDeleteNull: boolean }]): T | KArray<T>
+
   get(...keys: string[] | [...string[], { isDeleteNull: boolean }] | [string[], { isDeleteNull: boolean }]): T | KArray<T> {
     const { isDeleteNull = false } = getOptions<{ isDeleteNull?: boolean }>(keys),
       mLArrayKeys = initArray(keys as string[], { flatting: true }),
@@ -777,6 +791,12 @@ export class KObject<T> {
   /**
    * The key (as a `KString`) whose value is the given value, or `undefined`; a `KArray` of them for many values.
    */
+  keyOf(value: T & Primitive): KString | undefined
+
+  keyOf(first: T & Primitive, second: T & Primitive, ...others: Array<T | T[]>): KArray<KString | undefined>
+
+  keyOf(...values: Array<T | T[]>): KArray<KString | undefined> | KString | undefined
+
   keyOf(...values: Array<T | T[]>): KArray<KString | undefined> | KString | undefined {
     const kArrayValues = initArray<T>(values as T[], { flatting: true }),
       result = kArrayValues.map(value => {

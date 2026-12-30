@@ -6,6 +6,12 @@ export type kObjectCallbackFunction<T, U> = (key: string, value: T) => U
 export type CustomKClass = typeof kObject | typeof kArray
 
 /**
+ * A value that is not an object: `keyOf()` of one of them gives one key (an array gives the keys of its items).
+ * @internal
+ */
+export type Primitive = string | number | bigint | boolean | null | undefined
+
+/**
  * The value `initArray(value)` gives: a string is split into strings, another iterable gives its items, any other value is wrapped.
  * @internal
  */

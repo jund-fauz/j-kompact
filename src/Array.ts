@@ -269,6 +269,14 @@ export class KArray<T> extends Array<T> {
      * Gets the value at a one-based index (negative: from the end; `0` gives `undefined`).
      * With `{ defaultIndex: true }` positive indexes are zero-based. Several indexes give a `KArray` of values.
      */
+    get(at: number): T | undefined
+
+    get(at: number, options: { defaultIndex?: boolean }): T | undefined
+
+    get(first: number, second: number, ...others: Array<number | number[]> | [...Array<number | number[]>, { defaultIndex?: boolean }]): KArray<T | undefined>
+
+    get(...at: Array<number | number[]> | [...Array<number | number[]>, { defaultIndex?: boolean }]): T | KArray<T | undefined> | undefined
+
     get(...at: Array<number | number[]> | [...Array<number | number[]>, { defaultIndex?: boolean }]): T | KArray<T | undefined> | undefined {
         const { defaultIndex = false } = getOptions<{ defaultIndex?: boolean }>(at),
             // getOptions took the options away: only the indexes (and arrays of them) are left
@@ -420,7 +428,15 @@ export class KArray<T> extends Array<T> {
     /**
      * Extracts column(s) of a 2D array by one-based index.
      */
-    extract(...at: number[] | [{ useWrap?: number; isZeroBasedIndex?: boolean }]): undefined | T | KArray<T> {
+    extract(at: number): KArray<ArrayElement<T> | undefined>
+
+    extract(at: number, options: { useWrap?: 0; isZeroBasedIndex?: boolean }): KArray<ArrayElement<T> | undefined>
+
+    extract(first: number, second: number, ...others: Array<number | number[]>): KArray<KArray<ArrayElement<T> | undefined>>
+
+    extract(...at: Array<number | number[]> | [...Array<number | number[]>, { useWrap?: number; isZeroBasedIndex?: boolean }]): KArray<unknown> | undefined
+
+    extract(...at: Array<number | number[]> | [...Array<number | number[]>, { useWrap?: number; isZeroBasedIndex?: boolean }]): KArray<unknown> | undefined {
         const { useWrap = 0, isZeroBasedIndex = false } = getOptions<{ useWrap?: number; isZeroBasedIndex?: boolean }>(at),
             /** Gets the column value of one row, wrapped when `useWrap` is set. */
             process = (content: KArray<T>, at: number) => {
@@ -428,7 +444,7 @@ export class KArray<T> extends Array<T> {
                 return useWrap ? initArray(wrap(result, useWrap)) : result
             },
             result = initArray(at as number[], { flatting: true })
-            .mapCast(at => this.mapCast(content => process(content as KArray<T>, at as number))) as KArray<T>
+            .mapCast(at => this.mapCast(content => process(content as KArray<T>, at as number))) as KArray<KArray<unknown>>
         return result.length > 1 ? result : result[0]
     }
 
@@ -863,6 +879,12 @@ export class KArray<T> extends Array<T> {
      * One random item, or (with `count`) a `KArray` of `count` different random items in their original order.
      * Throws when there are not enough items.
      */
+    random(): T
+
+    random(count: number): KArray<T>
+
+    random(count?: number): T | KArray<T>
+
     random(count?: number): T | KArray<T> {
         const pick = count ?? 1
         if (pick > this.length)
@@ -1208,6 +1230,10 @@ export class KArray<T> extends Array<T> {
     /**
      * The items of a `KArray` / array as a plain array; any other value is returned as it is.
      */
+    static unwrap<T>(value: readonly T[]): T[]
+
+    static unwrap<T>(value: T): T
+
     static unwrap<T>(value: T[] | T): T[] | T {
         return Array.isArray(value) ? [...value] : value
     }

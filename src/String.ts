@@ -39,6 +39,10 @@ export class KString<T extends string = string> extends String {
    * `Capitalize` (default, only the first letter uppercase), `LowerCase` or `UpperCase`.
    * Returns `''` for an empty text in `Capitalize` mode.
    */
+  normalizeFromCamelCase(mode: typeof LowerCase | typeof UpperCase): KString
+
+  normalizeFromCamelCase(mode?: NormalizeMode): KString | ''
+
   normalizeFromCamelCase(mode: NormalizeMode = Capitalize): KString | '' {
     const result = this.replace(/[A-Z]/g, ' $&')
     switch (mode) {
