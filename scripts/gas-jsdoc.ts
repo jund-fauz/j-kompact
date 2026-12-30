@@ -3,12 +3,16 @@
  *
  * - Rest parameters: `@param {...Array<E>} [name]` -> `@param {E} name` (the element type).
  *   Type aliases from `@typedef` in the same file are expanded first (e.g. `CompareParam<number>`).
- * - Optional / default parameters: `[name]` / `[name=1]` -> `name`.
+ * - Optional / default parameters: `[name]` / `[name=1]` -> `name` (kept as `[name]` in `@overload`, which has no
+ *   default values that show it is optional).
  * - Types: `any` -> `*`, `T extends ... ? ... : ...` -> `T` (not in `@typedef`, where conditional types are kept
  *   whole, with the type after each `?` in parentheses for WebStorm), no spaces around `|`, and types written on many
  *   lines are put on one line. `typeof X` is kept (unlike master's `X`): WebStorm reads `X` as another type.
  * - Generic classes get the `@template` tags ts-to-jsdoc leaves out (read from the TypeScript source), so WebStorm
  *   knows the `T` of their methods.
+ * - Class fields get the type of their declaration (`sheet: KArray<string>`) as `@type` at their first `this.x = ...`:
+ *   ts-to-jsdoc writes only `sheet;`, which tsc drops.
+ * - A type with only an index signature (`{ [key: string]: T }`) keeps it: ts-to-jsdoc writes `Object`.
  * - `@type` tags ts-to-jsdoc infers and cuts (`... 5 more ...`, `{ ...; }`) are dropped: they are not valid types.
  * - `@returns` -> `@return`, and the `@static` / `@override` tags and `@default` comments are dropped.
  * - `/** @import ... *\/` comments are dropped.
@@ -232,21 +236,89 @@ function addClassTemplates(code: string, source: string): string {
 }
 
 /**
+ * Puts back the index signature ts-to-jsdoc drops from a type that has nothing else:
+ * `type A<T> = { [key: string]: T }` is written as `@typedef {Object} A`, which TypeScript reads as `any`.
+ */
+function addIndexSignatures(code: string, source: string): string {
+  return code.replace(/\/\*\*(?:(?!\*\/)[\s\S])*\*\//g, comment => {
+    const name = comment.match(/@typedef \{Object\} ([\w$]+)/)?.[1],
+      body = name && !comment.includes('@property') && source.match(new RegExp(`^(?:export )?type ${name.replace(/\$/g, '\\$')}\\b.* = (\\{ \\[\\w+: \\w+\\]: .+ \\});?$`, 'm'))?.[1]
+    return body ? comment.replace('@typedef {Object}', () => `@typedef {${body}}`) : comment
+  })
+}
+
+/**
+ * Text of a class in `code`: from its `class` line to its closing `}` at the start of a line.
+ */
+function classRange(code: string, name: string): [start: number, end: number] | null {
+  const start = code.search(new RegExp(`^(export )?(abstract )?class ${name}\\b`, 'm'))
+  if (start < 0)
+    return null
+  const end = code.slice(start).search(/^\}/m)
+  return end < 0 ? null : [start, start + end]
+}
+
+/**
+ * Writes the declared type of the class fields of `source` (`sheet: KArray<string>`) above their first `this.sheet = ...`,
+ * in the constructor if it is set there, or above the field itself if it has a value (`object = {}`). Fields that are never set, or already have a `@type` there, are left as they are.
+ */
+function addFieldTypes(code: string, source: string): string {
+  for (const [, name] of source.matchAll(/^(?:export )?(?:abstract )?class (\w+)/gm)) {
+    const sourceRange = classRange(source, name!)
+    if (!sourceRange)
+      continue
+    // Only the fields of the class itself are indented once; a type written on many lines is not read
+    for (const [, field, optional, declared] of source.slice(...sourceRange).matchAll(/^(?: {2}|\t)(?:(?:declare|public|private|protected|readonly) )*([\w$]+)(\?)?!?: ([^\n]+?);?$/gm)) {
+      const type = splitTop(declared!, ' = ')[0]!,
+        range = classRange(code, name!)
+      if (!range || /[{(<[,|&]$/.test(type))
+        continue
+      const body = code.slice(...range),
+        constructorAt = Math.max(body.search(/^\s*constructor\(/m), 0),
+        assignment = new RegExp(`^([ \\t]*)this\\.${field!.replace(/\$/g, '\\$')} = `, 'm'),
+        inConstructor = body.slice(constructorAt).search(assignment),
+        // `object = {}` in the class body: tsc moves it, with its comments, to the constructor
+        initialized = body.search(new RegExp(`^ {4}${field!.replace(/\$/g, '\\$')} = `, 'm')),
+        at = initialized >= 0 ? initialized : inConstructor < 0 ? body.search(assignment) : constructorAt + inConstructor,
+        // The JSDoc right above, which gets the `@type`
+        doc = body.slice(0, Math.max(at, 0)).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/)?.[0]
+      if (at < 0 || doc?.includes('@type '))
+        continue
+      const indent = body.slice(at).match(/^[ \t]*/)![0],
+        full = optional ? `${type.includes('=>') ? `(${type})` : type}|undefined` : type,
+        tag = `@type {${simplify(full)}}`,
+        before = code.slice(0, range[0] + at)
+      code = (doc ? `${before.replace(/\s*\*\/\s*$/, '')}\n${indent} * ${tag}\n${indent} */\n` : `${before}${indent}/** ${tag} */\n`) + code.slice(range[0] + at)
+    }
+  }
+  return code
+}
+
+/**
  * Adjusts the JSDoc of a file written by ts-to-jsdoc to the Apps Script style.
- * `source` is the TypeScript the file comes from (for the `@template` tags of its generic classes).
+ * `source` is the TypeScript the file comes from (for the `@template` tags of its generic classes
+ * and the types of its class fields).
  */
 export function adjustJsDoc(code: string, source = ''): string {
-  code = addClassTemplates(code, source)
+  code = addIndexSignatures(addClassTemplates(code, source), source)
     .replace(/^\/\*\* @import .* \*\/\r?\n/gm, '')
     .replace(/\/\*\*[\s\S]*?\*\//g, joinTypeLines)
   const typedefs = readTypedefs(code)
-  return code
+  let inOverload = false
+  code = code
     .replace(/^[ \t]*\*[ \t]*@type \{.*(\.\.\. \d+ more \.\.\.|\{ \.\.\.; \}).*\}[ \t]*\r?\n/gm, '')
     .replace(/^[ \t]*\*[ \t]*@(static|override)[ \t]*\r?\n/gm, '')
     .replace(/^[ \t]*\/\*\* @default .* \*\/[ \t]*\r?\n/gm, '')
     .split('\n')
-    .map(line => adjustTag(line, typedefs))
+    .map(line => {
+      if (/^\s*\/\*\*/.test(line))
+        inOverload = false
+      if (/^\s*(\/\*)?\*+\s*@overload\b/.test(line))
+        inOverload = true
+      return adjustTag(line, typedefs, inOverload)
+    })
     .join('\n')
+  return addFieldTypes(code, source)
 }
 
 /**
@@ -266,9 +338,10 @@ function optionalParam(rest: string): [string, string, string] | null {
 }
 
 /**
- * Adjusts one JSDoc line with a `@tag {type} ...` (the type can contain `{}`).
+ * Adjusts one JSDoc line with a `@tag {type} ...` (the type can contain `{}`). `inOverload`: the line is in an
+ * `@overload` comment, where optional parameters keep their brackets.
  */
-function adjustTag(line: string, typedefs: Map<string, Typedef>): string {
+function adjustTag(line: string, typedefs: Map<string, Typedef>, inOverload = false): string {
   const start = line.match(/^(\s*(?:\/\*\*\s*|\*\s*))@(param|returns|return|typedef|property) \{/)
   if (!start)
     return line
@@ -292,7 +365,7 @@ function adjustTag(line: string, typedefs: Map<string, Typedef>): string {
       const paramType = type.startsWith('...')
         ? [...new Set(restElement(type.slice(3), typedefs).map(type => simplify(type)))].join('|')
         : simplify(type)
-      return `${prefix}@param {${paramType}} ${param[1]}${param[2]}`
+      return `${prefix}@param {${paramType}} ${inOverload && rest.startsWith(' [') && !type.startsWith('...') ? `[${param[1]}]` : param[1]}${param[2]}`
     }
     case 'returns':
     case 'return':

@@ -148,6 +148,26 @@ export function moveOverloadDocs(code: string): string {
   return lines.join('\n')
 }
 
+/**
+ * Moves the `@template` tags of a JSDoc with `@overload` or `@typedef` above that tag: ts-to-jsdoc writes them below it, and
+ * TypeScript then ignores the whole signature (the function becomes `(): any`), or reads the type as not generic (`any`).
+ */
+export function moveTemplates(code: string): string {
+  return code.replace(/\/\*\*[\s\S]*?\*\//g, comment => {
+    const lines = comment.split('\n'),
+      owner = lines.findIndex(line => /^\s*\*\s*@(overload|typedef)\b/.test(line))
+    if (owner < 0)
+      return comment
+    /** Checks whether a line below `@overload` / `@typedef` is a `@template` tag. */
+    const isTemplate = (line: string, no: number) => no > owner && /^\s*\*\s*@template\b/.test(line)
+    return [
+      ...lines.slice(0, owner),
+      ...lines.filter(isTemplate),
+      ...lines.filter((line, no) => no >= owner && !isTemplate(line, no))
+    ].join('\n')
+  })
+}
+
 export type BuildGasOptions = {
   /** Folder of the TypeScript source. */
   srcDir: string
@@ -204,7 +224,7 @@ export async function buildGas(options: BuildGasOptions): Promise<string[]> {
   for (const file of files) {
     const original = renamed.reduce((code, { name, placeholder }) => code.replaceAll(placeholder, name), readFileSync(join(jsDocDir, file), 'utf8'))
     const source = sources.get(basename(file, '.js')),
-      code = adjustJsDoc(original, source ? readFileSync(source, 'utf8') : '')
+      code = moveTemplates(adjustJsDoc(original, source ? readFileSync(source, 'utf8') : ''))
         .replace(/^import\b[^;]*;[ \t]*\r?\n/gm, '')
         .replace(/^export \{\};?[ \t]*\r?\n?/gm, '')
         .replace(/^export (?=(async )?function |class )/gm, '')
