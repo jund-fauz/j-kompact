@@ -447,7 +447,7 @@ Sejak `0.11.0` `KObject` punya method [Laravel Collection](https://laravel.com/d
 
 | Fungsi | Hasil |
 |---|---|
-| `initObject(object = {})` | `KObject` baru dari object biasa. Key-nya **disalin** (dangkal) ke object baru, jadi menambah atau menghapus key di salah satunya tidak mengubah yang lain; value berupa object tetap dipakai bersama |
+| `initObject(object = {})` | `KObject` baru dari object biasa. Key-nya **disalin** (dangkal) ke object baru, jadi menambah atau menghapus key di salah satunya tidak mengubah yang lain; value berupa object tetap dipakai bersama. Type `object`-nya mengingat key yang ditulis, jadi editor bisa menemukan pemakaian `const { name } = initObject({ name: 'Jundi' }).object` |
 | `isObject(...values)` | `true` kalau semua nilai adalah object biasa (dibuat dengan `{}` / `Object`) atau `KObject`. Array, `null`, `Date`, dan instance class lain menghasilkan `false`. Tanpa nilai menghasilkan `true` |
 | `isEmpty(object)` | Apakah object biasa tidak punya key sendiri. `KObject` tidak pernah kosong: pakai `isEmpty(k.object)` |
 | `parse(value)` | Object dari string JSON (`JSON.parse`, error kalau JSON-nya tidak valid), dari array yang semua item-nya array (entry `[key, value]`, `Object.fromEntries`), atau dari array berisi object (digabung dari pertama sampai terakhir). Array kosong menghasilkan `{}` |

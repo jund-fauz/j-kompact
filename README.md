@@ -447,7 +447,7 @@ Since `0.11.0` `KObject` has the [Laravel Collection](https://laravel.com/docs/c
 
 | Function | Result |
 |---|---|
-| `initObject(object = {})` | A new `KObject` of a plain object. The keys are **copied** (shallow) into a new object, so adding or removing keys on one does not change the other; values that are objects are still shared |
+| `initObject(object = {})` | A new `KObject` of a plain object. The keys are **copied** (shallow) into a new object, so adding or removing keys on one does not change the other; values that are objects are still shared. The type of its `object` keeps the keys that were written, so the editor finds the usages of `const { name } = initObject({ name: 'Jundi' }).object` |
 | `isObject(...values)` | `true` when every value is a plain object (made with `{}` / `Object`) or a `KObject`. Arrays, `null`, `Date`s and instances of other classes give `false`. No value gives `true` |
 | `isEmpty(object)` | Whether a plain object has no own key. A `KObject` is never empty: use `isEmpty(k.object)` |
 | `parse(value)` | An object from a JSON string (`JSON.parse`, throws for invalid JSON), from an array whose items are all arrays (`[key, value]` entries, `Object.fromEntries`), or from an array of objects (merged from first to last). An empty array gives `{}` |
