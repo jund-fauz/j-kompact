@@ -795,6 +795,7 @@ bun run test       # tes (Vitest)
 bun run typecheck  # cek tipe di src/ dan tests/
 bun run coverage   # coverage tes (V8, butuh Node.js)
 bun run build:gas  # file Apps Script di dist/gas
+bun run test:gas   # setelah build:gas: tidak ada tipe di dist/gas yang jadi any (TypeScript 7 dan 5.9)
 ```
 
 JSR mempublikasikan source TypeScript di `src/` secara langsung, jadi tidak ada langkah build untuk JSR.

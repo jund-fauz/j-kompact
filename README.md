@@ -795,6 +795,7 @@ bun run test       # the test suite (Vitest)
 bun run typecheck  # the types of src/ and tests/
 bun run coverage   # test coverage (V8, needs Node.js)
 bun run build:gas  # the Apps Script files in dist/gas
+bun run test:gas   # after build:gas: no type in dist/gas became any (TypeScript 7 and 5.9)
 ```
 
 JSR publishes the TypeScript source in `src/` directly, so there is no build step for JSR.
