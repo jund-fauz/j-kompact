@@ -4,6 +4,6 @@
   "license": "MPL-2.0",
   "exports": "./src/index.ts",
   "publish": {
-    "include": ["src/**/*.ts", "scripts/build-gas.ts", "scripts/check-gas.ts", "scripts/gas-jsdoc.ts", "global.d.ts", "README.md", "README.id.md", "CHANGELOG.md", "LICENSE"]
+    "include": ["src/**/*.ts", "scripts/build-gas.ts", "scripts/check-gas.ts", "scripts/gas-jsdoc.ts", "scripts/ts-to-jsdoc.ts", "global.d.ts", "README.md", "README.id.md", "CHANGELOG.md", "LICENSE"]
   }
 }
