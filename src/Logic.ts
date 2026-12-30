@@ -7,6 +7,10 @@
  * `fallback` is returned only when no key matches (a matching `null` / `undefined` value is returned as it is);
  * a function fallback is called with `what` and its result is returned.
  *
+ * @param what - The value to match.
+ * @param keyAndValue - The `[key, value]` pairs, tried in order; the first one that matches is used.
+ * @param fallback - Returned when no key matches; a function is called with `what` and its result returned. Default `undefined`.
+ *
  * @experimental
  *
  * @example

@@ -7,6 +7,8 @@ const stringBoolean: StringBoolean[] = ['TRUE', 'FALSE'],
 /**
  * Negates a primitive boolean or a string boolean.
  * Example: 'TRUE' -> 'FALSE'
+ *
+ * @param value - The boolean, or `'TRUE'` / `'FALSE'` (upper case), to negate. Any other string throws.
  */
 export function reverseBoolean(value: boolean): boolean
 
@@ -27,6 +29,9 @@ export function reverseBoolean(value: StringBoolean | boolean): StringBoolean | 
 
 /**
  * Returns `value` if `condition` is `true`, otherwise an empty string.
+ *
+ * @param condition - Whether `value` is returned.
+ * @param value - The value to return when `condition` is `true`.
  */
 export function ifTrue<T>(condition: boolean, value: T): T | '' {
   return condition ? value : ''

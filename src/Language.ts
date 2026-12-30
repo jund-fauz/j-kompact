@@ -14,6 +14,8 @@ import type { Language } from './Language.types.ts'
  * the `Intl` locale elsewhere), or Indonesian when that language is not supported.
  * In Google Apps Script the language is reset at every execution: call it at the start.
  *
+ * @param language - The language (`'id'` or `'en'`), or `'auto'` for the language of the user. Any other value throws.
+ *
  * @return The language now used
  */
 export function setLanguage(language: Language | 'auto'): Language {

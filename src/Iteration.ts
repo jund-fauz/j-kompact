@@ -10,6 +10,10 @@ export const Break: 'BREAK' = 'BREAK'
 
 /**
  * A configurable `for` loop with a `forEach`-like callback.
+ *
+ * @param func - Called with the current number; return `Break` to stop.
+ * @param options - The numbers to loop over, see `IterateOptions`. Default: one call, with `1`.
+ * @param options.withReturnValue - `true`: returns the results as an array. `false`: returns nothing. Left out: they are returned when the first call gives a value other than `undefined`.
  */
 export function iterate<T>(func: (no: number) => T | typeof Break, options: IterateOptions & { withReturnValue: true }): T[]
 
@@ -41,6 +45,11 @@ export function iterate<T>(func: (no: number) => T | typeof Break, options: Iter
 /**
  * Calls a function and retries it when it fails, e.g. for API calls.
  * The number of attempts and the delay between them are configurable.
+ *
+ * @param func - The function to call. It fails when it throws.
+ * @param options - The number of attempts and the delay, see `RetryOptions`.
+ * @param options.withReturnValue - `true`: returns the result of `func`, or `fallback` when every attempt fails. Default `false`: returns nothing, and the last error is rethrown.
+ * @param options.fallback - Used when every attempt fails; a function is called. Its value is only returned with `withReturnValue: true`. Default `null`.
  */
 export function retry<T, F = null>(func: () => T, options: RetryOptions & { withReturnValue: true, fallback?: F }): T | DefaultValue<F>
 

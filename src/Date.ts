@@ -30,6 +30,8 @@ export const longMonths: KArray<LongMonth> = initArray([...monthNames.id.long])
  * @internal
  * Puts the month names of `language` in `shortMonths` / `longMonths` (same arrays, so every
  * reference to them sees the change). Called by `setLanguage`.
+ *
+ * @param language - The language of the month names.
  */
 export function switchMonths_(language: Language) {
   Array.prototype.splice.call(shortMonths, 0, shortMonths.length, ...monthNames[language].short)
@@ -41,7 +43,8 @@ export function switchMonths_(language: Language) {
  * The one-based number of a month name (short when it has 3 letters, else long).
  * The current language is tried first, then the other languages; 0 when it is not a month name.
  *
- * @param upperCase - `false` keeps the case (used by the `month` setter)
+ * @param month - The month name, short (3 letters) or long.
+ * @param upperCase - `true` (default): the name is upper-cased first, so any case matches. `false` keeps the case (used by the `month` setter), so only upper-case names match.
  */
 function monthPosition_(month: string, upperCase: boolean = true): number {
   const name = (upperCase ? month.toUpperCase() : month) as ShortMonth & LongMonth,
@@ -60,7 +63,11 @@ function monthPosition_(month: string, upperCase: boolean = true): number {
  * Create an instance with `initDate`.
  */
 export class KDate extends Date {
-  /** Takes the same arguments as `new Date(...)` (zero-based month); use `initDate` for a one-based month or a month name. */
+  /**
+   * Takes the same arguments as `new Date(...)` (zero-based month); use `initDate` for a one-based month or a month name.
+   *
+   * @param values - The date parts (year, zero-based month, day, hours, ...), a timestamp, a date string, or a `Date`. None: the current date and time.
+   */
   constructor(...values: number[] | [string | Date | KDate | DateObject]) {
     super(...(values as [number | string | Date]))
   }
@@ -119,12 +126,20 @@ export class KDate extends Date {
 
   /** Setter */
 
-  /** Sets the day of the month (out-of-range values roll over into other months). */
+  /**
+   * Sets the day of the month (out-of-range values roll over into other months).
+   *
+   * @param date - The day of the month (1-31).
+   */
   set date(date: number) {
     super.setDate(date)
   }
 
-  /** Sets the month from a one-based number or an upper-case month name (any supported language). */
+  /**
+   * Sets the month from a one-based number or an upper-case month name (any supported language).
+   *
+   * @param month - The one-based month (1-12), or an upper-case month name.
+   */
   set month(month: number | string) {
     let param: number
     if (typeof month === 'string')
@@ -134,14 +149,25 @@ export class KDate extends Date {
     super.setMonth(param - 1)
   }
 
-  /** Sets the full year. */
+  /**
+   * Sets the full year.
+   *
+   * @param year - The full year (e.g. `2026`).
+   */
   set year(year: number) {
     super.setFullYear(year)
   }
 
   /** Override */
 
-  /** Like `Date.setHours`, but returns this `KDate` (for chaining) instead of the timestamp. */
+  /**
+   * Like `Date.setHours`, but returns this `KDate` (for chaining) instead of the timestamp.
+   *
+   * @param hours - The hours (0-23). Out-of-range values roll over into other days.
+   * @param min - The minutes. Left out: not changed.
+   * @param sec - The seconds. Left out: not changed.
+   * @param ms - The milliseconds. Left out: not changed.
+   */
   override setHours(hours: number, min?: number, sec?: number, ms?: number): KDate
 
   override setHours(hours: number, min?: number, sec?: number, ms?: number): number
@@ -152,7 +178,11 @@ export class KDate extends Date {
     return this
   }
 
-  /** Sets the day of the month and returns this `KDate` (for chaining) instead of the timestamp. */
+  /**
+   * Sets the day of the month and returns this `KDate` (for chaining) instead of the timestamp.
+   *
+   * @param date - The day of the month (1-31). Out-of-range values roll over into other months.
+   */
   override setDate(date: number): KDate
 
   override setDate(date: number): number
@@ -165,6 +195,9 @@ export class KDate extends Date {
   /**
    * Sets the month from a one-based number or a month name (unlike `Date.setMonth`) and returns
    * this `KDate` (for chaining). A `date` argument is ignored.
+   *
+   * @param month - The one-based month (1-12), or an upper-case month name.
+   * @param date - Ignored; only there to stay compatible with `Date.setMonth`.
    */
   override setMonth(month: number | string): KDate
 
@@ -185,7 +218,12 @@ export class KDate extends Date {
     return new KDate(this.getTime()).setDate(1).setMonth(this.month + 1)
   }
 
-  /** Formats this date with a date pattern in `timezone` (default `'Asia/Jakarta'`), see `formatDate`. */
+  /**
+   * Formats this date with a date pattern in `timezone` (default `'Asia/Jakarta'`), see `formatDate`.
+   *
+   * @param format - The date pattern, e.g. `'dd MMMM yyyy'`.
+   * @param timezone - The timezone of the result. Default `'Asia/Jakarta'`.
+   */
   format(format: string, timezone = 'Asia/Jakarta'): string {
     return formatDate(this, format, timezone)
   }
@@ -193,6 +231,8 @@ export class KDate extends Date {
   /**
    * Counts the full months from this date to `another` (a `Date` is converted first):
    * the month difference, minus one when the day of `another` is lower. Negative when `another` is earlier.
+   *
+   * @param another - The date to count to.
    */
   diffMonthWith(another: KDate | Date): number {
     if (!(another instanceof KDate))
@@ -207,6 +247,9 @@ export class KDate extends Date {
    * Creates the dates from this date's month until the month of `until` (inclusive), one per month on the 1st.
    * Note: sets this date to the 1st of its month, and this same instance is the first item.
    * `type` only supports `Monthly`.
+   *
+   * @param until - The date whose month is the last one. An earlier month than this date gives an empty array.
+   * @param type - The interval between the dates. Default (and the only one supported): `Monthly`.
    */
   createDatesUntil(until: KDate, type: typeof Monthly = Monthly): KArray<KDate> {
     const array: KArray<KDate> = initArray()
@@ -227,6 +270,8 @@ export class KDate extends Date {
  * Creates an `KDate` from `new Date(...)`-like arguments, a `Date` / `KDate`, or a `DateObject`.
  * Unlike `new Date(...)`, the month is one-based and can be a month name.
  * Missing fields of a `DateObject` default to today; no argument gives the current date and time.
+ *
+ * @param value - The date parts (year, one-based month or month name, day, hours, ...), or one value: a timestamp, a date string, a `Date` / `KDate`, or a `DateObject`. None: the current date and time.
  *
  * @example
  * ```ts
@@ -260,6 +305,8 @@ export function initDate(...value: number[] | [number, number | string, ...numbe
  * Checks whether a string or `Date` object is a valid date.
  * A string must parse to a year between 2000 and 2098 and must not start with letters followed by `-` / `_` and digits;
  * other types give `false`.
+ *
+ * @param value - The value to check.
  */
 export function isDate(value: unknown): boolean {
   if (value instanceof Date) return !isNaN(value.getTime())

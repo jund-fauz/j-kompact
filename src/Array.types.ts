@@ -4,7 +4,18 @@ import type { And, Ascending, Descending, Or } from './Type.ts'
 /**
  * Options of `initArray` / `KArray.init`.
  */
-export type KArrayOptions = { flatting?: boolean, deleteNull?: boolean, unique?: boolean, withLog?: boolean, notSplitString?: boolean }
+export type KArrayOptions = {
+    /** `true`: flattens nested arrays of any depth. Default `false`. */
+    flatting?: boolean
+    /** `true`: removes every falsy value (`null`, `undefined`, `0`, `''`, `false`, `NaN`). Default `false`. */
+    deleteNull?: boolean
+    /** `true`: flattens nested arrays and removes duplicates and falsy values. Default `false`. */
+    unique?: boolean
+    /** `true`: `search` and `cut` log what they compare. Default `false`. */
+    withLog?: boolean
+    /** `true`: a string becomes one item. Default `false`: it is split by `', '`. */
+    notSplitString?: boolean
+}
 /**
  * Callback for `KArray` methods: receives the value, its index, and the array.
  */

@@ -38,6 +38,8 @@ export class KString<T extends string = string> extends String {
    * Splits camelCase text into words (a space before every uppercase letter), then applies `mode`:
    * `Capitalize` (default, only the first letter uppercase), `LowerCase` or `UpperCase`.
    * Returns `''` for an empty text in `Capitalize` mode.
+   *
+   * @param mode - `Capitalize` (default): only the first letter is upper case. `LowerCase`: everything lower case. `UpperCase`: everything upper case.
    */
   normalizeFromCamelCase(mode: typeof LowerCase | typeof UpperCase): KString
 
@@ -62,6 +64,11 @@ export class KString<T extends string = string> extends String {
 
   /**
    * Checks whether the text includes the given values, using `And` (default) or `Or` logic.
+   *
+   * @param searchValues - The texts to look for; numbers are searched as text and nested arrays are flattened. The last one can be an options object.
+   * @param options.logic - `And` (default): every text must be there. `Or`: at least one.
+   * @param searchString - The text to look for (the form of `String.includes`).
+   * @param position - Not a start position, unlike `String.includes`: it is searched as text too.
    */
   override includes(...searchValues: (string | number | (string | number)[])[] | [...(string | number | (string | number)[])[], { logic?: Logic }]): boolean
 
@@ -81,6 +88,10 @@ export class KString<T extends string = string> extends String {
   /**
    * Checks whether the text ends with the given values, using `And` (default) or `Or` logic.
    * `caseInsensitive` (default `false`) ignores letter case.
+   *
+   * @param searchValues - The endings to check; nested arrays are flattened. The last one can be an options object.
+   * @param options.logic - `And` (default): the text must end with every one of them. `Or`: with at least one.
+   * @param options.caseInsensitive - `true`: upper and lower case are the same. Default `false`: they differ.
    */
   endWith(...searchValues: string[] | [{ logic?: Logic, caseInsensitive?: boolean }]): boolean {
     const { logic = And, caseInsensitive = false } = getOptions<{ logic?: Logic, caseInsensitive?: boolean }>(searchValues),
@@ -92,13 +103,20 @@ export class KString<T extends string = string> extends String {
       : flattenSearchValues.some(process)
   }
 
-  /** Pads the text with leading zeros up to `digitCount` characters (default 2). */
+  /**
+   * Pads the text with leading zeros up to `digitCount` characters (default 2).
+   *
+   * @param digitCount - The minimum number of characters. A longer text is not cut. Default `2`.
+   */
   formatNumber(digitCount: number = 2): string {
     return this.padStart(digitCount, '0')
   }
 
   /**
    * Parses the text as a date and formats it (see `KDate.format`).
+   *
+   * @param format - The date pattern, e.g. `'dd MMMM yyyy'`.
+   * @param timezone - The timezone of the result. Default `'Asia/Jakarta'`.
    */
   formatDate(format: string, timezone = 'Asia/Jakarta'): string {
     return formatDate(new Date(this.toString()), format, timezone)
@@ -107,6 +125,8 @@ export class KString<T extends string = string> extends String {
 
 /**
  * Creates an `KString` from a string or any value.
+ *
+ * @param value - The string, or any value to convert to a string.
  */
 export function initString<const T = string>(value: T): KString<T extends string ? T : string> {
   return new KString(value)
@@ -114,6 +134,8 @@ export function initString<const T = string>(value: T): KString<T extends string
 
 /**
  * Converts a value into a JSON string (with `JSON.stringify`).
+ *
+ * @param param - The value to convert.
  */
 export function toString(param: unknown): string {
   return JSON.stringify(param)
@@ -121,6 +143,8 @@ export function toString(param: unknown): string {
 
 /**
  * Checks whether a value is a primitive string or a `String` / `KString` object.
+ *
+ * @param value - The value to check.
  */
 export function isString(value: unknown): value is string | String {
   return typeof value === 'string' || value instanceof String
@@ -128,6 +152,9 @@ export function isString(value: unknown): value is string | String {
 
 /**
  * Pads a number with leading zeros up to `digitCount` digits (default 2).
+ *
+ * @param number - The number to pad.
+ * @param digitCount - The minimum number of digits. A longer number is not cut. Default `2`.
  *
  * @example
  * ```ts
@@ -140,6 +167,8 @@ export function formatNumber(number: number, digitCount: number = 2): string {
 
 /**
  * Joins words (or arrays of words) into a sentence separated by spaces.
+ *
+ * @param words - The words, or arrays of words.
  *
  * @example
  * ```ts

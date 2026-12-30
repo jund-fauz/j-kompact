@@ -3,6 +3,9 @@ import { iterate } from "./Iteration.ts";
 
 /**
  * Creates an array of consecutive numbers from `from` to `until` (inclusive).
+ *
+ * @param from - The first number.
+ * @param until - The last number (inclusive). Lower than `from` throws.
  */
 export function range(from: number, until: number): number[] {
     if (until < from) {

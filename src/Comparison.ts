@@ -10,6 +10,10 @@ import { log } from './Dynamic.ts'
  * Checks whether `value` contains (or equals) one of the other values.
  * Strings are compared case-insensitively unless `caseSensitive: true`.
  * An array `value` contains one of them when one of its items does.
+ *
+ * @param value - The value to search in: a string (part of the text is enough), an array (every item is checked), or any other value (compared like `includes`).
+ * @param contains - The values to look for; nested arrays are flattened. The last one can be an options object.
+ * @param options.caseSensitive - `true`: upper and lower case differ. Default `false`: they are the same.
  */
 export function containOneOf(value: unknown, ...contains: unknown[] | [...unknown[], { caseSensitive?: boolean }]): boolean {
   const { caseSensitive = false } = getOptions<{ caseSensitive?: boolean }>(contains),
@@ -30,6 +34,8 @@ export function containOneOf(value: unknown, ...contains: unknown[] | [...unknow
 
 /**
  * Checks whether all values are strictly equal (no different value).
+ *
+ * @param arr - The values to compare; nested arrays are flattened. No values gives `false`.
  */
 export function isSame(...arr: unknown[]): boolean {
   return new Set(flat(arr)).size === 1
@@ -41,6 +47,11 @@ export function isSame(...arr: unknown[]): boolean {
  * arrays match when their sorted values are equal (the arrays themselves are not changed).
  * The other values are flattened unless they are all arrays. `withLog` logs both sides.
  * The last value is only read as options if it has `withLog` (default `false`) or `logic`.
+ *
+ * @param value - The value to compare the others with.
+ * @param arr - The other values. The last one can be an options object.
+ * @param options.withLog - `true`: logs both sides of the comparison. Default `false`.
+ * @param options.logic - `And` (default): every other value must match. `Or`: at least one.
  */
 export function sameWith<T>(value: T, ...arr: T[] | [{ withLog?: boolean, logic?: Logic }]): boolean {
   const { withLog = false, logic = And } = (
@@ -73,6 +84,9 @@ export function sameWith<T>(value: T, ...arr: T[] | [{ withLog?: boolean, logic?
 
 /**
  * Checks whether `value` differs from all the other values.
+ *
+ * @param value - The value to check.
+ * @param arr - The values it must differ from; nested arrays are flattened.
  */
 export function notSameWith(value: unknown, ...arr: unknown[]): boolean {
   return !flat(arr).includes(value)
@@ -83,6 +97,11 @@ export function notSameWith(value: unknown, ...arr: unknown[]): boolean {
  * Supported comparisons: '<' (default, both exclusive), '<=' (both inclusive), '<=<' (only `start` inclusive),
  * '<<=' (only `until` inclusive). `null` / `undefined` count as 0. With an array of comparisons,
  * each value is checked with the comparison at the same index (a single value is used for all).
+ *
+ * @param start - The lower bound.
+ * @param value - The value to check, or an array of values (one per comparison).
+ * @param until - The upper bound.
+ * @param compare - Which bounds are included: `'<'` (default) none, `'<='` both, `'<=<'` only `start`, `'<<='` only `until`. An array checks several comparisons, which must all pass.
  */
 export function between(start: number | null | undefined, value: number | null | undefined | Array<number | null | undefined>, until: number | null | undefined, compare: CompareNumber | CompareNumber[] = '<'): boolean {
   const from = start ?? 0, to = until ?? 0
@@ -107,6 +126,10 @@ export function between(start: number | null | undefined, value: number | null |
 
 /**
  * Checks whether `value` is lower than the other values, using `And` (default) or `Or` logic.
+ *
+ * @param value - The number to check.
+ * @param comparations - The numbers to compare with. The last one can be an options object.
+ * @param options.logic - `And` (default): `value` must be lower than every number. `Or`: than at least one.
  */
 export function lowerThan(value: number, ...comparations: CompareParam<number>): boolean {
   const { logic = And } = getOptions<{ logic?: Logic }>(comparations),
@@ -120,6 +143,10 @@ export function lowerThan(value: number, ...comparations: CompareParam<number>):
 /**
  * Checks the `typeof` of many values at once, using `And` (default) or `Or` logic.
  * `'string'` also accepts `String` / `KString` objects.
+ *
+ * @param type - The expected `typeof` result.
+ * @param array - The values to check; nested arrays are flattened. The last one can be an options object.
+ * @param options.logic - `And` (default): every value must have the type. `Or`: at least one.
  */
 export function isTypeOf(type: TypeOfResult, ...array: CompareParam<unknown>): boolean {
   const { logic = And } = getOptions<{ logic?: Logic }>(array)
@@ -131,6 +158,9 @@ export function isTypeOf(type: TypeOfResult, ...array: CompareParam<unknown>): b
 
 /**
  * Checks whether the values are truthy, using `And` (default) or `Or` logic.
+ *
+ * @param array - The values to check; nested arrays are flattened. The last one can be an options object.
+ * @param options.logic - `And` (default): every value must be truthy. `Or`: at least one.
  */
 export function isTruthy(...array: CompareParam<unknown>): boolean {
   const { logic = And } = getOptions<{ logic?: Logic }>(array)
@@ -142,6 +172,9 @@ export function isTruthy(...array: CompareParam<unknown>): boolean {
 
 /**
  * Checks whether the values are falsy, using `And` (default) or `Or` logic.
+ *
+ * @param array - The values to check; nested arrays are flattened. The last one can be an options object.
+ * @param options.logic - `And` (default): every value must be falsy. `Or`: at least one.
  */
 export function isFalsy(...array: CompareParam<unknown>): boolean {
   const { logic = And } = getOptions<{ logic?: Logic }>(array)

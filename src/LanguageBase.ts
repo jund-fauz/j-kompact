@@ -17,6 +17,8 @@ let currentLanguage: Language = 'id'
 /**
  * @internal
  * Sets the language used by `localize` and `getLanguage`. Use `setLanguage`, which also switches the month names.
+ *
+ * @param language - The language to use; it is not checked.
  */
 export function setCurrentLanguage_(language: Language) {
   currentLanguage = language
@@ -33,6 +35,8 @@ export function getLanguage(): Language {
 
 /**
  * Picks the text of the current language.
+ *
+ * @param texts - The text (or any other value) per language: one for every supported language.
  *
  * @example
  * log(localize({ id: 'Menghapus proteksi', en: 'Deleting protection' }))

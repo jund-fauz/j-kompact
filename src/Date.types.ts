@@ -15,4 +15,11 @@ export type LongMonth = 'JANUARI' | 'JANUARY' | 'FEBRUARI' | 'FEBRUARY' | 'MARET
 /**
  * Date object for `initDate`. Missing parts are filled from today.
  */
-export type DateObject = { year?: number, month?: number | LongMonth | ShortMonth, date?: number }
+export type DateObject = {
+    /** The full year (e.g. `2026`). Default: the current year. */
+    year?: number
+    /** The one-based month (1-12), or a month name in any case and any supported language. Default: the current month. */
+    month?: number | LongMonth | ShortMonth
+    /** The day of the month (1-31). Default: today. */
+    date?: number
+}

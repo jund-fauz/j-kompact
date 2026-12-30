@@ -7,6 +7,9 @@ import { isString } from "./String.ts";
  * Mixed arrays / objects are supported; only the strings are trimmed. The input is not mutated.
  * Objects (plain or `KObject`, nested ones included) are returned as a `KObject`, or as plain objects with
  * `useJsObject: true`.
+ *
+ * @param value - The value to trim. A value that is not a string, an array or an object is returned as it is.
+ * @param options.useJsObject - `true`: objects are returned as plain objects. Default `false`: as `KObject`s.
  */
 export function trim<T>(value: T, options: { useJsObject?: boolean } = {}): T {
   const { useJsObject = false } = options

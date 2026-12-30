@@ -20,6 +20,8 @@ const callables = new WeakMap<KArray<unknown>, CallableKArray<unknown>>()
  * @internal
  * Wraps a `KArray` so it can be read as it is (getter style) or called (method style); the wrapper is cached per array.
  * `instanceof KArray` stays `true`; `Array.isArray()` is only `true` for the called form.
+ *
+ * @param array - The array to wrap.
  */
 function callable_<T>(array: KArray<T>): CallableKArray<T> {
   if (!callables.has(array))
@@ -30,6 +32,8 @@ function callable_<T>(array: KArray<T>): CallableKArray<T> {
 /**
  * @internal
  * Builds the `Proxy` used by `callable_`: calling it returns the array, and every property read or write goes to the array.
+ *
+ * @param array - The array the wrapper reads from and writes to.
  */
 function createCallable_<T>(array: KArray<T>): CallableKArray<T> {
   return new Proxy((() => array) as unknown as CallableKArray<T>, {
@@ -63,6 +67,8 @@ export class KObject<T> {
 
   /**
    * Creates a `KObject` from `[key, value]` pairs.
+   *
+   * @param entries - The `[key, value]` pairs. A later key replaces an earlier one.
    */
   static fromEntries<T>(entries: Iterable<readonly [PropertyKey, T]>): KObject<T> {
     return new this(Object.fromEntries(entries))
@@ -70,6 +76,8 @@ export class KObject<T> {
 
   /**
    * Merges a `KArray` of plain objects into one new `KObject` (later objects win).
+   *
+   * @param values - The objects to merge, in order; they are not changed.
    */
   static assign<T>(values: KArray<Record<string, T>>): KObject<T> {
     const result = {}
@@ -79,6 +87,8 @@ export class KObject<T> {
 
   /**
    * Creates a `KObject` with a copy of the keys of `object` (the object itself is not shared).
+   *
+   * @param object - The object (or `KObject`) whose keys are copied.
    */
   constructor(object: Record<string, T>) {
     this._init(object)
@@ -114,6 +124,8 @@ export class KObject<T> {
 
   /**
    * Maps every `(key, value)` to a `[key, value]` pair and builds a new `KObject` from them.
+   *
+   * @param callbackFunc - Called with `(key, value)`; returns the new `[key, value]` pair.
    */
   map<U>(callbackFunc: kObjectCallbackFunction<T, [PropertyKey, U]>): KObject<U> {
     return KObject.fromEntries(this.mapToArray(callbackFunc))
@@ -121,6 +133,8 @@ export class KObject<T> {
 
   /**
    * Calls the function for every `(key, value)`; returns nothing.
+   *
+   * @param func - Called with `(key, value)`; its result is ignored.
    */
   forEach<U>(func: kObjectCallbackFunction<T, U>) {
     this.entries.forEach(([key, value]) => func(key as string, value as T))
@@ -128,6 +142,8 @@ export class KObject<T> {
 
   /**
    * Maps every `(key, value)` and returns the results as a `KArray`.
+   *
+   * @param func - Called with `(key, value)`; its result becomes the item.
    */
   mapToArray<U>(func: kObjectCallbackFunction<T, U>): KArray<U> {
     return this.entries.map(([key, value]) => func(key as string, value as T))
@@ -135,6 +151,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` with only the entries whose `(key, value)` passes the function.
+   *
+   * @param func - Called with `(key, value)`; the entry is kept when the result is truthy.
    */
   filter(func: kObjectCallbackFunction<T, boolean>): KObject<T> {
     return KObject.fromEntries(this.entries.filter(([key, value]: Array<string|T>) => func(key as string, value as T)) as KArray<[string, T]>)
@@ -148,6 +166,9 @@ export class KObject<T> {
    * A function is called per empty key with `(key, value)` and its result is used. The default is not carried
    * to the results of `map`, `filter`, ... and the original object is not changed.
    * A second `default()` replaces the first one.
+   *
+   * @param callback - Called with `(key, value)` for every empty key; its result is used as the value.
+   * @param value - The value for every empty key.
    */
   default(callback: (key: string, value: null | undefined) => unknown): KObject<T>
 
@@ -189,6 +210,9 @@ export class KObject<T> {
 
   /**
    * The first value (whose `(key, value)` passes the callback), or `defaultValue` (called if it is a function).
+   *
+   * @param callback - Test called with `(key, value)`. Left out: the first value is taken.
+   * @param defaultValue - Returned when nothing is found; a function is called and its result returned. Default `undefined`.
    */
   first<D = undefined>(callback?: (key: string, value: T) => unknown, defaultValue?: D): T | DefaultValue<D> {
     const found = Object.entries(this.object).find(([key, value]) => !callback || callback(key, value))
@@ -197,6 +221,9 @@ export class KObject<T> {
 
   /**
    * The last value (whose `(key, value)` passes the callback), or `defaultValue` (called if it is a function).
+   *
+   * @param callback - Test called with `(key, value)`. Left out: the last value is taken.
+   * @param defaultValue - Returned when nothing is found; a function is called and its result returned. Default `undefined`.
    */
   last<D = undefined>(callback?: (key: string, value: T) => unknown, defaultValue?: D): T | DefaultValue<D> {
     const found = Object.entries(this.object).findLast(([key, value]) => !callback || callback(key, value))
@@ -205,6 +232,8 @@ export class KObject<T> {
 
   /**
    * Calls the callback for every `(key, value)`; returning `false` stops. Returns the object itself.
+   *
+   * @param callback - Called with `(key, value)`; return `false` to stop.
    */
   each(callback: (key: string, value: T) => unknown): this {
     for (const [key, value] of Object.entries(this.object))
@@ -215,6 +244,9 @@ export class KObject<T> {
 
   /**
    * The entries that fail the callback; a value that is not a function removes the entries equal (`==`) to it.
+   *
+   * @param callback - Called with `(key, value)`; the entry is removed when the result is truthy.
+   * @param value - The entries whose value equals this one (`==`) are removed.
    */
   reject(callback: (key: string, value: T) => unknown): KObject<T>
   reject(value: unknown): KObject<T>
@@ -227,6 +259,8 @@ export class KObject<T> {
 
   /**
    * Maps to `[key, value]` pairs (or small objects) and builds a new `KObject` from them.
+   *
+   * @param callback - Called with `(key, value)`; returns a `[key, value]` pair, or an object whose keys are all added. A later key replaces an earlier one.
    */
   mapWithKeys<U>(callback: (key: string, value: T) => [PropertyKey, U] | Record<string, U>): KObject<U> {
     const result: Record<string, U> = {}
@@ -243,6 +277,8 @@ export class KObject<T> {
   /**
    * @internal
    * The entries whose value passes the test, as a `KObject`.
+   *
+   * @param test - Called with the value; the entry is kept when the result is truthy.
    */
   filterValues_(test: (value: T) => unknown): KObject<T> {
     return KObject.fromEntries(Object.entries(this.object).filter(([, value]) => test(value))) as KObject<T>
@@ -250,6 +286,8 @@ export class KObject<T> {
 
   /**
    * The entries whose value is an instance of the given class (or of one of the classes), as a new `KObject`.
+   *
+   * @param types - The class, or an array of classes (a value needs to match only one).
    */
   whereInstanceOf(types: Function | Function[]): KObject<T> {
     const list = Array.isArray(types) ? types : [types]
@@ -266,6 +304,8 @@ export class KObject<T> {
 
   /**
    * Sums the values (like `KArray.sum`: nested arrays included, `null` / `undefined` count as 0). With `{ needPrecision: true }` the sum is exact (big.js) and returned as a decimal string.
+   *
+   * @param options.needPrecision - `true`: an exact sum (big.js), returned as a decimal string. Default `false`: a number.
    */
   sum(): number
 
@@ -324,6 +364,8 @@ export class KObject<T> {
 
   /**
    * Whether a value equals the given value (compared with `==`).
+   *
+   * @param value - The value to look for (compared with `==`, so `'1'` matches `1`).
    */
   contains(value: unknown): boolean {
     return Object.values(this.object).some(item => item == value)
@@ -331,6 +373,8 @@ export class KObject<T> {
 
   /**
    * Whether a value is the given value (compared with `===`).
+   *
+   * @param value - The value to look for (compared with `===`).
    */
   containsStrict(value: unknown): boolean {
     return Object.values(this.object).some(item => item === value)
@@ -338,6 +382,8 @@ export class KObject<T> {
 
   /**
    * Whether no value equals the given value (compared with `==`): the opposite of `contains`.
+   *
+   * @param value - The value that must not be there (compared with `==`).
    */
   doesntContain(value: unknown): boolean {
     return !this.contains(value)
@@ -345,6 +391,8 @@ export class KObject<T> {
 
   /**
    * Joins the values with `glue`.
+   *
+   * @param glue - The text between the values.
    */
   implode(glue: string): string {
     return Object.values(this.object).join(glue)
@@ -359,6 +407,8 @@ export class KObject<T> {
 
   /**
    * The JSON text of the plain object; `space` indents it.
+   *
+   * @param space - The number of spaces to indent with. Left out: everything on one line.
    */
   toJson(space?: number): string {
     return JSON.stringify(toPlain_(this.object), null, space)
@@ -366,6 +416,8 @@ export class KObject<T> {
 
   /**
    * Calls the callback with the object and returns its result.
+   *
+   * @param callback - Called with the object; its result is returned.
    */
   pipe<U>(callback: (object: this) => U): U {
     return callback(this)
@@ -373,6 +425,8 @@ export class KObject<T> {
 
   /**
    * Calls the callback with the object and returns the object itself.
+   *
+   * @param callback - Called with the object; its result is ignored.
    */
   tap(callback: (object: this) => unknown): this {
     callback(this)
@@ -382,6 +436,10 @@ export class KObject<T> {
   /**
    * Runs `callback(object, value)` when the value is truthy (a function value is called with the object first),
    * otherwise `fallback(object, value)`. Returns the callback result, or the object when it returns nothing.
+   *
+   * @param value - The condition. A function is called with the object and its result is the condition.
+   * @param callback - Called with `(object, value)` when the condition is truthy. Left out: the object is returned.
+   * @param fallback - Called with `(object, value)` when the condition is falsy. Left out: the object is returned.
    */
   when<V, R = never, F = never>(value: V, callback?: (object: this, value: WhenValue<V>) => R, fallback?: (object: this, value: WhenValue<V>) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
     const resolved = (typeof value === 'function' ? (value as (object: this) => unknown)(this) : value) as WhenValue<V>,
@@ -391,6 +449,10 @@ export class KObject<T> {
 
   /**
    * The opposite of `when`: `callback` runs when the value is falsy.
+   *
+   * @param value - The condition. A function is called with the object and its result is the condition.
+   * @param callback - Called with `(object, value)` when the condition is falsy. Left out: the object is returned.
+   * @param fallback - Called with `(object, value)` when the condition is truthy. Left out: the object is returned.
    */
   unless<V, R = never, F = never>(value: V, callback?: (object: this, value: WhenValue<V>) => R, fallback?: (object: this, value: WhenValue<V>) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
     const resolved = (typeof value === 'function' ? (value as (object: this) => unknown)(this) : value) as WhenValue<V>
@@ -399,6 +461,9 @@ export class KObject<T> {
 
   /**
    * Runs `callback(object)` when the object is empty, otherwise `fallback(object)` (like `when`).
+   *
+   * @param callback - Called with the object when it is empty.
+   * @param fallback - Called with the object when it is not empty. Left out: the object is returned.
    */
   whenEmpty<R, F = never>(callback: (object: this) => R, fallback?: (object: this) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
     return this.when(this.isEmpty(), callback, fallback)
@@ -406,6 +471,9 @@ export class KObject<T> {
 
   /**
    * Runs `callback(object)` when the object is not empty, otherwise `fallback(object)` (like `when`).
+   *
+   * @param callback - Called with the object when it is not empty.
+   * @param fallback - Called with the object when it is empty. Left out: the object is returned.
    */
   whenNotEmpty<R, F = never>(callback: (object: this) => R, fallback?: (object: this) => F): Exclude<R, null | undefined | void> | Exclude<F, null | undefined | void> | this {
     return this.when(this.isNotEmpty(), callback, fallback)
@@ -413,6 +481,8 @@ export class KObject<T> {
 
   /**
    * Splits into `KObject`s of `size` entries (the last one can be smaller).
+   *
+   * @param size - The number of entries per `KObject`. Below 1 gives an empty result.
    */
   chunk(size: number): KArray<KObject<T>> {
     const entries = Object.entries(this.object),
@@ -426,6 +496,10 @@ export class KObject<T> {
    * `take(count)`: the first `count` entries (negative: the last `|count|` entries).
    * `take(offset, length)`: Laravel `slice`: `length` entries from `offset` (negative: from the end;
    * `length` `null` / left out: to the end; negative `length`: stops that many entries before the end).
+   *
+   * @param count - The number of entries from the start. Negative: from the end.
+   * @param offset - The zero-based position to start at, when `length` is given too. Negative: from the end.
+   * @param length - The number of entries to take. `null`: to the end. Negative: stops that many entries before the end.
    */
   take(count: number): KObject<T>
 
@@ -441,6 +515,8 @@ export class KObject<T> {
 
   /**
    * Skips the first `count` entries.
+   *
+   * @param count - The number of entries to skip. Negative: only the last `|count|` entries are kept.
    */
   skip(count: number): KObject<T> {
     return KObject.fromEntries(Object.entries(this.object).slice(count)) as KObject<T>
@@ -449,6 +525,8 @@ export class KObject<T> {
   /**
    * One random value, or (with `count`) a `KObject` of `count` different random entries in their original order.
    * Throws when there are not enough entries.
+   *
+   * @param count - The number of entries to take. Left out: one value, not in a `KObject`.
    */
   random(): T
 
@@ -475,6 +553,8 @@ export class KObject<T> {
 
   /**
    * Maps every `(key, value)` to an object and merges the results into one `KObject`.
+   *
+   * @param callback - Called with `(key, value)`; returns the object (or `KObject`) to merge into the result. A later key replaces an earlier one.
    */
   flatMap<U>(callback: (key: string, value: T) => Record<string, U> | KObject<U>): KObject<U> {
     const result: Record<string, U> = {}
@@ -485,6 +565,8 @@ export class KObject<T> {
 
   /**
    * Maps to `[key, value]` pairs and groups the values by key: a `KObject` of `KArray`s.
+   *
+   * @param callback - Called with `(key, value)`; returns `[key, value]`: the group and the value to add to it.
    */
   mapToGroups<U>(callback: (key: string, value: T) => [PropertyKey, U]): KObject<KArray<U>> {
     const groups: Record<string, KArray<U>> = {}
@@ -497,6 +579,8 @@ export class KObject<T> {
 
   /**
    * Like `mapToGroups`, but the groups are plain arrays.
+   *
+   * @param callback - Called with `(key, value)`; returns `[key, value]`: the group and the value to add to it.
    */
   mapToDictionary<U>(callback: (key: string, value: T) => [PropertyKey, U]): KObject<U[]> {
     return this.mapToGroups(callback).map<U[]>((name, group) => [name, [...group]])
@@ -504,6 +588,9 @@ export class KObject<T> {
 
   /**
    * The percentage (0-100) of the entries that pass the callback, rounded to `precision` decimals; `null` if empty.
+   *
+   * @param callback - Test called with `(key, value)`; an entry counts when the result is truthy.
+   * @param precision - The number of decimals of the result. Default `2`.
    */
   percentage(callback: (key: string, value: T) => unknown, precision = 2): number | null {
     const entries = Object.entries(this.object)
@@ -514,6 +601,8 @@ export class KObject<T> {
 
   /**
    * Whether the object has all the keys.
+   *
+   * @param keys - The keys, or arrays of keys, that must all be there.
    */
   has(...keys: Array<string | string[]>): boolean {
     return keys.flat().every(key => Object.hasOwn(this.object, key))
@@ -521,6 +610,8 @@ export class KObject<T> {
 
   /**
    * Whether the object has at least one of the keys.
+   *
+   * @param keys - The keys, or arrays of keys, of which one must be there.
    */
   hasAny(...keys: Array<string | string[]>): boolean {
     return keys.flat().some(key => Object.hasOwn(this.object, key))
@@ -528,6 +619,9 @@ export class KObject<T> {
 
   /**
    * Sets one key (adds or replaces) and returns the object itself.
+   *
+   * @param key - The key to set.
+   * @param value - The new value.
    */
   put(key: string, value: T): this {
     this.object[key] = value
@@ -536,6 +630,8 @@ export class KObject<T> {
 
   /**
    * Removes the keys (in place); same as `delete`.
+   *
+   * @param keys - The keys, or arrays of keys, to remove. Keys that are not there are ignored.
    */
   forget(...keys: Array<string | string[]>): this {
     return this.delete(...(keys.flat() as string[]))
@@ -543,6 +639,9 @@ export class KObject<T> {
 
   /**
    * Removes a key (in place) and returns its value, or `defaultValue` (called if it is a function) when it is not there.
+   *
+   * @param key - The key to remove.
+   * @param defaultValue - Returned when the key is not there; a function is called and its result returned. Default `undefined`.
    */
   pull<D = undefined>(key: string, defaultValue?: D): T | DefaultValue<D> {
     if (!Object.hasOwn(this.object, key))
@@ -554,6 +653,9 @@ export class KObject<T> {
 
   /**
    * The value of a key; when it is not there it is set to `value` (a function is called with the key) and returned.
+   *
+   * @param key - The key to read.
+   * @param value - The value to set when the key is not there, or a function called with the key that gives it.
    */
   getOrPut(key: string, value: T | ((key: string) => T)): T {
     if (!Object.hasOwn(this.object, key))
@@ -563,6 +665,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` with only the given keys.
+   *
+   * @param keys - The keys, or arrays of keys, to keep. Keys that are not there are ignored.
    */
   only(...keys: Array<string | string[]>): KObject<T> {
     const wanted = new Set(keys.flat())
@@ -571,6 +675,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` with only the given keys; same as `only`.
+   *
+   * @param keys - The keys, or arrays of keys, to keep. Keys that are not there are ignored.
    */
   select(...keys: Array<string | string[]>): KObject<T> {
     return this.only(...keys)
@@ -578,6 +684,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` without the given keys.
+   *
+   * @param keys - The keys, or arrays of keys, to leave out.
    */
   except(...keys: Array<string | string[]>): KObject<T> {
     const unwanted = new Set(keys.flat())
@@ -593,6 +701,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` with the keys of both (the other object wins).
+   *
+   * @param other - The object (or `KObject`) to add; its value is used when both have the key.
    */
   merge(other: Record<string, T> | KObject<T>): KObject<T> {
     return new KObject({ ...this.object, ...plainOf_(other) })
@@ -601,6 +711,8 @@ export class KObject<T> {
   /**
    * Like `merge`, but two objects with the same key are merged too, and two other values with the same key
    * become one array (PHP `array_merge_recursive`).
+   *
+   * @param other - The object (or `KObject`) to merge with this one.
    */
   mergeRecursive<U>(other: Record<string, U> | KObject<U>): KObject<T | U | Record<string, unknown> | unknown[]> {
     return new KObject(mergeDeep_(this.object, other as Record<string, unknown> | KObject<unknown>, true) as Record<string, T | U | Record<string, unknown> | unknown[]>)
@@ -608,6 +720,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` with the keys of both (the other object wins); same as `merge`.
+   *
+   * @param other - The object (or `KObject`) to add; its value is used when both have the key.
    */
   replace(other: Record<string, T> | KObject<T>): KObject<T> {
     return this.merge(other)
@@ -615,6 +729,8 @@ export class KObject<T> {
 
   /**
    * Like `replace`, but two objects with the same key are replaced key by key.
+   *
+   * @param other - The object (or `KObject`) with the new values; its value is used when both have the key and they are not both objects.
    */
   replaceRecursive<U>(other: Record<string, U> | KObject<U>): KObject<T | U | Record<string, unknown>> {
     return new KObject(mergeDeep_(this.object, other as Record<string, unknown> | KObject<unknown>, false) as Record<string, T | U | Record<string, unknown>>)
@@ -622,6 +738,8 @@ export class KObject<T> {
 
   /**
    * A new `KObject` with the keys of this one, plus the keys of the other that are not in this one.
+   *
+   * @param other - The object (or `KObject`) to take the missing keys from.
    */
   union(other: Record<string, T> | KObject<T>): KObject<T> {
     return new KObject({ ...plainOf_(other), ...this.object })
@@ -629,6 +747,8 @@ export class KObject<T> {
 
   /**
    * A `KObject` that uses the values of this object as keys and `values` as the values.
+   *
+   * @param values - The values, matched with the keys by position. Missing ones become `undefined`, extra ones are dropped.
    */
   combine<V>(values: Iterable<V>): KObject<V | undefined> {
     const list = [...values]
@@ -652,6 +772,8 @@ export class KObject<T> {
   /**
    * A new `KObject` with the keys sorted by a `(keyA, keyB) => number` callback.
    * Keys that look like integers are always listed first, in numeric order (JavaScript objects).
+   *
+   * @param callback - Called with two keys; a negative result puts the first one first.
    */
   sortKeysUsing(callback: (a: string, b: string) => number): KObject<T> {
     return KObject.fromEntries(Object.entries(this.object).sort(([a], [b]) => callback(a, b))) as KObject<T>
@@ -659,6 +781,8 @@ export class KObject<T> {
 
   /**
    * The entries whose key is not in the other object.
+   *
+   * @param other - The object (or `KObject`) whose keys are left out; its values are not used.
    */
   diffKeys<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const keys = plainOf_(other)
@@ -667,6 +791,8 @@ export class KObject<T> {
 
   /**
    * The entries that are not in the other object with the same key and the same value (`===`).
+   *
+   * @param other - The object (or `KObject`) whose entries are left out.
    */
   diffAssoc<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const entries = plainOf_(other)
@@ -675,6 +801,8 @@ export class KObject<T> {
 
   /**
    * The entries whose key is also in the other object.
+   *
+   * @param other - The object (or `KObject`) whose keys are kept; its values are not used.
    */
   intersectByKeys<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const keys = plainOf_(other)
@@ -683,6 +811,8 @@ export class KObject<T> {
 
   /**
    * The entries that are also in the other object with the same key and the same value (`===`).
+   *
+   * @param other - The object (or `KObject`) whose entries are kept.
    */
   intersectAssoc<U>(other: Record<string, U> | KObject<U>): KObject<T> {
     const entries = plainOf_(other)
@@ -746,6 +876,9 @@ export class KObject<T> {
 
   /**
    * Reduces the entries to one value: `callback(carry, key, value)`, starting with `initial`.
+   *
+   * @param callback - Called with `(carry, key, value)`; its result is the `carry` of the next call, and the last one is returned.
+   * @param initial - The first `carry`, returned as it is when the object is empty. Default `undefined`.
    */
   reduce<U>(callback: (carry: U, key: string, value: T) => U, initial?: U): U {
     return Object.entries(this.object).reduce((carry, [key, value]) => callback(carry, key, value), initial as U)
@@ -753,6 +886,9 @@ export class KObject<T> {
 
   /**
    * Alias of `reduce`.
+   *
+   * @param callback - Called with `(carry, key, value)`; its result is the `carry` of the next call, and the last one is returned.
+   * @param initial - The first `carry`, returned as it is when the object is empty. Default `undefined`.
    */
   reduceWithKeys<U>(callback: (carry: U, key: string, value: T) => U, initial?: U): U {
     return this.reduce(callback, initial)
@@ -762,6 +898,13 @@ export class KObject<T> {
    * Gets the value of one key, or an `KArray` of values for many keys.
    * After `default(value)`, a value that is `null` / `undefined` (or a missing key) is replaced by the default
    * (a function default is called with `(key, value)`), before `isDeleteNull` is applied.
+   *
+   * @param key - The key to read. A key that is not there gives `undefined`, or the default of `default()`.
+   * @param options.isDeleteNull - `true`: removes every falsy value (also `0`, `''` and `false`) from the result for many keys; not used for one key. Default `false`: they are kept.
+   * @param first - The first of several keys.
+   * @param second - The second key.
+   * @param others - More keys. The last one can be the options object.
+   * @param keys - The keys, or an array of them. The last one can be the options object.
    */
   get(key: string): T
 
@@ -790,6 +933,12 @@ export class KObject<T> {
 
   /**
    * The key (as a `KString`) whose value is the given value, or `undefined`; a `KArray` of them for many values.
+   *
+   * @param value - The value to look for (compared as text). When several keys have it, the last one is given.
+   * @param first - The first of several values.
+   * @param second - The second value.
+   * @param others - More values, or arrays of them.
+   * @param values - The values, or arrays of them.
    */
   keyOf(value: T & Primitive): KString | undefined
 
@@ -810,6 +959,8 @@ export class KObject<T> {
 
   /**
    * Removes the keys (in place) and returns the object itself.
+   *
+   * @param keys - The keys to remove; arrays of keys are flattened. Keys that are not there are ignored.
    */
   delete(...keys: string[]): this {
     initArray(keys, { flatting: true })
@@ -838,6 +989,9 @@ export class KObject<T> {
   /**
    * Sets values in place (adds or replaces): from an object / `KObject` of key-value pairs,
    * or from keys and values matched by position. Returns the object itself.
+   *
+   * @param keys - An object / `KObject` of key-value pairs, or one key, or an array of keys.
+   * @param values - The value, or an array of values matched with the keys by position (missing ones become `undefined`). Not used when `keys` is an object. Default `null`.
    */
   set(keys: string | string[] | Record<string, T> | KArray<string> | KObject<T>, values: T | T[] | KArray<T> | null = null): this {
     if (isObject(keys))
@@ -852,6 +1006,8 @@ export class KObject<T> {
   /**
    * A new `KObject` with every value converted with `initArray` (`kArray`) or `initObject` (`kObject`).
    * Any other type logs an error and returns the object itself unchanged.
+   *
+   * @param type - `kArray` converts with `initArray`, `kObject` with `initObject`.
    */
   convertValueAs<Type extends CustomKClass>(type: Type): KObject<ConvertedValue<T, Type>> {
     // TS does not narrow a generic return type per `case`, so every branch is cast
@@ -871,6 +1027,8 @@ export class KObject<T> {
    * a `__proto__` key stays a plain key). `object` stays the same object, so references to it see the change.
    * Values are read with `get()` only; keys are not copied to properties. Used by the constructor,
    * which starts from an empty object, so the object passed to it is copied, not shared, and by `add`.
+   *
+   * @param otherObject - The object (or `KObject`) to copy the keys from; it is not changed.
    */
   _init(otherObject: Record<string, T> | KObject<T>) {
     if (otherObject instanceof KObject)
@@ -888,6 +1046,9 @@ export class KObject<T> {
   /**
    * Adds new key-value pairs: `add({ b: 2, c: 3 })`, `add(otherKObject)` or `add('b', 2)`.
    * Throws when a key is already in the object (nothing is added then): use `set` to change a value.
+   *
+   * @param keys - One key, or an object / `KObject` of key-value pairs.
+   * @param value - The value of the key. Only used when `keys` is a string.
    */
   add(keys: string | Record<string, T> | KObject<T>, value?: T): this {
     const added = typeof keys === 'string'
@@ -907,6 +1068,8 @@ export class KObject<T> {
 /**
  * Creates a `KObject` from a plain object (its keys are copied).
  *
+ * @param object - The plain object to copy. Default: an empty object.
+ *
  * @example
  * ```ts
  * initObject({ name: 'Jundi' }).get('name') // 'Jundi'
@@ -918,6 +1081,8 @@ export function initObject<T>(object: Record<string, T> = {}): KObject<T> {
 
 /**
  * Checks whether all values are plain objects or `KObject`s (not arrays and not null).
+ *
+ * @param values - The values to check; all of them must be objects.
  */
 export function isObject(...values: unknown[]): boolean {
   return values.every(value => value && ((value as { constructor: Function }).constructor.toString().startsWith('function Object()') || value instanceof KObject) && !isArray(value))
@@ -925,6 +1090,8 @@ export function isObject(...values: unknown[]): boolean {
 
 /**
  * Checks whether an object has no keys.
+ *
+ * @param object - The object to check.
  */
 export function isEmpty<T>(object: Record<string, T>): boolean {
   return !(!!Object.keys(object).length)
@@ -932,6 +1099,8 @@ export function isEmpty<T>(object: Record<string, T>): boolean {
 
 /**
  * Parses a JSON string, an array of entries, or an array of objects into an object.
+ *
+ * @param param - A JSON string, `[key, value]` pairs, or an array of objects to merge (later ones win).
  */
 export function parse<T>(param: Record<string, T>[] | Iterable<readonly [PropertyKey, T]> | string): Record<string, T> {
   if (typeof param === 'string')
@@ -943,6 +1112,8 @@ export function parse<T>(param: Record<string, T>[] | Iterable<readonly [Propert
 
 /**
  * Converts a `KObject` (or an array of them, recursively) into its plain object (not a copy); other values are returned as they are.
+ *
+ * @param value - The `KObject` or array to convert, or any other value.
  */
 export function toJSObject<T>(value: T): JSObject<T> {
   if (isArray(value)) return value.map(toJSObject) as JSObject<T>

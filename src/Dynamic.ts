@@ -16,6 +16,8 @@ declare var console: { log(...data: unknown[]): void }
 
 /**
  * Logs with `Logger.log` in Google Apps Script, or `console.log` elsewhere.
+ *
+ * @param args - The values to log. In Google Apps Script they are joined with a space, and arrays, objects and `KObject`s are logged as JSON.
  */
 export function log(...args: unknown[]): void {
   if (typeof Logger !== 'undefined' && typeof Logger.log === 'function')
@@ -36,7 +38,7 @@ export function log(...args: unknown[]): void {
  * Blocks execution for a number of seconds.
  * Uses `Utilities.sleep` in Google Apps Script and `Atomics.wait` elsewhere.
  *
- * @param delay - Delay in seconds
+ * @param delay - The time to wait, in seconds.
  */
 export function wait(delay: number) {
   delay *= 1000
@@ -49,6 +51,10 @@ export function wait(delay: number) {
 /**
  * Formats a date with `Utilities.formatDate` in Google Apps Script, or `dayjs` elsewhere.
  * Used by `KDate.format` and `KString.formatDate`.
+ *
+ * @param date - The date to format.
+ * @param format - The date pattern, e.g. `'dd MMMM yyyy'`.
+ * @param timezone - The timezone of the result. Default `'Asia/Jakarta'`.
  */
 export function formatDate(date: Date, format: string, timezone = 'Asia/Jakarta'): string {
   if (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function')
