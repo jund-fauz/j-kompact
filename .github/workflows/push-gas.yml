@@ -52,6 +52,11 @@ jobs:
       - name: Build for Google Apps Script
         run: bun run build:gas
 
+      # Types lost in dist/gas are yellow warnings and a table in the summary of the run; they do not stop it
+      - name: Check the types of the built files
+        continue-on-error: true
+        run: bun run test:gas
+
       - name: Write clasp credentials
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
