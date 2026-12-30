@@ -31,7 +31,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0009](decisions/0009-tipe-di-file-types.md) | Deklarasi tipe di `<nama>.types.ts` | Diterima |
 | [0010](decisions/0010-target-es2025.md) | `tsconfig` target ES2025 | Diterima |
 | [0011](decisions/0011-method-collection-laravel.md) | Method Collection Laravel di KArray/KObject (untuk fluent-ts) | Diterima, sebagian digantikan [0015](decisions/0015-karray-hanya-array.md) |
-| [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Diterima |
+| [0012](decisions/0012-jsdoc-gas-terbaca-webstorm.md) | JSDoc hasil build GAS wajib terbaca WebStorm | Digantikan oleh 0020 |
 | [0013](decisions/0013-kobject-baca-lewat-get.md) | KObject: nilai hanya dibaca lewat `get()` | Diterima |
 | [0014](decisions/0014-kobject-tanpa-cache.md) | KObject: gabung di tempat, tanpa cache `keys`/`values`/`entries` | Diterima |
 | [0015](decisions/0015-karray-hanya-array.md) | KArray hanya array: method berbasis field pindah ke `Collection` fluent-ts | Diterima |
@@ -39,6 +39,7 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 | [0017](decisions/0017-tanpa-any.md) | Tanpa type `any` | Diterima |
 | [0018](decisions/0018-operation-ke-math-dan-language-base.md) | Operation.ts digabung ke Math.ts; `setLanguage` di Language.ts, `localize` di LanguageBase.ts | Diterima |
 | [0019](decisions/0019-sum-dan-subtract-konsisten.md) | `sum` dan `subtract` konsisten, `needPrecision` untuk keduanya | Diterima |
+| [0020](decisions/0020-jsdoc-gas-terbaca-openidea.md) | JSDoc hasil build GAS wajib terbaca OpenIDEA dengan plugin Apps Script | Diterima |
 
 ## Jurnal
 
@@ -47,3 +48,4 @@ Jebakan yang sudah pernah ditemui (bun, Apps Script, build) dicatat di [`gotchas
 - [2026-12-23](journal/2026-12-23.md): rebase ke `main` 0.10.0, `unique(field)` jadi immutable, rilis 0.11.0, `KObject` hanya lewat `get()` (0.12.0), tanpa cache (0.13.0), `KArray` hanya array (0.14.0, belum dirilis).
 - [2026-12-25](journal/2026-12-25.md): factory kembali ke `initArray` / `initObject` / `initDate` / `initString` ([0016](decisions/0016-factory-init-tanpa-k.md)); semua type `any` dihapus ([0017](decisions/0017-tanpa-any.md)).
 - [2026-12-29](journal/2026-12-29.md): `where` / `except` / `before` / `after` (strict) memakai type item, bukan `unknown`; rilis 0.17.1 (`sameWith` tanpa mutasi, `subtract` dengan `undefined`) dan 0.18.0 (`sum` / `subtract` konsisten, `needPrecision`).
+- [2026-12-30](journal/2026-12-30.md): type hasil build GAS tidak hilang lagi (`@template`, field class, index signature), patokan JSDoc pindah ke OpenIDEA ([0020](decisions/0020-jsdoc-gas-terbaca-openidea.md)), type kembalian ikut opsi (overload), tes hasil build `test:gas`; rilis 0.19.0.

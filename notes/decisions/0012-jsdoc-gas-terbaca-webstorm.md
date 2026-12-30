@@ -1,7 +1,7 @@
 # 0012. JSDoc hasil build GAS wajib terbaca WebStorm
 
 - Tanggal: 2026-12-22
-- Status: Diterima
+- Status: Digantikan oleh [0020](0020-jsdoc-gas-terbaca-openidea.md)
 
 ## Konteks
 
