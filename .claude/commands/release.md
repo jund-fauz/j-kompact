@@ -16,7 +16,7 @@ Run the release procedure for `jund-fauz/j-kompact`. Bump: `$ARGUMENTS` (default
 ## 2. Checks and tests
 
 - Run `bun run typecheck` and `bun run test`.
-- Run `bun run build:gas` in the background (it takes more than 2 minutes) and wait for its notification; never run two at once (`dist/gas.tmp` is shared). The JSDoc of `dist/gas` must stay readable by OpenIDEA with the Apps Script plugin ([0020](../../notes/decisions/0020-jsdoc-gas-terbaca-openidea.md)).
+- Run `bun run build:gas` in the background (it takes about half a minute, more when little memory is free) and wait for its notification; never run two at once (`dist/gas.tmp` is shared). The JSDoc of `dist/gas` must stay readable by OpenIDEA with the Apps Script plugin ([0020](../../notes/decisions/0020-jsdoc-gas-terbaca-openidea.md)).
 - If any test fails or needs adjusting (new behavior, new cases), fix the tests in `tests/` and re-run until green.
 - Make sure every new behavior has a test.
 - For new functions/methods in `src/` that lack a JSDoc, add one with a short description of what it does (on the first overload for overloaded ones; `@internal` for internal helpers). Do this without confirmation.
